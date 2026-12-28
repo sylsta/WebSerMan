@@ -4,7 +4,7 @@ Open the panel with the **Plugins > WebSerMan > Web services catalog** menu. The
 
 ![Plugins > WebSerMan menu](img/menu.png){ width="700" }
 
-The first time, the panel proposes to scan the QGIS profiles. It then displays the result of the last scan, with its date. **Scan** reads the profiles again.
+The first time, the panel proposes to scan the QGIS profiles. **Scan and test** also sends a request to each service found, to know if it replies. **Scan without testing** only reads the files of your computer. The panel then displays the result of the last scan, with its date.
 
 ![Panel before the first scan](img/first-scan.png){ width="480" }
 
@@ -16,6 +16,7 @@ Each service appears once: the connections of the same type to the same address,
 
 | Item | Purpose |
 | :--- | :--- |
+| Refresh | Reads the profiles again, then tests the services displayed in the list, see [state of the services](#state-of-the-services). Its arrow gives access to each part alone: **Read the profiles only**, without using the network, or **Test only**. |
 | Search | Keeps the services whose name, server or URL contains the text. |
 | Type, Profile | Keep the services of one type, or of one profile. |
 | Group by | Groups the list by server, type or profile. **None** displays a single list, without groups. |
@@ -23,7 +24,6 @@ Each service appears once: the connections of the same type to the same address,
 | Count | Number of connections to the service, in all the profiles, even if the list is filtered. |
 | Boxes | Check services, for the [actions on the checked services](#checked-services). They stay checked when the list is filtered, sorted or grouped differently, until QGIS is closed. |
 | Details | Displays the URL of the selected service, and the profiles where it is, with its name in each one. |
-| Test | Tests the services displayed in the list, see [state of the services](#state-of-the-services). |
 | Copy URL | Copies the URL as displayed. |
 | Export | Saves the checked services to a CSV or Markdown file, or all the ones displayed in the list if none is checked. |
 | Settings (wrench) | Opens the [settings](settings.md). |
@@ -35,7 +35,7 @@ Each service appears once: the connections of the same type to the same address,
 
 ## State of the services
 
-**Test** sends a request to each service displayed in the list, filters applied. The **State** column is filled in as the servers reply, and QGIS stays usable meanwhile. **Stop** interrupts the test. Nothing is tested without this button, and the states are forgotten when QGIS is closed.
+**Refresh** sends a request to each service displayed in the list, filters applied. **Test only**, in its arrow, tests the checked services, or all the ones displayed if none is checked. The **State** column is filled in as the servers reply, and QGIS stays usable meanwhile. **Stop** interrupts the test. Nothing is tested without your click, and the states are forgotten when QGIS is closed.
 
 | State | Meaning |
 | :--- | :--- |

@@ -56,7 +56,7 @@ class TestCatalogDock(unittest.TestCase):
         self.file = Path(folder.name) / "WebSerMan" / "scan.xml"
         self.prepare()
         self.dock = CatalogDock()
-        self.dock.btn_first_scan.click()
+        self.dock.btn_first_scan_only.click()
 
     def prepare(self) -> None:
         """Replace the scan by a fake one: two profiles, that share a service."""
@@ -172,7 +172,7 @@ class TestCatalogDock(unittest.TestCase):
             return [item.text(COLUMN_STATE) for item in items]
 
         with patch.object(self.dock.tester, "start") as start:
-            self.dock.btn_test.click()
+            self.dock.action_test.trigger()
         key = ("WMS/WMTS", "https://a.org/wms?key=abc")
         # only the services displayed, with their complete URL
         start.assert_called_once_with([key])
@@ -384,6 +384,54 @@ class TestCatalogDock(unittest.TestCase):
         self.assertEqual(dialog.targets(), [])
         self.assertFalse(dialog.btn_delete.isEnabled())
 
+    def test_refresh(self) -> None:
+        """One button reads the profiles, then tests what is displayed, or stops."""
+        ortho, tiles = self.dock.items
+        self.dock.txt_search.setText("ortho")
+        self.scan_profiles.reset_mock()
+        with patch.object(self.dock.tester, "start") as start:
+            self.dock.btn_refresh.click()
+            self.scan_profiles.assert_called_once()
+            start.assert_called_once_with([ortho])
+            self.assertEqual(self.dock.btn_refresh.text(), "Stop")
+            self.assertFalse(self.dock.action_test.isEnabled())
+        self.dock.on_test_finished()
+        self.assertEqual(self.dock.btn_refresh.text(), "Refresh")
+        self.assertTrue(self.dock.action_test.isEnabled())
+
+        # each part alone: the test then prefers the checked services
+        self.scan_profiles.reset_mock()
+        with patch.object(self.dock.tester, "start") as start:
+            self.dock.action_scan.trigger()
+            self.scan_profiles.assert_called_once()
+            start.assert_not_called()
+            self.dock.txt_search.clear()
+            self.check("<b>Tiles</b>")
+            self.assertEqual(self.dock.action_test.text(), "Test only (checked: 1)")
+            self.dock.action_test.trigger()
+            start.assert_called_once_with([tiles])
+        self.scan_profiles.assert_called_once()
+
+        # the button stops a test in progress, without reading the profiles
+        tester = type(self.dock.tester)
+        with (
+            patch.object(tester, "is_running", True),
+            patch.object(self.dock.tester, "stop") as stop,
+        ):
+            self.dock.btn_refresh.click()
+        stop.assert_called_once()
+        self.scan_profiles.assert_called_once()
+
+    def test_first_scan_with_test(self) -> None:
+        """The first scan can be followed by a test."""
+        self.file.unlink()
+        dock = CatalogDock()
+        self.assertFalse(dock.action_test.isEnabled())
+        with patch.object(dock.tester, "start") as start:
+            dock.btn_first_scan.click()
+        self.assertEqual(len(start.call_args.args[0]), 2)
+        self.assertIs(dock.pages.currentWidget(), dock.page_catalog)
+
     def test_unread_folders(self) -> None:
         """What could not be read is reported."""
         self.assertIn("/home/bob", self.dock.lbl_count.toolTip())
@@ -400,7 +448,7 @@ class TestCatalogDock(unittest.TestCase):
         self.assertFalse(dock.btn_export.isEnabled())
         self.assertFalse(self.file.exists())
 
-        dock.btn_first_scan.click()
+        dock.btn_first_scan_only.click()
         self.assertIs(dock.pages.currentWidget(), dock.page_catalog)
         self.assertTrue(self.file.exists())
 

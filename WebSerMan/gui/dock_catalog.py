@@ -117,16 +117,23 @@ class CatalogDock(QgsDockWidget):
         self.checked: set[tuple[str, str]] = set()
 
         # -- Actions
-        self.btn_scan.setIcon(QgsApplication.getThemeIcon("mActionRefresh.svg"))
-        self.btn_scan.clicked.connect(self.scan)
-        self.btn_first_scan.clicked.connect(self.scan)
+        self.refresh_texts = (self.btn_refresh.text(), self.btn_refresh.toolTip())
+        self.btn_refresh.setIcon(QgsApplication.getThemeIcon("mActionRefresh.svg"))
+        self.btn_refresh.clicked.connect(self.refresh_or_stop)
+        refresh_menu = QMenu(self.btn_refresh)
+        self.action_scan = refresh_menu.addAction(self.tr("Read the profiles only"))
+        self.action_scan.triggered.connect(self.scan)
+        self.action_test = refresh_menu.addAction(self.tr("Test only"))
+        self.action_test.setEnabled(False)
+        self.action_test.triggered.connect(self.test_only)
+        self.btn_refresh.setMenu(refresh_menu)
+
+        self.btn_first_scan.clicked.connect(self.scan_and_test)
+        self.btn_first_scan_only.clicked.connect(self.scan)
 
         self.tester = ServiceTester(self)
         self.tester.tested.connect(self.on_tested)
         self.tester.finished.connect(self.on_test_finished)
-        self.btn_test.clicked.connect(self.toggle_test)
-        self.test_texts = (self.btn_test.text(), self.btn_test.toolTip())
-        self.btn_test.setIcon(QgsApplication.getThemeIcon("mActionPlay.svg"))
 
         self.btn_settings.setIcon(QgsApplication.getThemeIcon("mActionOptions.svg"))
         self.btn_settings.clicked.connect(self.settings_requested)
@@ -268,7 +275,7 @@ class CatalogDock(QgsDockWidget):
         """Display the catalog, after a scan or a change of settings."""
         self.pages.setCurrentWidget(self.page_catalog)
         self.btn_export.setEnabled(True)
-        self.btn_test.setEnabled(True)
+        self.action_test.setEnabled(not self.tester.is_running)
         self.btn_delete.setVisible(PlgOptionsManager.get_plg_settings().allow_deletion)
 
         # keep the choice of the user, if still possible
@@ -438,6 +445,11 @@ class CatalogDock(QgsDockWidget):
         self.lbl_checked.setText(self.tr("Checked: {}").format(len(self.checked)))
         for button in (self.btn_add, self.btn_delete, self.btn_uncheck):
             button.setEnabled(bool(self.checked))
+        self.action_test.setText(
+            self.tr("Test only (checked: {})").format(len(self.checked))
+            if self.checked
+            else self.tr("Test only")
+        )
 
     def checked_entries(self) -> list[CatalogEntry]:
         """Get the services checked, even the ones hidden by the filters."""
@@ -507,20 +519,38 @@ class CatalogDock(QgsDockWidget):
 
     # -- Availability --------------------------------------------------------
 
-    def toggle_test(self) -> None:
-        """Test the services displayed in the list, or stop the test in progress."""
+    def refresh_or_stop(self) -> None:
+        """Refresh the catalog, or stop the test in progress."""
         if self.tester.is_running:
             self.tester.stop()
-            return
-        keys = [(entry.service, entry.url) for entry in self.displayed_entries]
+        else:
+            self.scan_and_test()
+
+    def scan_and_test(self) -> None:
+        """Read the profiles, then test the services displayed in the list."""
+        self.scan()
+        self.start_test(self.displayed_entries)
+
+    def test_only(self) -> None:
+        """Test the services checked, or displayed if none is checked."""
+        self.start_test(self.checked_entries() or self.displayed_entries)
+
+    def start_test(self, entries: list[CatalogEntry]) -> None:
+        """Test services, without waiting for the results.
+
+        :param entries: services to test
+        :type entries: list[CatalogEntry]
+        """
+        keys = [(entry.service, entry.url) for entry in entries]
         if not keys:
             return
         for key in keys:
             self.states.pop(key, None)
         self.pending = set(keys)
-        self.btn_test.setText(self.tr("Stop"))
-        self.btn_test.setToolTip(self.tr("Stop the test"))
-        self.btn_test.setIcon(QgsApplication.getThemeIcon("mActionStop.svg"))
+        self.action_test.setEnabled(False)
+        self.btn_refresh.setText(self.tr("Stop"))
+        self.btn_refresh.setToolTip(self.tr("Stop the test"))
+        self.btn_refresh.setIcon(QgsApplication.getThemeIcon("mActionStop.svg"))
         self.update_states()
         self.tester.start(keys)
 
@@ -547,10 +577,11 @@ class CatalogDock(QgsDockWidget):
         self.update_states()
         if self.tree.sortColumn() == COLUMN_STATE:
             self.sort_services()
-        text, tooltip = self.test_texts
-        self.btn_test.setText(text)
-        self.btn_test.setToolTip(tooltip)
-        self.btn_test.setIcon(QgsApplication.getThemeIcon("mActionPlay.svg"))
+        self.action_test.setEnabled(True)
+        text, tooltip = self.refresh_texts
+        self.btn_refresh.setText(text)
+        self.btn_refresh.setToolTip(tooltip)
+        self.btn_refresh.setIcon(QgsApplication.getThemeIcon("mActionRefresh.svg"))
 
     def state_text(self, key: tuple[str, str]) -> str:
         """Describe the state of a service, empty if it was not tested."""

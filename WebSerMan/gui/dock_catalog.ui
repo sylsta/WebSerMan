@@ -18,31 +18,15 @@
     <item>
      <layout class="QHBoxLayout" name="actions_layout">
       <item>
-       <widget class="QToolButton" name="btn_scan">
+       <widget class="QToolButton" name="btn_refresh">
         <property name="toolTip">
-         <string>Read the QGIS profiles again</string>
+         <string>Read the QGIS profiles again, then send a request to each service displayed in the list, to know if it replies</string>
         </property>
         <property name="text">
-         <string>Scan</string>
+         <string>Refresh</string>
         </property>
-        <property name="toolButtonStyle">
-         <enum>Qt::ToolButtonTextBesideIcon</enum>
-        </property>
-        <property name="autoRaise">
-         <bool>true</bool>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QToolButton" name="btn_test">
-        <property name="enabled">
-         <bool>false</bool>
-        </property>
-        <property name="toolTip">
-         <string>Send a request to each service displayed in the list, to know if it replies</string>
-        </property>
-        <property name="text">
-         <string>Test</string>
+        <property name="popupMode">
+         <enum>QToolButton::MenuButtonPopup</enum>
         </property>
         <property name="toolButtonStyle">
          <enum>Qt::ToolButtonTextBesideIcon</enum>
@@ -138,7 +122,27 @@
         <item alignment="Qt::AlignHCenter">
          <widget class="QPushButton" name="btn_first_scan">
           <property name="text">
-           <string>Scan the profiles</string>
+           <string>Scan and test</string>
+          </property>
+         </widget>
+        </item>
+        <item alignment="Qt::AlignHCenter">
+         <widget class="QPushButton" name="btn_first_scan_only">
+          <property name="text">
+           <string>Scan without testing</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="lbl_first_test">
+          <property name="text">
+           <string>The test sends a request to each service found, to know if it replies. The scan alone only reads the files of your computer.</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignCenter</set>
+          </property>
+          <property name="wordWrap">
+           <bool>true</bool>
           </property>
          </widget>
         </item>

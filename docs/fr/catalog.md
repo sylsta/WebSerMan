@@ -4,7 +4,7 @@ Ouvrez le panneau avec le menu **Extensions > WebSerMan > Catalogue des services
 
 ![Menu Extensions > WebSerMan](img/menu.png){ width="700" }
 
-La première fois, le panneau propose de scanner les profils QGIS. Il affiche ensuite le résultat du dernier scan, avec sa date. **Scanner** relit les profils.
+La première fois, le panneau propose de scanner les profils QGIS. **Scanner et tester** envoie aussi une requête à chaque service trouvé, pour savoir s'il répond. **Scanner sans tester** ne fait que lire les fichiers de votre ordinateur. Le panneau affiche ensuite le résultat du dernier scan, avec sa date.
 
 ![Panneau avant le premier scan](img/first-scan.png){ width="480" }
 
@@ -16,6 +16,7 @@ Chaque service apparaît une seule fois : les connexions du même type vers la m
 
 | Élément | Rôle |
 | :--- | :--- |
+| Actualiser | Relit les profils, puis teste les services affichés dans la liste, voir [état des services](#etat-des-services). Sa flèche donne accès à chaque partie seule : **Relire les profils seulement**, sans utiliser le réseau, ou **Tester seulement**. |
 | Recherche | Garde les services dont le nom, le serveur ou l'URL contient le texte. |
 | Type, Profil | Gardent les services d'un type ou d'un profil. |
 | Grouper par | Groupe la liste par serveur, type ou profil. **Aucun** affiche une seule liste, sans groupes. |
@@ -23,7 +24,6 @@ Chaque service apparaît une seule fois : les connexions du même type vers la m
 | Nombre | Nombre de connexions vers le service, dans tous les profils, même si la liste est filtrée. |
 | Cases | Cochent des services, pour les [actions sur les services cochés](#services-coches). Ils restent cochés quand la liste est filtrée, triée ou groupée autrement, jusqu'à la fermeture de QGIS. |
 | Détail | Affiche l'URL du service sélectionné et les profils où il se trouve, avec son nom dans chacun. |
-| Tester | Teste les services affichés dans la liste, voir [état des services](#etat-des-services). |
 | Copier l'URL | Copie l'URL telle qu'affichée. |
 | Exporter | Enregistre les services cochés dans un fichier CSV ou Markdown, ou tous ceux affichés dans la liste si aucun n'est coché. |
 | Paramètres (clé) | Ouvre les [paramètres](settings.md). |
@@ -35,7 +35,7 @@ Chaque service apparaît une seule fois : les connexions du même type vers la m
 
 ## État des services
 
-**Tester** envoie une requête à chaque service affiché dans la liste, filtres compris. La colonne **État** se remplit au fil des réponses des serveurs, et QGIS reste utilisable pendant ce temps. **Arrêter** interrompt le test. Rien n'est testé sans ce bouton, et les états sont oubliés à la fermeture de QGIS.
+**Actualiser** envoie une requête à chaque service affiché dans la liste, filtres compris. **Tester seulement**, dans sa flèche, teste les services cochés, ou tous ceux affichés si aucun n'est coché. La colonne **État** se remplit au fil des réponses des serveurs, et QGIS reste utilisable pendant ce temps. **Arrêter** interrompt le test. Rien n'est testé sans votre clic, et les états sont oubliés à la fermeture de QGIS.
 
 | État | Signification |
 | :--- | :--- |

@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 - Plugin skeleton: settings page, menus and French translation
 - Web services catalog: panel listing the services (OGC, XYZ, vector tiles, ArcGIS REST, STAC, 3D scenes) of all QGIS 3 and QGIS 4 profiles, with search, filters, grouping, details and CSV or Markdown export
+- Refresh button that reads the profiles and tests the services, or only one of the two
 - Test of the services on demand, with their state in the list: available, access denied, error, no reply...
 - Number of connections to each service, in the list
 - Services sorted by a click on the column titles, with a box to check each one
