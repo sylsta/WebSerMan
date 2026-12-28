@@ -1,4 +1,4 @@
-# WebSerMan - Web Services Manager for QGIS profiles
+# <img src="WebSerMan/resources/images/webserman_icon.svg" alt="" width="48"> WebSerMan - Web Services Manager for QGIS profiles
 
 [![Documentation](https://readthedocs.org/projects/webserman/badge/?version=latest)](https://webserman.readthedocs.io/)
 [![plugins.qgis.org](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fplugins.qgis.org%2Fplugins%2Fplugins.xml%3Fqgis%3D3.44&query=%2F%2Fpyqgis_plugin%5B%40name%3D%27WebSerMan%27%5D%2F%40version&label=plugins.qgis.org)](https://plugins.qgis.org/plugins/webserman/)

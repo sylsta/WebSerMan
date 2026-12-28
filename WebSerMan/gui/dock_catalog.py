@@ -25,7 +25,7 @@ from qgis.PyQt.QtWidgets import (
 )
 
 # project
-from WebSerMan.__about__ import __title__
+from WebSerMan.__about__ import __icon_path__, __title__
 from WebSerMan.core.availability import Availability
 from WebSerMan.core.catalog import (
     CatalogEntry,
@@ -110,6 +110,8 @@ class CatalogDock(QgsDockWidget):
         super().__init__(parent)
         self.log = PlgLogger().log
         uic.loadUi(Path(__file__).parent / f"{Path(__file__).stem}.ui", self)
+
+        self.setWindowIcon(QIcon(str(__icon_path__)))
 
         # last scan, None as long as there is none
         self.catalog: Catalog | None = None

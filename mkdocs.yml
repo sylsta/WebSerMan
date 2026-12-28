@@ -9,6 +9,8 @@ theme:
   name: material
   # no request to Google Fonts from the documentation
   font: false
+  logo: img/logo.svg
+  favicon: img/logo.svg
 
 nav:
   - index.md

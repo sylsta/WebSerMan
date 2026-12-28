@@ -1,6 +1,6 @@
 # Web services catalog
 
-Open the panel with the **Plugins > WebSerMan > Web services catalog** menu. The menu also opens the settings and this online help.
+Open and close the panel with the WebSerMan button of the **Plugins** toolbar, or with the **Plugins > WebSerMan > Web services catalog** menu. The menu also opens the settings and this online help.
 
 ![Plugins > WebSerMan menu](img/menu.png){ width="700" }
 

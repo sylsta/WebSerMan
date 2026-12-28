@@ -58,9 +58,13 @@ class TestPluginLoad(unittest.TestCase):
         plugin.initGui()
         self.assertEqual(self.iface.addPluginToMenu.call_count, 3)
         self.assertEqual(len(self.help_menu.actions()), 1)
+        action = plugin.action_catalog
+        self.iface.addToolBarIcon.assert_called_once_with(action)
+        self.assertFalse(action.icon().pixmap(24, 24).isNull())
 
         plugin.unload()
         self.assertEqual(self.iface.removePluginMenu.call_count, 3)
+        self.iface.removeToolBarIcon.assert_called_once_with(action)
         self.assertEqual(len(self.help_menu.actions()), 0)
         self.iface.removeDockWidget.assert_called_once_with(plugin.dock_catalog)
         self.iface.unregisterOptionsWidgetFactory.assert_called_once_with(

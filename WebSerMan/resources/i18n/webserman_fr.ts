@@ -4,267 +4,267 @@
 <context>
     <name>CatalogDock</name>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="983"/>
+        <location filename="../../gui/dock_catalog.py" line="985"/>
         <source>CSV...</source>
         <translation>CSV...</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="986"/>
+        <location filename="../../gui/dock_catalog.py" line="988"/>
         <source>Markdown...</source>
         <translation>Markdown...</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="967"/>
+        <location filename="../../gui/dock_catalog.py" line="969"/>
         <source>Server</source>
         <translation>Serveur</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="966"/>
+        <location filename="../../gui/dock_catalog.py" line="968"/>
         <source>Type</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="187"/>
+        <location filename="../../gui/dock_catalog.py" line="189"/>
         <source>Profile</source>
         <translation>Profil</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="296"/>
+        <location filename="../../gui/dock_catalog.py" line="298"/>
         <source>All types</source>
         <translation>Tous les types</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="301"/>
+        <location filename="../../gui/dock_catalog.py" line="303"/>
         <source>All profiles</source>
         <translation>Tous les profils</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="567"/>
+        <location filename="../../gui/dock_catalog.py" line="569"/>
         <source>Local files</source>
         <translation>Fichiers locaux</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="586"/>
+        <location filename="../../gui/dock_catalog.py" line="588"/>
         <source>{} unique services - {} connections - {} profiles</source>
         <translation>{} services uniques - {} connexions - {} profils</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="593"/>
+        <location filename="../../gui/dock_catalog.py" line="595"/>
         <source>Displayed: {}</source>
         <translation>Affichés : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="604"/>
+        <location filename="../../gui/dock_catalog.py" line="606"/>
         <source>Files or folders that could not be read: {}</source>
         <translation>Fichiers ou dossiers non lus : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="965"/>
+        <location filename="../../gui/dock_catalog.py" line="967"/>
         <source>Name</source>
         <translation>Nom</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="969"/>
+        <location filename="../../gui/dock_catalog.py" line="971"/>
         <source>Profiles</source>
         <translation>Profils</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1019"/>
+        <location filename="../../gui/dock_catalog.py" line="1021"/>
         <source>CSV files (*.csv)</source>
         <translation>Fichiers CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1029"/>
+        <location filename="../../gui/dock_catalog.py" line="1031"/>
         <source>Markdown files (*.md)</source>
         <translation>Fichiers Markdown (*.md)</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1093"/>
+        <location filename="../../gui/dock_catalog.py" line="1095"/>
         <source>Export the catalog</source>
         <translation>Exporter le catalogue</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1104"/>
+        <location filename="../../gui/dock_catalog.py" line="1106"/>
         <source>The export failed: {}</source>
         <translation>L'export a échoué : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1110"/>
+        <location filename="../../gui/dock_catalog.py" line="1112"/>
         <source>Catalog exported to {}</source>
         <translation>Catalogue exporté dans {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="788"/>
+        <location filename="../../gui/dock_catalog.py" line="790"/>
         <source>Found in:</source>
         <translation>Présent dans :</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="249"/>
+        <location filename="../../gui/dock_catalog.py" line="251"/>
         <source>The scan could not be saved: {}</source>
         <translation>Le scan n'a pas pu être enregistré : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="265"/>
+        <location filename="../../gui/dock_catalog.py" line="267"/>
         <source>The last scan could not be read: {}</source>
         <translation>Le dernier scan n'a pas pu être lu : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="598"/>
+        <location filename="../../gui/dock_catalog.py" line="600"/>
         <source>Last scan: {}</source>
         <translation>Dernier scan : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="715"/>
+        <location filename="../../gui/dock_catalog.py" line="717"/>
         <source>Stop</source>
         <translation>Arrêter</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="716"/>
+        <location filename="../../gui/dock_catalog.py" line="718"/>
         <source>Stop the test</source>
         <translation>Arrêter le test</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="767"/>
+        <location filename="../../gui/dock_catalog.py" line="769"/>
         <source>Testing...</source>
         <translation>Test en cours...</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="798"/>
+        <location filename="../../gui/dock_catalog.py" line="800"/>
         <source>State: {} (tested at {})</source>
         <translation>État : {} (testé à {})</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="970"/>
+        <location filename="../../gui/dock_catalog.py" line="972"/>
         <source>State</source>
         <translation>État</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="511"/>
+        <location filename="../../gui/dock_catalog.py" line="513"/>
         <source>Checked: {}</source>
         <translation>Cochés : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="845"/>
+        <location filename="../../gui/dock_catalog.py" line="847"/>
         <source>Added to the active profile: {}.</source>
         <translation>Ajoutés au profil actif : {}.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="847"/>
+        <location filename="../../gui/dock_catalog.py" line="849"/>
         <source>Already in this profile: {}.</source>
         <translation>Déjà dans ce profil : {}.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="926"/>
+        <location filename="../../gui/dock_catalog.py" line="928"/>
         <source>Not found any more in the profiles: {}.</source>
         <translation>Introuvables dans les profils : {}.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="857"/>
+        <location filename="../../gui/dock_catalog.py" line="859"/>
         <source>Added without their authentication, which can&apos;t be copied from another profile: {}. Edit these connections to choose one.</source>
         <translation>Ajoutés sans leur authentification, qui ne peut pas être copiée d'un autre profil : {}. Modifiez ces connexions pour en choisir une.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="913"/>
+        <location filename="../../gui/dock_catalog.py" line="915"/>
         <source>Nothing was deleted, because the backup failed: {}</source>
         <translation>Rien n'a été supprimé, car la sauvegarde a échoué : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="924"/>
+        <location filename="../../gui/dock_catalog.py" line="926"/>
         <source>Connections deleted: {}.</source>
         <translation>Connexions supprimées : {}.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="931"/>
+        <location filename="../../gui/dock_catalog.py" line="933"/>
         <source>{} was not changed: {}.</source>
         <translation>{} n'a pas été modifié : {}.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="936"/>
+        <location filename="../../gui/dock_catalog.py" line="938"/>
         <source>Backup: {}</source>
         <translation>Sauvegarde : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="188"/>
+        <location filename="../../gui/dock_catalog.py" line="190"/>
         <source>None</source>
         <translation>Aucun</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="134"/>
+        <location filename="../../gui/dock_catalog.py" line="136"/>
         <source>Read the profiles only</source>
         <translation>Relire les profils seulement</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="517"/>
+        <location filename="../../gui/dock_catalog.py" line="519"/>
         <source>Test only</source>
         <translation>Tester seulement</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="517"/>
+        <location filename="../../gui/dock_catalog.py" line="519"/>
         <source>Test only (checked: {})</source>
         <translation>Tester seulement (cochés : {})</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="301"/>
+        <location filename="../../gui/dock_catalog.py" line="303"/>
         <source>Active profile</source>
         <translation>Profil actif</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="513"/>
+        <location filename="../../gui/dock_catalog.py" line="515"/>
         <source>Checked: {} ({} hidden)</source>
         <translation>Cochés : {} ({} masqués)</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="643"/>
+        <location filename="../../gui/dock_catalog.py" line="645"/>
         <source>Test</source>
         <translation>Tester</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="648"/>
+        <location filename="../../gui/dock_catalog.py" line="650"/>
         <source>Add to the project</source>
         <translation>Ajouter au projet</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="670"/>
+        <location filename="../../gui/dock_catalog.py" line="672"/>
         <source>Check all</source>
         <translation>Tout cocher</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="673"/>
+        <location filename="../../gui/dock_catalog.py" line="675"/>
         <source>Uncheck all</source>
         <translation>Tout décocher</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="677"/>
+        <location filename="../../gui/dock_catalog.py" line="679"/>
         <source>Test the group</source>
         <translation>Tester le groupe</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="989"/>
+        <location filename="../../gui/dock_catalog.py" line="991"/>
         <source>XML for QGIS...</source>
         <translation>XML pour QGIS...</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1040"/>
+        <location filename="../../gui/dock_catalog.py" line="1042"/>
         <source>Folder of the XML files</source>
         <translation>Dossier des fichiers XML</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1049"/>
+        <location filename="../../gui/dock_catalog.py" line="1051"/>
         <source>Replace these files? {}</source>
         <translation>Remplacer ces fichiers ? {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1067"/>
+        <location filename="../../gui/dock_catalog.py" line="1069"/>
         <source>Files written to {}: {}.</source>
         <translation>Fichiers enregistrés dans {} : {}.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1070"/>
+        <location filename="../../gui/dock_catalog.py" line="1072"/>
         <source>Passwords, keys or headers to type after the import: {}.</source>
         <translation>Mots de passe, clés ou en-têtes à saisir après l'import : {}.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1076"/>
+        <location filename="../../gui/dock_catalog.py" line="1078"/>
         <source>QGIS authentication to configure after the import: {}.</source>
         <translation>Authentification QGIS à configurer après l'import : {}.</translation>
     </message>
@@ -419,7 +419,7 @@
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../../WebSerMan_main.py" line="131"/>
+        <location filename="../../WebSerMan_main.py" line="134"/>
         <source>{} - Documentation</source>
         <translation>{} - Documentation</translation>
     </message>

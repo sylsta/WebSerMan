@@ -1,6 +1,6 @@
 # Catalogue des services web
 
-Ouvrez le panneau avec le menu **Extensions > WebSerMan > Catalogue des services web**. Le menu ouvre aussi les paramètres et cette aide en ligne.
+Ouvrez et fermez le panneau avec le bouton WebSerMan de la barre d'outils **Extensions**, ou avec le menu **Extensions > WebSerMan > Catalogue des services web**. Le menu ouvre aussi les paramètres et cette aide en ligne.
 
 ![Menu Extensions > WebSerMan](img/menu.png){ width="700" }
 

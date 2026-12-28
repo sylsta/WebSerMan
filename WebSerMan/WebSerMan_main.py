@@ -79,7 +79,8 @@ class WebSerManPlugin:
         self.iface.addDockWidget(
             Qt.DockWidgetArea.RightDockWidgetArea, self.dock_catalog
         )
-        self.dock_catalog.setUserVisible(False)
+        # not setUserVisible(False), which does nothing before the QGIS window is displayed
+        self.dock_catalog.hide()
         self.dock_catalog.opened.connect(self.dock_catalog.load_if_needed)
         self.dock_catalog.settings_requested.connect(self.open_settings)
         self.dock_catalog.layer_requested.connect(self.add_layer)
@@ -118,6 +119,9 @@ class WebSerManPlugin:
         self.iface.addPluginToMenu(__title__, self.action_catalog)
         self.iface.addPluginToMenu(__title__, self.action_settings)
         self.iface.addPluginToMenu(__title__, self.action_help)
+
+        # -- "Plugins" toolbar of QGIS: the button stays down when the panel is visible
+        self.iface.addToolBarIcon(self.action_catalog)
 
         # QGIS creates the "WebSerMan" submenu without icon and does not return it: find it
         # from one of its actions
@@ -178,7 +182,8 @@ class WebSerManPlugin:
     def unload(self) -> None:
         """Clean up everything set by initGui() and the constructor. Called by QGIS when
         the plugin is disabled, updated or uninstalled."""
-        # -- Clean up menus
+        # -- Clean up the toolbar and the menus
+        self.iface.removeToolBarIcon(self.action_catalog)
         self.iface.removePluginMenu(__title__, self.action_help)
         self.iface.removePluginMenu(__title__, self.action_settings)
         self.iface.removePluginMenu(__title__, self.action_catalog)
