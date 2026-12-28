@@ -97,98 +97,158 @@
      </layout>
     </item>
     <item>
-     <widget class="QLineEdit" name="txt_search">
-      <property name="placeholderText">
-       <string>Search a name, a server, a URL...</string>
+     <widget class="QStackedWidget" name="pages">
+      <property name="currentIndex">
+       <number>0</number>
       </property>
-      <property name="clearButtonEnabled">
-       <bool>true</bool>
-      </property>
-     </widget>
-    </item>
-    <item>
-     <layout class="QGridLayout" name="filters_layout" columnstretch="0,1">
-      <item row="0" column="0">
-       <widget class="QLabel" name="lbl_type">
-        <property name="text">
-         <string>Type</string>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="1">
-       <widget class="QComboBox" name="cbb_type"/>
-      </item>
-      <item row="1" column="0">
-       <widget class="QLabel" name="lbl_profile">
-        <property name="text">
-         <string>Profile</string>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="1">
-       <widget class="QComboBox" name="cbb_profile"/>
-      </item>
-      <item row="2" column="0">
-       <widget class="QLabel" name="lbl_group">
-        <property name="text">
-         <string>Group by</string>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="1">
-       <widget class="QComboBox" name="cbb_group"/>
-      </item>
-     </layout>
-    </item>
-    <item>
-     <widget class="QSplitter" name="splitter">
-      <property name="orientation">
-       <enum>Qt::Vertical</enum>
-      </property>
-      <property name="childrenCollapsible">
-       <bool>false</bool>
-      </property>
-      <widget class="QTreeWidget" name="tree">
-       <property name="contextMenuPolicy">
-        <enum>Qt::ActionsContextMenu</enum>
-       </property>
-       <property name="alternatingRowColors">
-        <bool>true</bool>
-       </property>
-       <property name="uniformRowHeights">
-        <bool>true</bool>
-       </property>
-       <column>
-        <property name="text">
-         <string>Service</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Type</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Profiles</string>
-        </property>
-       </column>
+      <widget class="QWidget" name="page_first_scan">
+       <layout class="QVBoxLayout" name="first_scan_layout">
+        <item>
+         <widget class="QLabel" name="lbl_first_scan">
+          <property name="text">
+           <string>The QGIS profiles have not been scanned yet. Do you want to search them for web services?</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignCenter</set>
+          </property>
+          <property name="wordWrap">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item alignment="Qt::AlignHCenter">
+         <widget class="QPushButton" name="btn_first_scan">
+          <property name="text">
+           <string>Scan the profiles</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <spacer name="first_scan_spacer">
+          <property name="orientation">
+           <enum>Qt::Vertical</enum>
+          </property>
+          <property name="sizeHint" stdset="0">
+           <size>
+            <width>20</width>
+            <height>40</height>
+           </size>
+          </property>
+         </spacer>
+        </item>
+       </layout>
       </widget>
-      <widget class="QTextBrowser" name="txt_detail">
-       <property name="openLinks">
-        <bool>false</bool>
-       </property>
-       <property name="placeholderText">
-        <string>Select a service to display its details.</string>
-       </property>
+      <widget class="QWidget" name="page_catalog">
+       <layout class="QVBoxLayout" name="catalog_layout">
+        <property name="leftMargin">
+         <number>0</number>
+        </property>
+        <property name="topMargin">
+         <number>0</number>
+        </property>
+        <property name="rightMargin">
+         <number>0</number>
+        </property>
+        <property name="bottomMargin">
+         <number>0</number>
+        </property>
+        <item>
+         <widget class="QLineEdit" name="txt_search">
+          <property name="placeholderText">
+           <string>Search a name, a server, a URL...</string>
+          </property>
+          <property name="clearButtonEnabled">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <layout class="QGridLayout" name="filters_layout" columnstretch="0,1">
+          <item row="0" column="0">
+           <widget class="QLabel" name="lbl_type">
+            <property name="text">
+             <string>Type</string>
+            </property>
+           </widget>
+          </item>
+          <item row="0" column="1">
+           <widget class="QComboBox" name="cbb_type"/>
+          </item>
+          <item row="1" column="0">
+           <widget class="QLabel" name="lbl_profile">
+            <property name="text">
+             <string>Profile</string>
+            </property>
+           </widget>
+          </item>
+          <item row="1" column="1">
+           <widget class="QComboBox" name="cbb_profile"/>
+          </item>
+          <item row="2" column="0">
+           <widget class="QLabel" name="lbl_group">
+            <property name="text">
+             <string>Group by</string>
+            </property>
+           </widget>
+          </item>
+          <item row="2" column="1">
+           <widget class="QComboBox" name="cbb_group"/>
+          </item>
+         </layout>
+        </item>
+        <item>
+         <widget class="QSplitter" name="splitter">
+          <property name="orientation">
+           <enum>Qt::Vertical</enum>
+          </property>
+          <property name="childrenCollapsible">
+           <bool>false</bool>
+          </property>
+          <widget class="QTreeWidget" name="tree">
+           <property name="contextMenuPolicy">
+            <enum>Qt::ActionsContextMenu</enum>
+           </property>
+           <property name="alternatingRowColors">
+            <bool>true</bool>
+           </property>
+           <property name="uniformRowHeights">
+            <bool>true</bool>
+           </property>
+           <column>
+            <property name="text">
+             <string>Service</string>
+            </property>
+           </column>
+           <column>
+            <property name="text">
+             <string>Type</string>
+            </property>
+           </column>
+           <column>
+            <property name="text">
+             <string>Profiles</string>
+            </property>
+           </column>
+          </widget>
+          <widget class="QTextBrowser" name="txt_detail">
+           <property name="openLinks">
+            <bool>false</bool>
+           </property>
+           <property name="placeholderText">
+            <string>Select a service to display its details.</string>
+           </property>
+          </widget>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="lbl_count">
+          <property name="wordWrap">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+       </layout>
       </widget>
-     </widget>
-    </item>
-    <item>
-     <widget class="QLabel" name="lbl_count">
-      <property name="wordWrap">
-       <bool>true</bool>
-      </property>
      </widget>
     </item>
    </layout>

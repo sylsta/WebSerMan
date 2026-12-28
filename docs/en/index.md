@@ -7,7 +7,6 @@
 
 - [Install the plugin](installation.md)
 - [Web services catalog](catalog.md)
-- [Scan the profiles](scan.md)
 - [Settings](settings.md)
 
 ## Compatibility

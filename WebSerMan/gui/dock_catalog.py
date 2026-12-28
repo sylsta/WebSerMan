@@ -4,6 +4,7 @@
 
 # standard
 from collections.abc import Callable
+from datetime import datetime
 from html import escape
 from pathlib import Path
 
@@ -11,7 +12,7 @@ from pathlib import Path
 from qgis.core import Qgis, QgsApplication
 from qgis.gui import QgsDockWidget
 from qgis.PyQt import uic
-from qgis.PyQt.QtCore import QLocale, Qt, pyqtSignal
+from qgis.PyQt.QtCore import QDateTime, QLocale, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (
     QAction,
     QFileDialog,
@@ -24,8 +25,9 @@ from qgis.PyQt.QtWidgets import (
 # project
 from WebSerMan.__about__ import __title__
 from WebSerMan.core.catalog import CatalogEntry, build_catalog, matches
+from WebSerMan.core.catalog_file import Catalog, read_catalog, write_catalog
 from WebSerMan.core.export import to_csv, to_markdown
-from WebSerMan.core.profile_scanner import ScanResult, scan_profiles
+from WebSerMan.core.profile_scanner import scan_profiles
 from WebSerMan.core.secrets import mask_secrets
 from WebSerMan.gui.labels import service_label
 from WebSerMan.toolbelt import PlgLogger, PlgOptionsManager
@@ -38,14 +40,14 @@ from WebSerMan.toolbelt import PlgLogger, PlgOptionsManager
 class CatalogDock(QgsDockWidget):
     """Dockable panel: list of the unique services, search, detail and export.
 
-    It only reads the profiles.
+    It only reads the profiles, and saves the last scan to its own file.
     """
 
     # the user asks for the settings of the plugin
     settings_requested = pyqtSignal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
-        """Constructor. The profiles are scanned when the panel is opened, not here.
+        """Constructor. The last scan is read when the panel is opened, not here.
 
         :param parent: QGIS main window
         :type parent: QWidget | None
@@ -54,14 +56,15 @@ class CatalogDock(QgsDockWidget):
         self.log = PlgLogger().log
         uic.loadUi(Path(__file__).parent / f"{Path(__file__).stem}.ui", self)
 
-        self.result: ScanResult | None = None
-        self.entries: list[CatalogEntry] = []
+        # last scan, None as long as there is none
+        self.catalog: Catalog | None = None
         self.displayed_entries: list[CatalogEntry] = []
         self.mask_secrets: bool = True
 
         # -- Actions
         self.btn_scan.setIcon(QgsApplication.getThemeIcon("mActionRefresh.svg"))
         self.btn_scan.clicked.connect(self.scan)
+        self.btn_first_scan.clicked.connect(self.scan)
 
         self.btn_settings.setIcon(QgsApplication.getThemeIcon("mActionOptions.svg"))
         self.btn_settings.clicked.connect(self.settings_requested)
@@ -84,6 +87,7 @@ class CatalogDock(QgsDockWidget):
             self.export_markdown
         )
         self.btn_export.setMenu(export_menu)
+        self.btn_export.setEnabled(False)
         self.btn_export.setIcon(QgsApplication.getThemeIcon("mActionFileSaveAs.svg"))
 
         # -- Filters. The data of an item is what is compared, its text is translated.
@@ -105,40 +109,96 @@ class CatalogDock(QgsDockWidget):
 
     # -- Data ----------------------------------------------------------------
 
+    @staticmethod
+    def file_path() -> Path:
+        """File that keeps the last scan, in the folder of the active profile."""
+        return Path(QgsApplication.qgisSettingsDirPath()) / __title__ / "scan.xml"
+
     def scan(self) -> None:
-        """Read the QGIS profiles and refresh the whole panel."""
+        """Read the QGIS profiles, save the result and refresh the whole panel."""
         settings = PlgOptionsManager.get_plg_settings()
-        self.mask_secrets = settings.mask_secrets
 
         QgsApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
-            self.result = scan_profiles(other_users=settings.scan_other_users)
-            self.entries = build_catalog(self.result.profiles)
+            result = scan_profiles(other_users=settings.scan_other_users)
+            unread = [str(path) for path in result.denied_paths]
+            for profile in result.profiles:
+                unread.extend(str(path) for path in profile.unreadable_files)
+            self.catalog = Catalog(
+                date=datetime.now().astimezone(),
+                entries=build_catalog(result.profiles),
+                profile_count=len(result.profiles),
+                unread=unread,
+                other_users=settings.scan_other_users,
+            )
         finally:
             QgsApplication.restoreOverrideCursor()
 
+        self.mask_secrets = settings.mask_secrets
+        self.save()
+        self.refresh()
+
+    def save(self) -> None:
+        """Save the scan, with the complete URLs."""
+        try:
+            write_catalog(self.file_path(), self.catalog)
+        except OSError as err:
+            # the panel stays usable until QGIS is closed
+            self.log(
+                message=self.tr("The scan could not be saved: {}").format(err),
+                log_level=Qgis.MessageLevel.Warning,
+                push=True,
+            )
+
+    def load_if_needed(self) -> None:
+        """Display the last scan the first time that the panel is opened.
+
+        Nothing is scanned here: without a saved scan, the panel proposes to do it.
+        """
+        if self.catalog is not None:
+            return
+        try:
+            self.catalog = read_catalog(self.file_path())
+        except (OSError, ValueError) as err:
+            self.log(
+                message=self.tr("The last scan could not be read: {}").format(err),
+                log_level=Qgis.MessageLevel.Warning,
+                push=True,
+            )
+        if self.catalog is None:
+            return
+        self.mask_secrets = PlgOptionsManager.get_plg_settings().mask_secrets
+        self.refresh()
+
+    def on_settings_changed(self) -> None:
+        """Apply the new settings, if the panel displays a scan."""
+        if self.catalog is None:
+            return
+        settings = PlgOptionsManager.get_plg_settings()
+        self.mask_secrets = settings.mask_secrets
+        if self.catalog.other_users != settings.scan_other_users:
+            self.scan()
+        else:
+            self.refresh()
+
+    def refresh(self) -> None:
+        """Display the catalog, after a scan or a change of settings."""
+        self.pages.setCurrentWidget(self.page_catalog)
+        self.btn_export.setEnabled(True)
+
         # keep the choice of the user, if still possible
+        entries = self.catalog.entries
         self._fill_filter(
             self.cbb_type,
             self.tr("All types"),
-            {entry.service: service_label(entry.service) for entry in self.entries},
+            {entry.service: service_label(entry.service) for entry in entries},
         )
         self._fill_filter(
             self.cbb_profile,
             self.tr("All profiles"),
-            {profile: profile for entry in self.entries for profile in entry.profiles},
+            {profile: profile for entry in entries for profile in entry.profiles},
         )
         self.update_tree()
-
-    def scan_if_needed(self) -> None:
-        """Scan the profiles the first time that the panel is opened."""
-        if self.result is None:
-            self.scan()
-
-    def on_settings_changed(self) -> None:
-        """Apply the new settings, if the panel has already been used."""
-        if self.result is not None:
-            self.scan()
 
     @staticmethod
     def _fill_filter(combobox, all_label: str, values: dict[str, str]) -> None:
@@ -164,12 +224,14 @@ class CatalogDock(QgsDockWidget):
 
     def update_tree(self) -> None:
         """Fill the list, according to the search, the filters and the grouping."""
+        if self.catalog is None:
+            return
         service = self.cbb_type.currentData()
         profile = self.cbb_profile.currentData()
         search = self.txt_search.text()
         self.displayed_entries = [
             entry
-            for entry in self.entries
+            for entry in self.catalog.entries
             if (service is None or entry.service == service)
             and (profile is None or profile in entry.profiles)
             and matches(entry, search, self.displayed_url(entry.url))
@@ -227,8 +289,7 @@ class CatalogDock(QgsDockWidget):
             return entry.profiles if profile is None else [profile]
         return [entry.server or self.tr("Local files")]
 
-    @staticmethod
-    def _same_service(entry: CatalogEntry, other: CatalogEntry | None) -> bool:
+    def _same_service(self, entry: CatalogEntry, other: CatalogEntry | None) -> bool:
         """Compare two services, possibly from two different scans."""
         return (
             other is not None
@@ -242,23 +303,26 @@ class CatalogDock(QgsDockWidget):
         return None if item is None else item.data(0, Qt.ItemDataRole.UserRole)
 
     def update_count(self) -> None:
-        """Display the number of services, and what could not be read."""
-        if self.result is None:
-            return
+        """Display the number of services, the date and what could not be read."""
+        entries, unread = self.catalog.entries, self.catalog.unread
         texts = [
             self.tr("{} unique services - {} connections - {} profiles").format(
-                len(self.entries),
-                sum(len(entry.connections) for entry in self.entries),
-                len(self.result.profiles),
+                len(entries),
+                sum(len(entry.connections) for entry in entries),
+                self.catalog.profile_count,
             )
         ]
-        if len(self.displayed_entries) != len(self.entries):
+        if len(self.displayed_entries) != len(entries):
             texts.insert(
                 0, self.tr("Displayed: {}").format(len(self.displayed_entries))
             )
-        unread = [str(path) for path in self.result.denied_paths]
-        for profile in self.result.profiles:
-            unread.extend(str(path) for path in profile.unreadable_files)
+        # local time, written as usual in the country of the user
+        date = QDateTime.fromSecsSinceEpoch(int(self.catalog.date.timestamp()))
+        texts.append(
+            self.tr("Last scan: {}").format(
+                QLocale().toString(date, QLocale.FormatType.ShortFormat)
+            )
+        )
         if unread:
             texts.append(
                 self.tr("Files or folders that could not be read: {}").format(

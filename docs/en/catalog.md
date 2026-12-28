@@ -1,8 +1,8 @@
 # Web services catalog
 
-Open the panel with the **Plugins > WebSerMan > Web services catalog** menu. The QGIS profiles are read the first time it is opened. **Scan** reads them again.
+Open the panel with the **Plugins > WebSerMan > Web services catalog** menu. The first time, the panel proposes to scan the QGIS profiles. It then displays the result of the last scan, with its date. **Scan** reads the profiles again.
 
-The panel lists the services of all the profiles covered by the [scan](scan.md). Each service appears once: the connections of the same type to the same address, in several profiles or in both QGIS 3 and QGIS 4, are merged.
+Each service appears once: the connections of the same type to the same address, in several profiles or in both QGIS 3 and QGIS 4, are merged.
 
 | Item | Purpose |
 | :--- | :--- |
@@ -15,6 +15,32 @@ The panel lists the services of all the profiles covered by the [scan](scan.md).
 | Settings (wrench) | Opens the [settings](settings.md). |
 
 !!! note
-    Passwords and keys are replaced with `***` in the panel, the copied URL and the exports. To get the full URLs, disable this option in the [settings](settings.md).
+    Passwords and keys are replaced with `***` in the panel, the copied URL and the exports, but not in the [file of the last scan](#file-of-the-last-scan). To get the full URLs, disable this option in the [settings](settings.md).
 
-The profiles are only read, never modified.
+## Scanned profiles
+
+The scan covers all the QGIS 3 and QGIS 4 profiles of the current user of the computer, not only the active profile. If QGIS was started with another profiles folder, this folder is scanned too. The connections of the profiles are only read, never changed.
+
+The profiles of the other users of the computer can be scanned too: see the [settings](settings.md). The bottom of the panel reports the folders that your account is not allowed to read.
+
+## File of the last scan
+
+The result of the scan is saved in the folder of the active profile (**Settings > User Profiles > Open Active Profile Folder**), in the file `WebSerMan/scan.xml`. It is kept when the plugin is updated or uninstalled.
+
+!!! warning
+    This file contains the complete URLs, with their passwords and keys. On Linux and macOS, only your account can read it. On Windows, it has the access rights of the profile folder. Do not share it.
+
+## Services listed
+
+| Type | Source in QGIS |
+| :--- | :--- |
+| WMS/WMTS | WMS/WMTS connections |
+| WFS/OGC API Features | WFS / OGC API - Features connections |
+| WCS | WCS connections |
+| SensorThings | SensorThings connections |
+| OGC CSW, OGC API - Records | Catalogs of the MetaSearch plugin |
+| XYZ | XYZ Tiles connections |
+| Vector tiles | Vector Tiles connections |
+| ArcGIS REST | ArcGIS REST Servers connections |
+| STAC | STAC connections |
+| 3D scenes | Scene connections (3D Tiles...) |

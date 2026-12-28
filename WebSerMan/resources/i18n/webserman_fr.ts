@@ -4,99 +4,114 @@
 <context>
     <name>CatalogDock</name>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="82"/>
+        <location filename="../../gui/dock_catalog.py" line="85"/>
         <source>CSV...</source>
         <translation>CSV...</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="83"/>
+        <location filename="../../gui/dock_catalog.py" line="86"/>
         <source>Markdown...</source>
         <translation>Markdown...</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="317"/>
+        <location filename="../../gui/dock_catalog.py" line="381"/>
         <source>Server</source>
         <translation>Serveur</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="316"/>
+        <location filename="../../gui/dock_catalog.py" line="380"/>
         <source>Type</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="92"/>
+        <location filename="../../gui/dock_catalog.py" line="96"/>
         <source>Profile</source>
         <translation>Profil</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="121"/>
+        <location filename="../../gui/dock_catalog.py" line="191"/>
         <source>All types</source>
         <translation>Tous les types</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="126"/>
+        <location filename="../../gui/dock_catalog.py" line="196"/>
         <source>All profiles</source>
         <translation>Tous les profils</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="228"/>
+        <location filename="../../gui/dock_catalog.py" line="290"/>
         <source>Local files</source>
         <translation>Fichiers locaux</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="249"/>
+        <location filename="../../gui/dock_catalog.py" line="309"/>
         <source>{} unique services - {} connections - {} profiles</source>
         <translation>{} services uniques - {} connexions - {} profils</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="256"/>
+        <location filename="../../gui/dock_catalog.py" line="316"/>
         <source>Displayed: {}</source>
         <translation>Affichés : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="263"/>
+        <location filename="../../gui/dock_catalog.py" line="327"/>
         <source>Files or folders that could not be read: {}</source>
         <translation>Fichiers ou dossiers non lus : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="315"/>
+        <location filename="../../gui/dock_catalog.py" line="379"/>
         <source>Name</source>
         <translation>Nom</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="319"/>
+        <location filename="../../gui/dock_catalog.py" line="383"/>
         <source>Profiles</source>
         <translation>Profils</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="339"/>
+        <location filename="../../gui/dock_catalog.py" line="403"/>
         <source>CSV files (*.csv)</source>
         <translation>Fichiers CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="349"/>
+        <location filename="../../gui/dock_catalog.py" line="413"/>
         <source>Markdown files (*.md)</source>
         <translation>Fichiers Markdown (*.md)</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="368"/>
+        <location filename="../../gui/dock_catalog.py" line="432"/>
         <source>Export the catalog</source>
         <translation>Exporter le catalogue</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="379"/>
+        <location filename="../../gui/dock_catalog.py" line="443"/>
         <source>The export failed: {}</source>
-        <translation>L&apos;export a échoué : {}</translation>
+        <translation>L'export a échoué : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="385"/>
+        <location filename="../../gui/dock_catalog.py" line="449"/>
         <source>Catalog exported to {}</source>
         <translation>Catalogue exporté dans {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="285"/>
+        <location filename="../../gui/dock_catalog.py" line="349"/>
         <source>Found in:</source>
         <translation>Présent dans :</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="147"/>
+        <source>The scan could not be saved: {}</source>
+        <translation>Le scan n&apos;a pas pu être enregistré : {}</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="163"/>
+        <source>The last scan could not be read: {}</source>
+        <translation>Le dernier scan n&apos;a pas pu être lu : {}</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="321"/>
+        <source>Last scan: {}</source>
+        <translation>Dernier scan : {}</translation>
     </message>
 </context>
 <context>
@@ -115,52 +130,22 @@
 <context>
     <name>WebSerManPlugin</name>
     <message>
-        <location filename="../../WebSerMan_main.py" line="109"/>
+        <location filename="../../WebSerMan_main.py" line="99"/>
         <source>Help</source>
         <translation>Aide</translation>
     </message>
     <message>
-        <location filename="../../WebSerMan_main.py" line="118"/>
+        <location filename="../../WebSerMan_main.py" line="108"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../../WebSerMan_main.py" line="140"/>
+        <location filename="../../WebSerMan_main.py" line="129"/>
         <source>{} - Documentation</source>
         <translation>{} - Documentation</translation>
     </message>
     <message>
-        <location filename="../../WebSerMan_main.py" line="102"/>
-        <source>Scan Profiles</source>
-        <translation>Scanner les profils</translation>
-    </message>
-    <message>
-        <location filename="../../WebSerMan_main.py" line="188"/>
-        <source>Unreadable file: {}</source>
-        <translation>Fichier illisible : {}</translation>
-    </message>
-    <message>
-        <location filename="../../WebSerMan_main.py" line="208"/>
-        <source>Access denied, not scanned:</source>
-        <translation>Accès refusé, non scanné :</translation>
-    </message>
-    <message>
-        <location filename="../../WebSerMan_main.py" line="196"/>
-        <source>No web service</source>
-        <translation>Aucun service web</translation>
-    </message>
-    <message>
-        <location filename="../../WebSerMan_main.py" line="212"/>
-        <source>Profiles: {} - Web services: {}</source>
-        <translation>Profils : {} - Services web : {}</translation>
-    </message>
-    <message>
-        <location filename="../../WebSerMan_main.py" line="199"/>
-        <source>*** : hidden password or key. The settings of the plugin allow to display it.</source>
-        <translation>*** : mot de passe ou clé masqué. Les paramètres de l'extension permettent de l'afficher.</translation>
-    </message>
-    <message>
-        <location filename="../../WebSerMan_main.py" line="93"/>
+        <location filename="../../WebSerMan_main.py" line="90"/>
         <source>Web services catalog</source>
         <translation>Catalogue des services web</translation>
     </message>
@@ -185,12 +170,12 @@
     <message>
         <location filename="../../gui/dock_catalog.ui" line="42"/>
         <source>Copy the URL of the selected service, as displayed</source>
-        <translation>Copier l&apos;URL du service sélectionné, telle qu&apos;affichée</translation>
+        <translation>Copier l'URL du service sélectionné, telle qu'affichée</translation>
     </message>
     <message>
         <location filename="../../gui/dock_catalog.ui" line="45"/>
         <source>Copy URL</source>
-        <translation>Copier l&apos;URL</translation>
+        <translation>Copier l'URL</translation>
     </message>
     <message>
         <location filename="../../gui/dock_catalog.ui" line="58"/>
@@ -208,39 +193,49 @@
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="102"/>
+        <location filename="../../gui/dock_catalog.ui" line="158"/>
         <source>Search a name, a server, a URL...</source>
         <translation>Rechercher un nom, un serveur, une URL...</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="168"/>
+        <location filename="../../gui/dock_catalog.ui" line="224"/>
         <source>Type</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="124"/>
+        <location filename="../../gui/dock_catalog.ui" line="180"/>
         <source>Profile</source>
         <translation>Profil</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="134"/>
+        <location filename="../../gui/dock_catalog.ui" line="190"/>
         <source>Group by</source>
         <translation>Grouper par</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="163"/>
+        <location filename="../../gui/dock_catalog.ui" line="219"/>
         <source>Service</source>
         <translation>Service</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="173"/>
+        <location filename="../../gui/dock_catalog.ui" line="229"/>
         <source>Profiles</source>
         <translation>Profils</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="182"/>
+        <location filename="../../gui/dock_catalog.ui" line="238"/>
         <source>Select a service to display its details.</source>
         <translation>Sélectionnez un service pour afficher ses détails.</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.ui" line="109"/>
+        <source>The QGIS profiles have not been scanned yet. Do you want to search them for web services?</source>
+        <translation>Les profils QGIS n&apos;ont pas encore été scannés. Voulez-vous y rechercher les services web ?</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.ui" line="122"/>
+        <source>Scan the profiles</source>
+        <translation>Scanner les profils</translation>
     </message>
 </context>
 <context>

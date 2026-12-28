@@ -6,6 +6,7 @@ FORMS =	../../gui/dlg_settings.ui \
 
 SOURCES =	../../WebSerMan_main.py \
 	../../core/catalog.py \
+	../../core/catalog_file.py \
 	../../core/export.py \
 	../../core/profile_scanner.py \
 	../../core/secrets.py \

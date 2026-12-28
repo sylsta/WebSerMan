@@ -1,8 +1,8 @@
 # Catalogue des services web
 
-Ouvrez le panneau avec le menu **Extensions > WebSerMan > Catalogue des services web**. Les profils QGIS sont lus à la première ouverture. **Scanner** les relit.
+Ouvrez le panneau avec le menu **Extensions > WebSerMan > Catalogue des services web**. La première fois, le panneau propose de scanner les profils QGIS. Il affiche ensuite le résultat du dernier scan, avec sa date. **Scanner** relit les profils.
 
-Le panneau liste les services de tous les profils concernés par le [scan](scan.md). Chaque service apparaît une seule fois : les connexions du même type vers la même adresse, dans plusieurs profils ou à la fois dans QGIS 3 et QGIS 4, sont fusionnées.
+Chaque service apparaît une seule fois : les connexions du même type vers la même adresse, dans plusieurs profils ou à la fois dans QGIS 3 et QGIS 4, sont fusionnées.
 
 | Élément | Rôle |
 | :--- | :--- |
@@ -15,6 +15,32 @@ Le panneau liste les services de tous les profils concernés par le [scan](scan.
 | Paramètres (clé) | Ouvre les [paramètres](settings.md). |
 
 !!! note
-    Les mots de passe et clés sont remplacés par `***` dans le panneau, dans l'URL copiée et dans les exports. Pour obtenir les URL complètes, désactivez cette option dans les [paramètres](settings.md).
+    Les mots de passe et clés sont remplacés par `***` dans le panneau, dans l'URL copiée et dans les exports, mais pas dans le [fichier du dernier scan](#fichier-du-dernier-scan). Pour obtenir les URL complètes, désactivez cette option dans les [paramètres](settings.md).
 
-Les profils sont seulement lus, jamais modifiés.
+## Profils scannés
+
+Le scan porte sur tous les profils QGIS 3 et QGIS 4 de l'utilisateur courant de l'ordinateur, pas seulement sur le profil actif. Si QGIS a été lancé avec un autre dossier de profils, ce dossier est scanné aussi. Les connexions des profils sont seulement lues, jamais modifiées.
+
+Les profils des autres utilisateurs de l'ordinateur peuvent aussi être scannés : voir les [paramètres](settings.md). Le bas du panneau signale les dossiers que votre compte n'a pas le droit de lire.
+
+## Fichier du dernier scan
+
+Le résultat du scan est enregistré dans le dossier du profil actif (**Préférences > Profils utilisateurs > Ouvrir le dossier du profil actif**), dans le fichier `WebSerMan/scan.xml`. Il est conservé quand l'extension est mise à jour ou désinstallée.
+
+!!! warning "Attention"
+    Ce fichier contient les URL complètes, avec leurs mots de passe et clés. Sous Linux et macOS, seul votre compte peut le lire. Sous Windows, il a les droits d'accès du dossier du profil. Ne le partagez pas.
+
+## Services listés
+
+| Type | Origine dans QGIS |
+| :--- | :--- |
+| WMS/WMTS | Connexions WMS/WMTS |
+| WFS/OGC API Features | Connexions WFS / OGC API - Features |
+| WCS | Connexions WCS |
+| SensorThings | Connexions SensorThings |
+| OGC CSW, OGC API - Records | Catalogues de l'extension MetaSearch |
+| XYZ | Connexions tuiles XYZ |
+| Tuiles vectorielles | Connexions tuiles vectorielles |
+| ArcGIS REST | Connexions serveurs ArcGIS REST |
+| STAC | Connexions STAC |
+| Scènes 3D | Connexions scènes (3D Tiles...) |

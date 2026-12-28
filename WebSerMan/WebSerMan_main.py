@@ -20,12 +20,9 @@ from WebSerMan.__about__ import (
     __title__,
     __uri_homepage__,
 )
-from WebSerMan.core.profile_scanner import scan_profiles
-from WebSerMan.core.secrets import mask_secrets
 from WebSerMan.gui.dlg_settings import PlgOptionsFactory
 from WebSerMan.gui.dock_catalog import CatalogDock
-from WebSerMan.gui.labels import service_label
-from WebSerMan.toolbelt import PlgLogger, PlgOptionsManager
+from WebSerMan.toolbelt import PlgLogger
 
 # ############################################################################
 # ########## Classes ###############
@@ -76,14 +73,14 @@ class WebSerManPlugin:
         self.options_factory = PlgOptionsFactory()
         self.iface.registerOptionsWidgetFactory(self.options_factory)
 
-        # -- Catalog panel. QGIS shows any new panel: hide it, so that the profiles are only
-        # read on demand. QGIS restores it afterwards if it was open in the last session.
+        # -- Catalog panel. QGIS shows any new panel: hide it, so that it is only opened
+        # on demand. QGIS restores it afterwards if it was open in the last session.
         self.dock_catalog = CatalogDock(self.iface.mainWindow())
         self.iface.addDockWidget(
             Qt.DockWidgetArea.RightDockWidgetArea, self.dock_catalog
         )
         self.dock_catalog.setUserVisible(False)
-        self.dock_catalog.opened.connect(self.dock_catalog.scan_if_needed)
+        self.dock_catalog.opened.connect(self.dock_catalog.load_if_needed)
         self.dock_catalog.settings_requested.connect(self.open_settings)
         self.options_factory.settings_applied.connect(
             self.dock_catalog.on_settings_changed
@@ -98,13 +95,6 @@ class WebSerManPlugin:
         # checked when the panel is visible
         self.action_catalog.setCheckable(True)
         self.dock_catalog.setToggleVisibilityAction(self.action_catalog)
-
-        self.action_scan = QAction(
-            QIcon(str(__icon_path__)),
-            self.tr("Scan Profiles"),
-            self.iface.mainWindow(),
-        )
-        self.action_scan.triggered.connect(self.scan_profiles)
 
         self.action_help = QAction(
             QgsApplication.getThemeIcon("mActionHelpContents.svg"),
@@ -124,7 +114,6 @@ class WebSerManPlugin:
 
         # -- Menu: "Plugins > WebSerMan"
         self.iface.addPluginToMenu(__title__, self.action_catalog)
-        self.iface.addPluginToMenu(__title__, self.action_scan)
         self.iface.addPluginToMenu(__title__, self.action_settings)
         self.iface.addPluginToMenu(__title__, self.action_help)
 
@@ -132,7 +121,7 @@ class WebSerManPlugin:
         # from one of its actions
         for menu_action in self.iface.pluginMenu().actions():
             submenu = menu_action.menu()
-            if submenu is not None and self.action_scan in submenu.actions():
+            if submenu is not None and self.action_catalog in submenu.actions():
                 submenu.setIcon(QIcon(str(__icon_path__)))
                 break
 
@@ -168,62 +157,12 @@ class WebSerManPlugin:
         # the page name must match the objectName set in gui/dlg_settings.py
         self.iface.showOptionsDialog(currentPage=f"mOptionsPage{__title__}")
 
-    def scan_profiles(self) -> None:
-        """List in the QGIS Python console the URLs of the web services found in the
-        QGIS profiles of the user and, if enabled in the settings, of the other users.
-        """
-        # QGIS redirects print() to the console only once the console has been opened. The
-        # action toggles the console, and is checked when the console is visible.
-        action_console = self.iface.actionShowPythonDialog()
-        if not action_console.isChecked():
-            action_console.trigger()
-
-        print(f"\n=== {__title__} - {self.tr('Scan Profiles')} ===")
-        settings = PlgOptionsManager.get_plg_settings()
-        result = scan_profiles(other_users=settings.scan_other_users)
-        has_masked_url = False
-        for profile in result.profiles:
-            print(f"\n[{profile.application}] {profile.name} ({profile.path})")
-            for settings_file in profile.unreadable_files:
-                print("  " + self.tr("Unreadable file: {}").format(settings_file))
-            for service in profile.services:
-                url = (
-                    mask_secrets(service.url) if settings.mask_secrets else service.url
-                )
-                has_masked_url = has_masked_url or url != service.url
-                print(f"  {service_label(service.service)} | {service.name} | {url}")
-            if not profile.services and not profile.unreadable_files:
-                print("  " + self.tr("No web service"))
-
-        if has_masked_url:
-            print(
-                "\n"
-                + self.tr(
-                    "*** : hidden password or key. The settings of the plugin allow to "
-                    "display it."
-                )
-            )
-
-        if result.denied_paths:
-            print("\n" + self.tr("Access denied, not scanned:"))
-            for path in result.denied_paths:
-                print(f"  {path}")
-
-        print(
-            "\n"
-            + self.tr("Profiles: {} - Web services: {}").format(
-                len(result.profiles),
-                sum(len(profile.services) for profile in result.profiles),
-            )
-        )
-
     def unload(self) -> None:
         """Clean up everything set by initGui() and the constructor. Called by QGIS when
         the plugin is disabled, updated or uninstalled."""
         # -- Clean up menus
         self.iface.removePluginMenu(__title__, self.action_help)
         self.iface.removePluginMenu(__title__, self.action_settings)
-        self.iface.removePluginMenu(__title__, self.action_scan)
         self.iface.removePluginMenu(__title__, self.action_catalog)
         self.iface.pluginHelpMenu().removeAction(
             self.action_help_plugin_menu_documentation
@@ -240,7 +179,6 @@ class WebSerManPlugin:
         # otherwise pile up each time the plugin is reloaded
         for action in (
             self.action_catalog,
-            self.action_scan,
             self.action_settings,
             self.action_help,
             self.action_help_plugin_menu_documentation,

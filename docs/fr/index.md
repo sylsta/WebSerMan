@@ -7,7 +7,6 @@
 
 - [Installer l'extension](installation.md)
 - [Catalogue des services web](catalog.md)
-- [Scanner les profils](scan.md)
 - [Paramètres](settings.md)
 
 ## Compatibilité

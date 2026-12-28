@@ -11,6 +11,7 @@ Usage from the repo root folder:
 
 # standard library
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 # PyQGIS
@@ -37,7 +38,16 @@ class TestCatalogDock(unittest.TestCase):
         start_app()
 
     def setUp(self) -> None:
-        """Open a panel on two profiles, that share a service."""
+        """Open a panel and scan two profiles."""
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.file = Path(folder.name) / "WebSerMan" / "scan.xml"
+        self.prepare()
+        self.dock = CatalogDock()
+        self.dock.btn_first_scan.click()
+
+    def prepare(self) -> None:
+        """Replace the scan by a fake one: two profiles, that share a service."""
         shared = WebService("WMS/WMTS", "Ortho", "https://a.org/wms?key=abc")
         result = ScanResult(
             profiles=[
@@ -54,13 +64,14 @@ class TestCatalogDock(unittest.TestCase):
         module = "WebSerMan.gui.dock_catalog"
         for target, value in (
             (f"{module}.scan_profiles", result),
+            (f"{module}.CatalogDock.file_path", self.file),
             (f"{module}.PlgOptionsManager.get_plg_settings", self.settings),
         ):
             patcher = patch(target, return_value=value)
-            patcher.start()
+            mock = patcher.start()
             self.addCleanup(patcher.stop)
-        self.dock = CatalogDock()
-        self.dock.scan_if_needed()
+            if value is result:
+                self.scan_profiles = mock
 
     def groups(self) -> dict[str, list[str]]:
         """Content of the list: names of the services by group."""
@@ -141,6 +152,58 @@ class TestCatalogDock(unittest.TestCase):
     def test_unread_folders(self) -> None:
         """What could not be read is reported."""
         self.assertIn("/home/bob", self.dock.lbl_count.toolTip())
+
+    def test_first_opening(self) -> None:
+        """Without a saved scan, it is proposed but not started."""
+        self.file.unlink()
+        self.scan_profiles.reset_mock()
+        dock = CatalogDock()
+        dock.load_if_needed()
+        dock.on_settings_changed()
+        self.scan_profiles.assert_not_called()
+        self.assertIs(dock.pages.currentWidget(), dock.page_first_scan)
+        self.assertFalse(dock.btn_export.isEnabled())
+        self.assertFalse(self.file.exists())
+
+        dock.btn_first_scan.click()
+        self.assertIs(dock.pages.currentWidget(), dock.page_catalog)
+        self.assertTrue(self.file.exists())
+
+    def test_reopening(self) -> None:
+        """The last scan is displayed again without reading the profiles."""
+        self.scan_profiles.reset_mock()
+        dock = CatalogDock()
+        dock.load_if_needed()
+        self.scan_profiles.assert_not_called()
+        self.assertEqual(dock.export_rows(), self.dock.export_rows())
+        self.assertEqual(dock.lbl_count.text(), self.dock.lbl_count.text())
+        self.assertEqual(dock.lbl_count.toolTip(), self.dock.lbl_count.toolTip())
+
+    def test_damaged_file(self) -> None:
+        """A damaged file does not block the panel: a new scan is proposed."""
+        self.file.write_text("<catalog", encoding="utf-8")
+        dock = CatalogDock()
+        dock.load_if_needed()
+        self.assertIs(dock.pages.currentWidget(), dock.page_first_scan)
+
+    def test_secrets_in_file(self) -> None:
+        """The file keeps the complete URLs, the panel hides them once read back."""
+        self.assertIn("key=abc", self.file.read_text(encoding="utf-8"))
+        dock = CatalogDock()
+        dock.load_if_needed()
+        self.assertNotIn("abc", str(dock.export_rows()))
+        self.settings.mask_secrets = False
+        dock.on_settings_changed()
+        self.assertIn("key=abc", str(dock.export_rows()))
+
+    def test_settings_without_effect(self) -> None:
+        """Other QGIS options applied: no new scan."""
+        self.scan_profiles.reset_mock()
+        self.dock.on_settings_changed()
+        self.scan_profiles.assert_not_called()
+        self.settings.scan_other_users = True
+        self.dock.on_settings_changed()
+        self.scan_profiles.assert_called_once_with(other_users=True)
 
 
 # ############################################################################
