@@ -8,7 +8,7 @@
 WebSerMan is a QGIS plugin meant to catalog the web services used in the different QGIS profiles of a user on a computer.
 
 > [!WARNING]
-> Under development: this is the plugin skeleton, the catalog is not available yet.
+> Under development: for now, the web services are only listed in the QGIS Python console.
 
 - User documentation, in English and French: <https://webserman.readthedocs.io/>
 - Contribute, test and translate: [CONTRIBUTING.md](CONTRIBUTING.md)

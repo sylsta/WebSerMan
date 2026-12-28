@@ -3,9 +3,10 @@
 **WebSerMan** (Web Services Manager for QGIS profiles) is a QGIS plugin meant to catalog the web services used in the different QGIS profiles of a user on a computer.
 
 !!! warning "Under development"
-    The catalog is not available yet. For now, the plugin only provides its settings page and its menus.
+    The catalog has no window yet. For now, the plugin lists the web services in the QGIS Python console.
 
 - [Install the plugin](installation.md)
+- [Scan the profiles](scan.md)
 - [Settings](settings.md)
 
 ## Compatibility

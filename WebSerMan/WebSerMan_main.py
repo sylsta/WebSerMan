@@ -20,8 +20,9 @@ from WebSerMan.__about__ import (
     __title__,
     __uri_homepage__,
 )
+from WebSerMan.core.profile_scanner import scan_profiles
 from WebSerMan.gui.dlg_settings import PlgOptionsFactory
-from WebSerMan.toolbelt import PlgLogger
+from WebSerMan.toolbelt import PlgLogger, PlgOptionsManager
 
 # ############################################################################
 # ########## Classes ###############
@@ -73,6 +74,13 @@ class WebSerManPlugin:
         self.iface.registerOptionsWidgetFactory(self.options_factory)
 
         # -- Actions
+        self.action_scan = QAction(
+            QIcon(str(__icon_path__)),
+            self.tr("Scan Profiles"),
+            self.iface.mainWindow(),
+        )
+        self.action_scan.triggered.connect(self.scan_profiles)
+
         self.action_help = QAction(
             QgsApplication.getThemeIcon("mActionHelpContents.svg"),
             self.tr("Help"),
@@ -92,9 +100,18 @@ class WebSerManPlugin:
             lambda: self.iface.showOptionsDialog(currentPage=f"mOptionsPage{__title__}")
         )
 
-        # -- Menu: "Web > WebSerMan"
-        self.iface.addPluginToWebMenu(__title__, self.action_settings)
-        self.iface.addPluginToWebMenu(__title__, self.action_help)
+        # -- Menu: "Plugins > WebSerMan"
+        self.iface.addPluginToMenu(__title__, self.action_scan)
+        self.iface.addPluginToMenu(__title__, self.action_settings)
+        self.iface.addPluginToMenu(__title__, self.action_help)
+
+        # QGIS creates the "WebSerMan" submenu without icon and does not return it: find it
+        # from one of its actions
+        for menu_action in self.iface.pluginMenu().actions():
+            submenu = menu_action.menu()
+            if submenu is not None and self.action_scan in submenu.actions():
+                submenu.setIcon(QIcon(str(__icon_path__)))
+                break
 
         # -- Help menu: "Help > Plugins"
         self.action_help_plugin_menu_documentation = QAction(
@@ -123,12 +140,49 @@ class WebSerManPlugin:
         """
         return QCoreApplication.translate(self.__class__.__name__, message)
 
+    def scan_profiles(self) -> None:
+        """List in the QGIS Python console the URLs of the OGC web services found in the
+        QGIS profiles of the user and, if enabled in the settings, of the other users.
+        """
+        # QGIS redirects print() to the console only once the console has been opened. The
+        # action toggles the console, and is checked when the console is visible.
+        action_console = self.iface.actionShowPythonDialog()
+        if not action_console.isChecked():
+            action_console.trigger()
+
+        print(f"\n=== {__title__} - {self.tr('Scan Profiles')} ===")
+        result = scan_profiles(
+            other_users=PlgOptionsManager.get_plg_settings().scan_other_users
+        )
+        for profile in result.profiles:
+            print(f"\n[{profile.application}] {profile.name} ({profile.path})")
+            for settings_file in profile.unreadable_files:
+                print("  " + self.tr("Unreadable file: {}").format(settings_file))
+            for service in profile.services:
+                print(f"  {service.service} | {service.name} | {service.url}")
+            if not profile.services and not profile.unreadable_files:
+                print("  " + self.tr("No OGC web service"))
+
+        if result.denied_paths:
+            print("\n" + self.tr("Access denied, not scanned:"))
+            for path in result.denied_paths:
+                print(f"  {path}")
+
+        print(
+            "\n"
+            + self.tr("Profiles: {} - OGC web services: {}").format(
+                len(result.profiles),
+                sum(len(profile.services) for profile in result.profiles),
+            )
+        )
+
     def unload(self) -> None:
         """Clean up everything set by initGui() and the constructor. Called by QGIS when
         the plugin is disabled, updated or uninstalled."""
         # -- Clean up menus
-        self.iface.removePluginWebMenu(__title__, self.action_help)
-        self.iface.removePluginWebMenu(__title__, self.action_settings)
+        self.iface.removePluginMenu(__title__, self.action_help)
+        self.iface.removePluginMenu(__title__, self.action_settings)
+        self.iface.removePluginMenu(__title__, self.action_scan)
         self.iface.pluginHelpMenu().removeAction(
             self.action_help_plugin_menu_documentation
         )
@@ -139,6 +193,7 @@ class WebSerManPlugin:
         # -- Delete the actions: they are owned by the QGIS main window, so they would
         # otherwise pile up each time the plugin is reloaded
         for action in (
+            self.action_scan,
             self.action_settings,
             self.action_help,
             self.action_help_plugin_menu_documentation,

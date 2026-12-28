@@ -40,6 +40,8 @@ class TestPlgPreferences(unittest.TestCase):
         self.assertIsInstance(settings.debug_mode, bool)
         self.assertEqual(settings.debug_mode, False)
 
+        self.assertIs(settings.scan_other_users, False)
+
         self.assertTrue(hasattr(settings, "version"))
         self.assertIsInstance(settings.version, str)
         self.assertEqual(settings.version, __version__)

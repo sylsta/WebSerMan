@@ -3,9 +3,10 @@
 **WebSerMan** (Web Services Manager for QGIS profiles) est une extension QGIS destinée à cataloguer les services web utilisés dans les différents profils QGIS d'un utilisateur sur un ordinateur.
 
 !!! warning "En développement"
-    Le catalogue n'est pas encore disponible. Pour l'instant, l'extension ne fournit que sa page de paramètres et ses menus.
+    Le catalogue n'a pas encore de fenêtre. Pour l'instant, l'extension liste les services web dans la console Python de QGIS.
 
 - [Installer l'extension](installation.md)
+- [Scanner les profils](scan.md)
 - [Paramètres](settings.md)
 
 ## Compatibilité

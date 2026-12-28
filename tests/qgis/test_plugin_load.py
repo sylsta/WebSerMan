@@ -56,11 +56,11 @@ class TestPluginLoad(unittest.TestCase):
         """Everything added to the interface must be removed by unload()."""
         plugin = classFactory(self.iface)
         plugin.initGui()
-        self.assertEqual(self.iface.addPluginToWebMenu.call_count, 2)
+        self.assertEqual(self.iface.addPluginToMenu.call_count, 3)
         self.assertEqual(len(self.help_menu.actions()), 1)
 
         plugin.unload()
-        self.assertEqual(self.iface.removePluginWebMenu.call_count, 2)
+        self.assertEqual(self.iface.removePluginMenu.call_count, 3)
         self.assertEqual(len(self.help_menu.actions()), 0)
         self.iface.unregisterOptionsWidgetFactory.assert_called_once_with(
             plugin.options_factory

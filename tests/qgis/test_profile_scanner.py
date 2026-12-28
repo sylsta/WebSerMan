@@ -1,0 +1,186 @@
+#! python3  # noqa E265
+
+"""Scan of the QGIS profiles.
+
+Usage from the repo root folder:
+
+.. code-block:: bash
+
+    python -m unittest tests.qgis.test_profile_scanner
+"""
+
+# standard library
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+# PyQGIS
+from qgis.core import QgsSettings, QgsSettingsTree
+from qgis.PyQt.QtCore import QSettings
+from qgis.testing import start_app, unittest
+
+# project
+from WebSerMan.core.profile_scanner import (
+    OgcService,
+    list_data_folders,
+    read_services,
+    scan_profiles,
+)
+
+# ############################################################################
+# ########## Classes #############
+# ################################
+
+
+class TestProfileScanner(unittest.TestCase):
+    """Test the search for web services, in temporary profiles."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        """Start a QGIS application, with its own temporary profile."""
+        super().setUpClass()
+        start_app()
+
+    def setUp(self) -> None:
+        """Create an empty folder for the profiles."""
+        temp_dir = TemporaryDirectory()
+        self.addCleanup(temp_dir.cleanup)
+        self.root = Path(temp_dir.name)
+
+    def write_ini(self, relative_path: str, content: str) -> Path:
+        """Write a settings file, as raw text, in the temporary folder."""
+        path = self.root / relative_path
+        path.parent.mkdir(parents=True)
+        path.write_text(content, encoding="utf-8")
+        return path
+
+    def test_service_types(self) -> None:
+        """OGC services are found, other connections and settings are ignored."""
+        path = self.root / "QGIS3.ini"
+        settings = QSettings(str(path), QSettings.Format.IniFormat)
+        ows = "connections/ows/items"
+        for key, value in {
+            f"{ows}/wms/connections/items/Géo & co/url": "https://a.org/wms?x=1,2&y=é",
+            f"{ows}/wms/connections/items/Géo & co/username": "me",
+            f"{ows}/wfs/connections/items/a\\b [c]/url": "https://b.org/wfs",
+            f"{ows}/wcs/connections/items/cov/url": "https://c.org/wcs",
+            f"{ows}/wcs/connections/items/empty/url": "",
+            "connections/sensorthings/items/sta/url": "https://d.org/v1.1",
+            "MetaSearch/cat/url": "https://e.org/csw",
+            "MetaSearch/rec/url": "https://f.org/records",
+            "MetaSearch/rec/catalog-type": "OGC API - Records",
+            "MetaSearch/timeout": 10,
+            "connections/xyz/items/osm/url": "https://tile.org/{z}/{x}/{y}.png",
+            "qgis/connections-xyz/osm/url": "https://tile.org/{z}/{x}/{y}.png",
+        }.items():
+            settings.setValue(key, value)
+        settings.sync()
+
+        self.assertEqual(
+            read_services(path),
+            [
+                OgcService("OGC API - Records", "rec", "https://f.org/records"),
+                OgcService("OGC CSW 2.0.2", "cat", "https://e.org/csw"),
+                OgcService("SensorThings", "sta", "https://d.org/v1.1"),
+                OgcService("WCS", "cov", "https://c.org/wcs"),
+                OgcService("WFS/OGC API Features", "a\\b [c]", "https://b.org/wfs"),
+                OgcService("WMS/WMTS", "Géo & co", "https://a.org/wms?x=1,2&y=é"),
+            ],
+        )
+
+    def test_raw_files(self) -> None:
+        """Files of old QGIS versions, of Qt6 (raw UTF-8) and written by hand."""
+        path = self.write_ini(
+            "raw/QGIS3.ini",
+            "[qgis]\n"
+            "connections-wms\\old%20one\\url=https://a.org/wms\n"
+            "[connections]\n"
+            "ows\\items\\wms\\connections\\items\\old%20one\\url=https://a.org/wms\n"
+            "ows\\items\\wfs\\connections\\items\\utf8\\url=https://b.org/é\n"
+            "ows\\items\\wfs\\connections\\items\\z\\url=https://b.org/?l=a,b\n",
+        )
+        self.assertEqual(
+            read_services(path),
+            [
+                OgcService("WFS/OGC API Features", "utf8", "https://b.org/é"),
+                OgcService("WFS/OGC API Features", "z", "https://b.org/?l=a,b"),
+                OgcService("WMS/WMTS", "old one", "https://a.org/wms"),
+            ],
+        )
+
+    def test_scan_profiles(self) -> None:
+        """Both QGIS versions and both settings folders are scanned, and unchanged."""
+        content = (
+            "[connections]\n"
+            "ows\\items\\wms\\connections\\items\\one\\url=https://a.org/wms\n"
+        )
+        files = [
+            self.write_ini("QGIS3/profiles/default/QGIS/QGIS3.ini", content),
+            self.write_ini("QGIS4/profiles/mac/qgis.org/QGIS4.ini", content),
+        ]
+        (self.root / "QGIS3/profiles/profiles.ini").touch()
+        (self.root / "QGIS4/profiles/empty").mkdir()
+
+        profiles = scan_profiles(
+            roots=[(app, self.root / app / "profiles") for app in ("QGIS3", "QGIS4")]
+        ).profiles
+        self.assertEqual(
+            [(p.application, p.name, len(p.services)) for p in profiles],
+            [("QGIS3", "default", 1), ("QGIS4", "empty", 0), ("QGIS4", "mac", 1)],
+        )
+        for file in files:
+            self.assertEqual(file.read_text(encoding="utf-8"), content)
+
+    def test_invalid_file(self) -> None:
+        """An unreadable file is reported and does not stop the scan."""
+        self.write_ini("profiles/bad/QGIS/QGIS3.ini", "not an ini file\n")
+        (profile,) = scan_profiles(roots=[("QGIS3", self.root / "profiles")]).profiles
+        self.assertEqual(len(profile.unreadable_files), 1)
+        self.assertEqual(profile.services, [])
+
+    def test_other_users(self) -> None:
+        """The other accounts are listed only on demand."""
+        for user in ("alice", "bob", "Public"):
+            (self.root / user).mkdir()
+        module = "WebSerMan.core.profile_scanner"
+        with (
+            patch(f"{module}.Path.home", return_value=self.root / "bob"),
+            patch(f"{module}.QStandardPaths.standardLocations") as locations,
+        ):
+            locations.return_value = [str(self.root / "bob/data/QGIS/QGIS3")]
+            self.assertEqual(list_data_folders(), [self.root / "bob/data/QGIS"])
+            self.assertEqual(
+                list_data_folders(other_users=True),
+                [self.root / "bob/data/QGIS", self.root / "alice/data/QGIS"],
+            )
+
+    def test_denied_folder(self) -> None:
+        """A folder without read access is reported and does not stop the scan."""
+        with patch.object(Path, "iterdir", side_effect=PermissionError):
+            result = scan_profiles(roots=[("QGIS3", self.root)])
+        self.assertEqual(result.denied_paths, [self.root])
+        self.assertEqual(result.profiles, [])
+
+    def test_keys_used_by_qgis(self) -> None:
+        """Connections saved by the running QGIS version itself are found."""
+        connections = QgsSettingsTree.node("connections")
+        ows = connections.childNode("ows").childNode("connections")
+        for service in ("wms", "wfs", "wcs"):
+            ows.childSetting("url").setValue("https://a.org", [service, "test"])
+        connections.childNode("sensorthings").childSetting("url").setValue(
+            "https://a.org", "test"
+        )
+        QgsSettings().sync()
+
+        services = read_services(Path(QgsSettings().fileName()))
+        self.assertEqual(
+            [service.service for service in services if service.name == "test"],
+            ["SensorThings", "WCS", "WFS/OGC API Features", "WMS/WMTS"],
+        )
+
+
+# ############################################################################
+# ####### Stand-alone run ########
+# ################################
+if __name__ == "__main__":
+    unittest.main()

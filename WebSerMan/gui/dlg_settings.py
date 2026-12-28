@@ -103,6 +103,9 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
         dialog is accepted."""
         settings: PlgSettingsStructure = self.plg_settings.get_plg_settings()
 
+        # scan
+        settings.scan_other_users = self.opt_scan_other_users.isChecked()
+
         # misc
         settings.debug_mode = self.opt_debug.isChecked()
         settings.version = __version__
@@ -119,6 +122,9 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
     def load_settings(self) -> None:
         """Load options from QgsSettings into UI form."""
         settings: PlgSettingsStructure = self.plg_settings.get_plg_settings()
+
+        # scan
+        self.opt_scan_other_users.setChecked(settings.scan_other_users)
 
         # global
         self.opt_debug.setChecked(settings.debug_mode)

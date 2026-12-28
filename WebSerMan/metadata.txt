@@ -1,7 +1,7 @@
 [general]
 name=WebSerMan
 description=Catalog of the web services used in your QGIS profiles.
-category=Web
+category=Plugins
 hasProcessingProvider=False
 about=WebSerMan (Web Services Manager for QGIS profiles) catalogs the web services used in the different QGIS profiles of a user on a computer.
 icon=resources/images/default_icon.png

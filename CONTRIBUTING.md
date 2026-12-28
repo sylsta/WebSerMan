@@ -23,6 +23,7 @@
 | :--- | :--- |
 | `WebSerMan/` | The plugin, as installed in QGIS |
 | `WebSerMan/WebSerMan_main.py` | Main class: menus, translation, load and unload |
+| `WebSerMan/core/` | Search for the web services in the QGIS profiles |
 | `WebSerMan/gui/` | Dialogs and forms |
 | `WebSerMan/toolbelt/` | Log and settings helpers |
 | `WebSerMan/resources/` | Icon and translations |

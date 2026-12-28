@@ -1,0 +1,286 @@
+#! python3  # noqa: E265
+
+"""Search for OGC web services in the settings of the QGIS profiles.
+
+This module only reads files: it never changes a profile, and displays nothing.
+
+Where QGIS stores what is searched here:
+
+- profiles: ``<application data>/QGIS/<QGIS3|QGIS4>/profiles/<profile name>/``
+- settings of a profile, in INI format: ``QGIS/<QGIS3|QGIS4>.ini`` in the profile folder.
+  Qt names the first folder after the organization on Windows and Linux ("QGIS") and after
+  its internet domain on macOS ("qgis.org").
+"""
+
+# standard
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+# PyQGIS
+from qgis.core import QgsApplication
+from qgis.PyQt.QtCore import QCoreApplication, QSettings, QStandardPaths
+
+# ############################################################################
+# ########## Globals ###############
+# ##################################
+
+# QGIS versions whose profiles are scanned: names of the folder and of the .ini file
+QGIS_APPLICATIONS: tuple[str, ...] = ("QGIS3", "QGIS4")
+
+# folder of the .ini file inside a profile: Windows and Linux, then macOS
+SETTINGS_FOLDERS: tuple[str, ...] = ("QGIS", "qgis.org")
+
+# Windows folders beside the home folders which are not user accounts, and Linux one
+IGNORED_HOMES: tuple[str, ...] = (
+    "All Users",
+    "Default",
+    "Default User",
+    "Public",
+    "lost+found",
+)
+
+# Services stored by QGIS under a lowercase code, with the label displayed to the user.
+# WMTS layers are read through WMS connections, OGC API - Features through WFS ones.
+OWS_LABELS: dict[str, str] = {
+    "wms": "WMS/WMTS",
+    "wfs": "WFS/OGC API Features",
+    "wcs": "WCS",
+}
+
+# Settings keys that contain the URL of a connection. The connection name may itself
+# contain "/", hence ".+".
+OWS_KEYS: tuple[re.Pattern, ...] = (
+    # since QGIS 3.30 (class QgsOwsConnection)
+    re.compile(
+        r"^connections/ows/items/(?P<service>wms|wfs|wcs)"
+        r"/connections/items/(?P<name>.+)/url$"
+    ),
+    # before QGIS 3.30: still there if the profile was not opened since. QGIS moves
+    # these keys to the ones above at startup (class QgsSettingsRegistryCore)
+    re.compile(r"^qgis/connections-(?P<service>wms|wfs|wcs)/(?P<name>.+)/url$"),
+)
+SENSORTHINGS_KEY: re.Pattern = re.compile(
+    r"^connections/sensorthings/items/(?P<name>.+)/url$"
+)
+# catalogs of the MetaSearch core plugin
+METASEARCH_KEY: re.Pattern = re.compile(r"^MetaSearch/(?P<name>.+)/url$")
+
+# ############################################################################
+# ########## Classes ###############
+# ##################################
+
+
+@dataclass(frozen=True, order=True)
+class OgcService:
+    """Connection to an OGC web service, as saved in a QGIS profile."""
+
+    service: str  # label of the service type, such as "WMS/WMTS"
+    name: str  # name given to the connection by the user
+    url: str
+
+
+@dataclass
+class ScannedProfile:
+    """Result of the scan of a QGIS profile."""
+
+    application: str  # "QGIS3" or "QGIS4"
+    path: Path
+    services: list[OgcService] = field(default_factory=list)
+    # settings files that could not be read
+    unreadable_files: list[Path] = field(default_factory=list)
+
+    @property
+    def name(self) -> str:
+        """Name of the profile: QGIS uses the name of its folder."""
+        return self.path.name
+
+
+@dataclass
+class ScanResult:
+    """Result of the scan of all the profiles."""
+
+    profiles: list[ScannedProfile] = field(default_factory=list)
+    # folders that the system does not allow to read
+    denied_paths: list[Path] = field(default_factory=list)
+
+
+# ############################################################################
+# ########## Functions #############
+# ##################################
+
+
+def list_data_folders(other_users: bool = False) -> list[Path]:
+    """List the folders that contain "QGIS3" and "QGIS4", existing or not.
+
+    :param other_users: also list the folders of the other user accounts of the computer
+    :type other_users: bool
+
+    :return: folder of the current user, then those of the other users
+    :rtype: list[Path]
+    """
+    # The running QGIS gives ".../QGIS/QGIS3" or ".../QGIS/QGIS4": the parent folder is
+    # common to both versions.
+    current = Path(
+        QStandardPaths.standardLocations(
+            QStandardPaths.StandardLocation.AppDataLocation
+        )[0]
+    ).parent
+    folders = [current]
+
+    # The other accounts have the same tree, beside the home folder of the current user:
+    # C:\Users\*, /home/* or /Users/*. This can't be guessed if the data folder is not in
+    # the home folder, or if the home folder is at the root of the disk (/root).
+    home = Path.home()
+    if (
+        other_users
+        and current.is_relative_to(home)
+        and home.parent != Path(home.anchor)
+    ):
+        try:
+            homes = sorted(home.parent.iterdir())
+        except OSError:
+            # some systems hide the list of the accounts
+            homes = []
+        folders.extend(
+            other_home / current.relative_to(home)
+            for other_home in homes
+            if other_home != home and other_home.name not in IGNORED_HOMES
+        )
+    return folders
+
+
+def list_profile_roots(folders: list[Path]) -> list[tuple[str, Path]]:
+    """List the folders that may contain profiles.
+
+    :param folders: see list_data_folders()
+    :type folders: list[Path]
+
+    :return: QGIS application ("QGIS3" or "QGIS4") and "profiles" folder, existing or not
+    :rtype: list[tuple[str, Path]]
+    """
+    roots = [
+        (application, folder / application / "profiles")
+        for folder in folders
+        for application in QGIS_APPLICATIONS
+    ]
+
+    # The active profile is elsewhere if QGIS was started with --profiles-path or
+    # QGIS_CUSTOM_CONFIG_PATH: its siblings are scanned too.
+    active_root = Path(QgsApplication.qgisSettingsDirPath()).parent
+    if active_root.name == "profiles" and active_root not in [r for _, r in roots]:
+        roots.append((QCoreApplication.applicationName(), active_root))
+    return roots
+
+
+def read_services(settings_file: Path) -> list[OgcService] | None:
+    """Read the OGC web services saved in a QGIS settings file.
+
+    :param settings_file: .ini file of a QGIS profile
+    :type settings_file: Path
+
+    :return: services sorted by type then name, or None if the file can't be read
+    :rtype: list[OgcService] | None
+    """
+    # QSettings is used, and not configparser, because the INI format of Qt has its own
+    # escaping rules, for the connection names in particular.
+    settings = QSettings(str(settings_file), QSettings.Format.IniFormat)
+    if hasattr(settings, "setIniCodec"):
+        # Qt5 only: Qt6 always writes and reads UTF-8. Files written by Qt5 stay readable
+        # since they contain only ASCII characters.
+        settings.setIniCodec("UTF-8")
+    keys = settings.allKeys()
+    if settings.status() != QSettings.Status.NoError:
+        return None
+
+    # a set, because a connection can exist under both the old and the new keys
+    services: set[OgcService] = set()
+    for key in keys:
+        service: str | None = None
+        for pattern in OWS_KEYS:
+            if match := pattern.match(key):
+                service = OWS_LABELS[match["service"]]
+                break
+        else:
+            if match := SENSORTHINGS_KEY.match(key):
+                service = "SensorThings"
+            elif match := METASEARCH_KEY.match(key):
+                # "OGC CSW 2.0.2" or "OGC API - Records"
+                service = settings.value(
+                    f"MetaSearch/{match['name']}/catalog-type", "OGC CSW 2.0.2"
+                )
+        if service is None:
+            continue
+
+        url = settings.value(key)
+        if isinstance(url, list):
+            # Qt splits unquoted values at commas: happens with hand-written files
+            url = ",".join(url)
+        if url:
+            services.add(OgcService(service, match["name"], url))
+
+    return sorted(services)
+
+
+def scan_profile(application: str, profile_path: Path) -> ScannedProfile:
+    """Scan a single QGIS profile.
+
+    :param application: "QGIS3" or "QGIS4", which is also the name of the settings file
+    :type application: str
+    :param profile_path: folder of the profile
+    :type profile_path: Path
+
+    :return: services found in the profile
+    :rtype: ScannedProfile
+    """
+    profile = ScannedProfile(application=application, path=profile_path)
+    for folder in SETTINGS_FOLDERS:
+        settings_file = profile_path / folder / f"{application}.ini"
+        try:
+            # opened first: QSettings does not complain about a missing file
+            settings_file.open("rb").close()
+        except FileNotFoundError:
+            continue
+        except OSError:
+            profile.unreadable_files.append(settings_file)
+            continue
+        services = read_services(settings_file)
+        if services is None:
+            profile.unreadable_files.append(settings_file)
+        else:
+            profile.services.extend(services)
+    return profile
+
+
+def scan_profiles(
+    other_users: bool = False, roots: list[tuple[str, Path]] | None = None
+) -> ScanResult:
+    """Scan all the QGIS profiles of the current user, and of the other ones on demand.
+
+    :param other_users: also scan the other user accounts of the computer. What the \
+    system does not allow to read is listed in the result.
+    :type other_users: bool
+    :param roots: folders to scan. Defaults to the result of list_profile_roots().
+    :type roots: list[tuple[str, Path]] | None
+
+    :return: profiles by user, QGIS version and name, and folders without read access
+    :rtype: ScanResult
+    """
+    if roots is None:
+        roots = list_profile_roots(list_data_folders(other_users))
+
+    result = ScanResult()
+    for application, root in roots:
+        try:
+            # "profiles" also contains a file: profiles.ini
+            profile_paths = sorted(path for path in root.iterdir() if path.is_dir())
+        except (FileNotFoundError, NotADirectoryError):
+            # this user does not use this version of QGIS
+            continue
+        except OSError:
+            result.denied_paths.append(root)
+            continue
+        result.profiles.extend(
+            scan_profile(application, profile_path) for profile_path in profile_paths
+        )
+    return result

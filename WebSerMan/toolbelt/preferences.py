@@ -52,6 +52,9 @@ class PlgSettingsStructure:
     debug_mode: bool = False
     version: str = __version__
 
+    # scan: also read the QGIS profiles of the other user accounts of the computer
+    scan_other_users: bool = False
+
 
 class PlgOptionsManager:
     @staticmethod

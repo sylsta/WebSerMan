@@ -61,6 +61,25 @@
                 </widget>
             </item>
             <item>
+                <widget class="QGroupBox" name="grp_scan">
+                    <property name="title">
+                        <string>Scan of the profiles</string>
+                    </property>
+                    <layout class="QVBoxLayout" name="verticalLayout_scan">
+                        <item>
+                            <widget class="QCheckBox" name="opt_scan_other_users">
+                                <property name="toolTip">
+                                    <string>Only the profiles that your account is allowed to read can be scanned.</string>
+                                </property>
+                                <property name="text">
+                                    <string>Also scan the QGIS profiles of the other users of this computer</string>
+                                </property>
+                            </widget>
+                        </item>
+                    </layout>
+                </widget>
+            </item>
+            <item>
                 <widget class="QGroupBox" name="grp_misc">
                     <property name="minimumSize">
                         <size>
