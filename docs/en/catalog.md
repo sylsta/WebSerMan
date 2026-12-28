@@ -22,7 +22,7 @@ Each service appears once: the connections of the same type to the same address,
 | Group by | Groups the list by server, type or profile. **None** displays a single list, without groups. |
 | Column titles | A click sorts the services by this column, in each group, another click reverses the order. |
 | Count | Number of connections to the service, in all the profiles, even if the list is filtered. |
-| Boxes | Check services, for the [actions on the checked services](#checked-services). They stay checked when the list is filtered, sorted or grouped differently, until QGIS is closed. |
+| Boxes | Check services, for the [actions on the checked services](#checked-services). The box of a group checks all its services. They stay checked when the list is filtered, sorted or grouped differently, until QGIS is closed. |
 | Details | Displays the URL of the selected service, and the profiles where it is, with its name in each one. |
 | Copy URL | Copies the URL as displayed. |
 | Export | Saves the checked services to a CSV or Markdown file, or all the ones displayed in the list if none is checked. |
@@ -56,7 +56,7 @@ Each service appears once: the connections of the same type to the same address,
 
 ![Panel with two checked services, in read/write mode](img/checked.png){ width="480" }
 
-The actions apply to all the checked services, even the ones hidden by the filters. The last button unchecks them all.
+The actions apply to all the checked services, even the ones hidden by the filters: their number is displayed above the list, for example "Checked: 5 (2 hidden)". The last two buttons check all the services displayed in the list, and uncheck all the services, hidden ones included.
 
 ### Add to my profile
 
@@ -71,7 +71,7 @@ The profiles are read-only by default. To display the **Delete...** button, enab
 
 ![Confirmation of a deletion](img/delete.png){ width="700" }
 
-A window lists each connection with its profile: uncheck the ones to keep, then confirm. Before any deletion, the settings file of each profile concerned and the file of the last scan are copied to a dated folder, in `WebSerMan/backups` in the folder of the active profile. If the backup fails, nothing is deleted.
+A window lists each connection with its profile: uncheck the ones to keep, then confirm. The ones of services hidden by the filters are in italics. Before any deletion, the settings file of each profile concerned and the file of the last scan are copied to a dated folder, in `WebSerMan/backups` in the folder of the active profile. If the backup fails, nothing is deleted.
 
 If one of these profiles is open in another QGIS window, close that window first. The profiles of the other users of the computer are never changed.
 

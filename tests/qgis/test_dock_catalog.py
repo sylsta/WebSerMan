@@ -300,10 +300,6 @@ class TestCatalogDock(unittest.TestCase):
         # both lines of the shared service
         self.assertEqual(boxes(), [Qt.CheckState.Checked] * 2)
         self.assertEqual(self.dock.checked, {key})
-        # no box on the groups
-        group = self.dock.tree.topLevelItem(0)
-        self.assertIsNone(group.data(COLUMN_NAME, Qt.ItemDataRole.CheckStateRole))
-
         self.dock.txt_search.setText("tiles")
         self.assertEqual(self.dock.checked, {key})
         self.dock.txt_search.clear()
@@ -340,6 +336,55 @@ class TestCatalogDock(unittest.TestCase):
         self.dock.btn_uncheck.click()
         self.assertEqual([row[0] for row in self.dock.export_rows()], ["<b>Tiles</b>"])
         self.assertEqual([b.isEnabled() for b in buttons], [False] * 3)
+
+    def test_group_boxes(self) -> None:
+        """The box of a group follows its services, and the other way round."""
+        self.dock.cbb_group.setCurrentIndex(self.dock.cbb_group.findData("profile"))
+
+        def boxes() -> list[Qt.CheckState]:
+            tree = self.dock.tree
+            return [tree.topLevelItem(i).checkState(0) for i in range(2)]
+
+        none, some, every = (
+            Qt.CheckState.Unchecked,
+            Qt.CheckState.PartiallyChecked,
+            Qt.CheckState.Checked,
+        )
+        self.assertEqual(boxes(), [none, none])
+        # the shared service is alone in the first group
+        self.dock.tree.topLevelItem(0).setCheckState(0, every)
+        self.assertEqual(boxes(), [every, some])
+        self.assertEqual(len(self.dock.checked), 1)
+        self.dock.tree.topLevelItem(1).setCheckState(0, every)
+        self.assertEqual(boxes(), [every, every])
+        self.assertEqual(len(self.dock.checked), 2)
+        self.dock.tree.topLevelItem(0).setCheckState(0, none)
+        self.assertEqual(boxes(), [none, some])
+
+    def test_hidden_checked(self) -> None:
+        """Only the services displayed are checked, the hidden ones are counted."""
+        self.dock.txt_search.setText("ortho")
+        self.dock.btn_check.click()
+        self.assertEqual(self.dock.lbl_checked.text(), "Checked: 1")
+        self.dock.txt_search.setText("tiles")
+        self.assertEqual(self.dock.lbl_checked.text(), "Checked: 1 (1 hidden)")
+        self.dock.btn_check.click()
+        self.assertEqual(self.dock.lbl_checked.text(), "Checked: 2 (1 hidden)")
+
+        # reported before a deletion
+        self.settings.allow_deletion = True
+
+        def cancel(dialog: DeleteDialog) -> int:
+            items = map(dialog.tree.topLevelItem, range(3))
+            self.italics = {item.text(0): item.font(0).italic() for item in items}
+            self.assertFalse(dialog.lbl_hidden.isHidden())
+            return 0
+
+        with patch.object(DeleteDialog, "exec", cancel):
+            self.dock.delete_checked()
+        self.assertEqual(self.italics, {"Ortho": True, "<b>Tiles</b>": False})
+        self.dock.btn_uncheck.click()
+        self.assertEqual(self.dock.checked, set())
 
     def test_add_to_profile(self) -> None:
         """The checked services are added, then the profiles are scanned again."""

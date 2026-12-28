@@ -222,7 +222,11 @@
         <item>
          <layout class="QHBoxLayout" name="checked_layout">
           <item>
-           <widget class="QLabel" name="lbl_checked"/>
+           <widget class="QLabel" name="lbl_checked">
+            <property name="toolTip">
+             <string>The hidden services are checked, but the filters do not display them. The buttons apply to them too.</string>
+            </property>
+           </widget>
           </item>
           <item>
            <widget class="QToolButton" name="btn_add">
@@ -268,6 +272,16 @@
              </size>
             </property>
            </spacer>
+          </item>
+          <item>
+           <widget class="QToolButton" name="btn_check">
+            <property name="toolTip">
+             <string>Check all the services displayed in the list</string>
+            </property>
+            <property name="autoRaise">
+             <bool>true</bool>
+            </property>
+           </widget>
           </item>
           <item>
            <widget class="QToolButton" name="btn_uncheck">

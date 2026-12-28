@@ -3,7 +3,7 @@
 """Window that asks which connections to delete from the QGIS profiles."""
 
 # standard
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from html import escape
 from pathlib import Path
 
@@ -31,6 +31,7 @@ class DeleteDialog(QDialog):
         displayed_url: Callable[[str], str],
         backup_folder: Path,
         parent: QWidget | None = None,
+        hidden: Collection[int] = (),
     ) -> None:
         """Constructor.
 
@@ -42,6 +43,8 @@ class DeleteDialog(QDialog):
         :type backup_folder: Path
         :param parent: parent widget
         :type parent: QWidget | None
+        :param hidden: id() of the connections to services hidden in the catalog
+        :type hidden: Collection[int]
         """
         super().__init__(parent)
         uic.loadUi(Path(__file__).parent / f"{Path(__file__).stem}.ui", self)
@@ -71,7 +74,13 @@ class DeleteDialog(QDialog):
                 item.setToolTip(
                     0, self.tr("The profiles of the other users are never changed.")
                 )
+            if id(connection) in hidden:
+                for column in range(self.tree.columnCount()):
+                    font = item.font(column)
+                    font.setItalic(True)
+                    item.setFont(column, font)
             self.tree.addTopLevelItem(item)
+        self.lbl_hidden.setVisible(bool(hidden))
         for column, width in enumerate((200, 150, 110)):
             self.tree.header().resizeSection(column, width)
         self.tree.itemChanged.connect(self.update_button)

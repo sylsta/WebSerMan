@@ -170,6 +170,8 @@ class CatalogDock(QgsDockWidget):
             QgsApplication.getThemeIcon("mActionDeleteSelected.svg")
         )
         self.btn_delete.clicked.connect(self.delete_checked)
+        self.btn_check.setIcon(QgsApplication.getThemeIcon("mActionSelectAll.svg"))
+        self.btn_check.clicked.connect(self.check_displayed)
         self.btn_uncheck.setIcon(QgsApplication.getThemeIcon("mActionDeselectAll.svg"))
         self.btn_uncheck.clicked.connect(self.uncheck_all)
 
@@ -285,7 +287,6 @@ class CatalogDock(QgsDockWidget):
         # keep the choice of the user, if still possible
         entries = self.catalog.entries
         self.checked &= {(entry.service, entry.url) for entry in entries}
-        self.update_checked()
         self._fill_filter(
             self.cbb_type,
             self.tr("All types"),
@@ -390,6 +391,7 @@ class CatalogDock(QgsDockWidget):
                 if selected_item is None and self._same_service(entry, selected):
                     selected_item = item
         self.sort_services()
+        self._show_group_boxes()
         self.tree.expandAll()
         self.tree.blockSignals(False)
 
@@ -397,6 +399,7 @@ class CatalogDock(QgsDockWidget):
         self.tree.setCurrentItem(selected_item)
         self.update_detail()
         self.update_count()
+        self.update_checked()
 
     def sort_services(self) -> None:
         """Sort the services by the column clicked by the user.
@@ -426,36 +429,83 @@ class CatalogDock(QgsDockWidget):
         :param column: column that has just changed
         :type column: int
         """
-        entry = item.data(COLUMN_NAME, Qt.ItemDataRole.UserRole)
         # the signal is also emitted when the state of a service is displayed
-        if column != COLUMN_NAME or entry is None:
+        if column != COLUMN_NAME:
             return
-        key = (entry.service, entry.url)
+        entry = item.data(COLUMN_NAME, Qt.ItemDataRole.UserRole)
         checked = item.checkState(COLUMN_NAME) == Qt.CheckState.Checked
+        self.set_checked(
+            self.group_entries(item) if entry is None else [entry], checked
+        )
+
+    def set_checked(self, entries: list[CatalogEntry], checked: bool) -> None:
+        """Check or uncheck services, and display it.
+
+        :param entries: services, displayed or not
+        :type entries: list[CatalogEntry]
+        :param checked: False to uncheck them
+        :type checked: bool
+        """
+        keys = {(entry.service, entry.url) for entry in entries}
         if checked:
-            self.checked.add(key)
+            self.checked |= keys
         else:
-            self.checked.discard(key)
-        # the same service may be repeated in other groups
+            self.checked -= keys
         self.tree.blockSignals(True)
-        for other in self.items.get(key, []):
-            self._show_checked(other, checked)
+        for key in keys:
+            # the same service may be repeated in other groups
+            for item in self.items.get(key, []):
+                self._show_checked(item, checked)
+        self._show_group_boxes()
         self.tree.blockSignals(False)
         self.update_checked()
+
+    @staticmethod
+    def group_entries(group_item: QTreeWidgetItem) -> list[CatalogEntry]:
+        """Services displayed in a group."""
+        children = map(group_item.child, range(group_item.childCount()))
+        return [child.data(COLUMN_NAME, Qt.ItemDataRole.UserRole) for child in children]
+
+    def _show_group_boxes(self) -> None:
+        """Check the box of the groups, partially if only some services are checked."""
+        for i in range(self.tree.topLevelItemCount()):
+            item = self.tree.topLevelItem(i)
+            entries = self.group_entries(item)
+            # without groups, the services themselves are at the top
+            if not entries:
+                continue
+            count = sum((entry.service, entry.url) in self.checked for entry in entries)
+            if count == 0:
+                state = Qt.CheckState.Unchecked
+            elif count == len(entries):
+                state = Qt.CheckState.Checked
+            else:
+                state = Qt.CheckState.PartiallyChecked
+            item.setCheckState(COLUMN_NAME, state)
+
+    def check_displayed(self) -> None:
+        """Check all the services displayed in the list."""
+        self.set_checked(self.displayed_entries, True)
 
     def uncheck_all(self) -> None:
         """Uncheck all the services, even the ones hidden by the filters."""
-        self.checked.clear()
-        self.tree.blockSignals(True)
-        for items in self.items.values():
-            for item in items:
-                self._show_checked(item, False)
-        self.tree.blockSignals(False)
-        self.update_checked()
+        self.set_checked(self.checked_entries(), False)
+
+    def hidden_checked(self) -> list[CatalogEntry]:
+        """Get the services that are checked, but hidden by the filters."""
+        displayed = {(entry.service, entry.url) for entry in self.displayed_entries}
+        return [
+            entry
+            for entry in self.checked_entries()
+            if (entry.service, entry.url) not in displayed
+        ]
 
     def update_checked(self) -> None:
         """Display the number of services checked, and what can be done with them."""
-        self.lbl_checked.setText(self.tr("Checked: {}").format(len(self.checked)))
+        text = self.tr("Checked: {}").format(len(self.checked))
+        if hidden := len(self.hidden_checked()):
+            text = self.tr("Checked: {} ({} hidden)").format(len(self.checked), hidden)
+        self.lbl_checked.setText(text)
         for button in (self.btn_add, self.btn_delete, self.btn_uncheck):
             button.setEnabled(bool(self.checked))
         self.action_test.setText(
@@ -730,7 +780,12 @@ class CatalogDock(QgsDockWidget):
         if not settings.allow_deletion or not targets:
             return
         folder = self.file_path().parent / "backups"
-        dialog = DeleteDialog(targets, self.displayed_url, folder, self)
+        hidden = {
+            id(connection)
+            for entry in self.hidden_checked()
+            for connection in entry.connections
+        }
+        dialog = DeleteDialog(targets, self.displayed_url, folder, self, hidden)
         confirmed = dialog.exec()
         targets = dialog.targets()
         dialog.deleteLater()

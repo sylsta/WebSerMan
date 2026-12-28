@@ -25,6 +25,16 @@
     </widget>
    </item>
    <item>
+    <widget class="QLabel" name="lbl_hidden">
+     <property name="text">
+      <string>Warning: the connections in italics belong to services that are checked, but hidden by the filters of the catalog.</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
     <widget class="QTreeWidget" name="tree">
      <property name="alternatingRowColors">
       <bool>true</bool>

@@ -22,7 +22,7 @@ Chaque service apparaît une seule fois : les connexions du même type vers la m
 | Grouper par | Groupe la liste par serveur, type ou profil. **Aucun** affiche une seule liste, sans groupes. |
 | Titres des colonnes | Un clic trie les services selon cette colonne, dans chaque groupe, un autre clic inverse l'ordre. |
 | Nombre | Nombre de connexions vers le service, dans tous les profils, même si la liste est filtrée. |
-| Cases | Cochent des services, pour les [actions sur les services cochés](#services-coches). Ils restent cochés quand la liste est filtrée, triée ou groupée autrement, jusqu'à la fermeture de QGIS. |
+| Cases | Cochent des services, pour les [actions sur les services cochés](#services-coches). La case d'un groupe coche tous ses services. Ils restent cochés quand la liste est filtrée, triée ou groupée autrement, jusqu'à la fermeture de QGIS. |
 | Détail | Affiche l'URL du service sélectionné et les profils où il se trouve, avec son nom dans chacun. |
 | Copier l'URL | Copie l'URL telle qu'affichée. |
 | Exporter | Enregistre les services cochés dans un fichier CSV ou Markdown, ou tous ceux affichés dans la liste si aucun n'est coché. |
@@ -56,7 +56,7 @@ Chaque service apparaît une seule fois : les connexions du même type vers la m
 
 ![Panneau avec deux services cochés, en mode lecture/écriture](img/checked.png){ width="480" }
 
-Les actions portent sur tous les services cochés, même ceux masqués par les filtres. Le dernier bouton les décoche tous.
+Les actions portent sur tous les services cochés, même ceux masqués par les filtres : leur nombre est affiché au-dessus de la liste, par exemple « Cochés : 5 (2 masqués) ». Les deux derniers boutons cochent tous les services affichés dans la liste et décochent tous les services, y compris les masqués.
 
 ### Ajouter à mon profil
 
@@ -71,7 +71,7 @@ Les profils sont en lecture seule par défaut. Pour afficher le bouton **Supprim
 
 ![Confirmation d'une suppression](img/delete.png){ width="700" }
 
-Une fenêtre liste chaque connexion avec son profil : décochez celles à garder, puis confirmez. Avant toute suppression, le fichier de réglages de chaque profil concerné et le fichier du dernier scan sont copiés dans un dossier daté, dans `WebSerMan/backups` dans le dossier du profil actif. Si la sauvegarde échoue, rien n'est supprimé.
+Une fenêtre liste chaque connexion avec son profil : décochez celles à garder, puis confirmez. Celles des services masqués par les filtres sont en italique. Avant toute suppression, le fichier de réglages de chaque profil concerné et le fichier du dernier scan sont copiés dans un dossier daté, dans `WebSerMan/backups` dans le dossier du profil actif. Si la sauvegarde échoue, rien n'est supprimé.
 
 Si l'un de ces profils est ouvert dans une autre fenêtre QGIS, fermez d'abord cette fenêtre. Les profils des autres utilisateurs de l'ordinateur ne sont jamais modifiés.
 
