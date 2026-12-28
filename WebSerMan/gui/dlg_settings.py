@@ -106,6 +106,7 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
 
         # scan
         settings.scan_other_users = self.opt_scan_other_users.isChecked()
+        settings.scan_plugins = self.opt_scan_plugins.isChecked()
 
         # changes in the profiles
         settings.allow_deletion = self.opt_allow_deletion.isChecked()
@@ -133,6 +134,7 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
 
         # scan
         self.opt_scan_other_users.setChecked(settings.scan_other_users)
+        self.opt_scan_plugins.setChecked(settings.scan_plugins)
 
         # changes in the profiles
         self.opt_allow_deletion.setChecked(settings.allow_deletion)

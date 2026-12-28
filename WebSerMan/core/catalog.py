@@ -43,6 +43,28 @@ class Connection:
     profile_path: "Path"
 
 
+@dataclass(frozen=True)
+class PluginSource:
+    """Service found in the files of a plugin installed in a profile."""
+
+    service: str  # type, such as "WMS/WMTS"
+    name: str  # empty if the plugin does not name it
+    url: str
+    certain: bool  # False if the URL has to be checked by the user
+    plugin: str  # name of the plugin
+    version: str
+    enabled: bool  # False if the profile does not load the plugin
+    file: str  # relative to the folder of the plugins
+    line: int  # 0 if unknown
+    profile: str  # label of the profile
+    profile_path: "Path"
+
+    @property
+    def plugin_label(self) -> str:
+        """Name and version of the plugin."""
+        return f"{self.plugin} {self.version}".strip()
+
+
 @dataclass
 class CatalogEntry:
     """Unique web service."""
@@ -50,6 +72,22 @@ class CatalogEntry:
     service: str  # type, such as "WMS/WMTS"
     url: str
     connections: list[Connection] = field(default_factory=list)
+    sources: list[PluginSource] = field(default_factory=list)
+
+    @property
+    def to_check(self) -> bool:
+        """Tell if it may not be a service: no connection, and doubtful in the plugins."""
+        return not self.connections and not any(item.certain for item in self.sources)
+
+    @property
+    def plugins(self) -> list[str]:
+        """Names of the plugins that contain the service, without duplicates."""
+        return list(dict.fromkeys(item.plugin for item in self.sources))
+
+    @property
+    def count(self) -> int:
+        """Number of connections and plugins. The same version of a plugin counts once."""
+        return len(self.connections) + len({item.plugin_label for item in self.sources})
 
     @property
     def server(self) -> str:
@@ -62,13 +100,17 @@ class CatalogEntry:
 
     @property
     def names(self) -> list[str]:
-        """Names given to the connections, without duplicates."""
-        return list(dict.fromkeys(connection.name for connection in self.connections))
+        """Names of the connections, else the ones of the plugins, without duplicates."""
+        names = [connection.name for connection in self.connections]
+        names = names or [source.name for source in self.sources if source.name]
+        return list(dict.fromkeys(names)) or [self.server or self.url]
 
     @property
     def profiles(self) -> list[str]:
         """Labels of the profiles that contain the service, without duplicates."""
-        return list(dict.fromkeys(item.profile for item in self.connections))
+        return list(
+            dict.fromkeys(item.profile for item in [*self.connections, *self.sources])
+        )
 
 
 # ############################################################################
@@ -110,11 +152,15 @@ def normalize_url(service: str, url: str) -> str:
     ).geturl()
 
 
-def build_catalog(profiles: Iterable["ScannedProfile"]) -> list[CatalogEntry]:
+def build_catalog(
+    profiles: Iterable["ScannedProfile"], sources: Iterable[PluginSource] = ()
+) -> list[CatalogEntry]:
     """Merge the connections of the profiles into unique services.
 
     :param profiles: result of the scan
     :type profiles: Iterable[ScannedProfile]
+    :param sources: services found in the plugins
+    :type sources: Iterable[PluginSource]
 
     :return: unique services, sorted by server, type then name
     :rtype: list[CatalogEntry]
@@ -128,6 +174,10 @@ def build_catalog(profiles: Iterable["ScannedProfile"]) -> list[CatalogEntry]:
             entry.connections.append(
                 Connection(service.name, service.url, profile.label, profile.path)
             )
+    for source in sources:
+        key = (source.service, normalize_url(source.service, source.url))
+        entry = entries.setdefault(key, CatalogEntry(source.service, source.url))
+        entry.sources.append(source)
     return sorted(
         entries.values(),
         key=lambda entry: (entry.server, entry.service, entry.names[0].casefold()),
@@ -144,5 +194,7 @@ def matches(entry: CatalogEntry, search: str, url: str) -> bool:
     :param url: URL as displayed: a hidden password must not be found
     :type url: str
     """
-    text = "\n".join([entry.service, url, *entry.names, *entry.profiles]).casefold()
+    text = "\n".join(
+        [entry.service, url, *entry.names, *entry.profiles, *entry.plugins]
+    ).casefold()
     return all(word in text for word in search.casefold().split())

@@ -130,6 +130,23 @@ def write_profiles(folder: Path) -> list[tuple[str, Path]]:
         for key, value in values.items():
             settings.setValue(key, value)
         settings.sync()
+    # plugin that is only read, never loaded
+    plugin = folder / "QGIS3" / "profiles" / "default" / "python" / "plugins" / "atlas"
+    plugin.mkdir(parents=True)
+    title = text("Atlas des forêts", "Forest atlas")
+    (plugin / "metadata.txt").write_text(
+        f"[general]\nname={title}\nversion=1.4.0\n", encoding="utf-8"
+    )
+    layers = {
+        text("Relief ombré", "Hillshade"): "https://tiles.atlas.test/{z}/{x}/{y}.png",
+        text("Forêts anciennes", "Ancient forests"): "https://forest.atlas.test/wfs",
+        "Orthos": "https://data.geopf.fr/wms-r/wms",
+        text("Communes", "Towns"): "https://{server}.atlas.test/wms",
+    }
+    (plugin / "layers.json").write_text(
+        json.dumps([{"name": name, "url": url} for name, url in layers.items()]),
+        encoding="utf-8",
+    )
     return [
         (application, folder / application / "profiles")
         for application in ("QGIS3", "QGIS4")
@@ -407,6 +424,26 @@ class Studio:
         painter.end()
         menu.deleteLater()
         self.save(image)
+
+    @shot("plugins")
+    def plugins(self) -> None:
+        """Services of the plugins, grouped by plugin."""
+        PlgOptionsManager.set_value_from_key("scan_plugins", True)
+        try:
+            self.open_panel()
+            for _ in range(20):
+                if self.dock.search is None:
+                    break
+                pump()
+            self.dock.cbb_group.setCurrentIndex(self.dock.cbb_group.findData("plugin"))
+            self.dock.cbb_source.setCurrentIndex(
+                self.dock.cbb_source.findData("plugins")
+            )
+            self.select(text("Forêts anciennes", "Ancient forests"))
+            self.save_panel()
+        finally:
+            PlgOptionsManager.set_value_from_key("scan_plugins", False)
+            self.dock.on_settings_changed()
 
     @shot("settings")
     def settings(self) -> None:

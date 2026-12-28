@@ -19,9 +19,10 @@ Chaque service apparaît une seule fois : les connexions du même type vers la m
 | Actualiser | Relit les profils, puis teste les services affichés dans la liste, voir [état des services](#etat-des-services). Sa flèche donne accès à chaque partie seule : **Relire les profils seulement**, sans utiliser le réseau, ou **Tester seulement**. |
 | Recherche | Garde les services dont le nom, le serveur ou l'URL contient le texte. |
 | Type, Profil | Gardent les services d'un type ou d'un profil. **Profil actif** est celui que QGIS utilise en ce moment. |
-| Grouper par | Groupe la liste par serveur, type ou profil. **Aucun** affiche une seule liste, sans groupes. |
+| Source | Affiché si la [recherche dans les extensions](#services-des-extensions) est activée : garde les services des connexions, ceux des extensions, ou les URL des extensions à vérifier. |
+| Grouper par | Groupe la liste par serveur, type, profil, ou extension si la recherche dans les extensions est activée. **Aucun** affiche une seule liste, sans groupes. |
 | Titres des colonnes | Un clic trie les services selon cette colonne, dans chaque groupe, un autre clic inverse l'ordre. |
-| Nombre | Nombre de connexions vers le service, dans tous les profils, même si la liste est filtrée. |
+| Nombre | Nombre de connexions vers le service, dans tous les profils, même si la liste est filtrée. Chaque version d'une extension qui contient le service compte aussi pour une. |
 | Cases | Cochent des services, pour les [actions sur les services cochés](#services-coches). La case d'un groupe coche tous ses services. Ils restent cochés quand la liste est filtrée, triée ou groupée autrement, jusqu'à la fermeture de QGIS. |
 | Détail | Affiche l'URL du service sélectionné et les profils où il se trouve, avec son nom dans chacun. |
 | Copier l'URL | Copie l'URL telle qu'affichée. |
@@ -111,6 +112,22 @@ Un clic droit agit sur la ligne cliquée, quels que soient les services cochés.
 Le scan porte sur tous les profils QGIS 3 et QGIS 4 de l'utilisateur courant de l'ordinateur, pas seulement sur le profil actif. Si QGIS a été lancé avec un autre dossier de profils, ce dossier est scanné aussi. Le scan ne fait que lire les profils.
 
 Les profils des autres utilisateurs de l'ordinateur peuvent aussi être scannés : voir les [paramètres](settings.md). Le bas du panneau signale les dossiers que votre compte n'a pas le droit de lire.
+
+## Services des extensions
+
+Beaucoup d'extensions contiennent des adresses de services web. Pour les ajouter au catalogue, activez **Chercher aussi les services dans les extensions installées** dans les [paramètres](settings.md). L'option est désactivée par défaut.
+
+![Services des extensions, groupés par extension](img/plugins.png){ width="480" }
+
+Toutes les extensions des profils scannés sont lues, même celles qui sont désactivées. Leurs fichiers sont seulement lus : leur code n'est jamais exécuté, et rien n'y est modifié. La recherche se fait en arrière-plan, et **Arrêter** l'interrompt. Les extensions inchangées ne sont pas relues jusqu'à la fermeture de QGIS.
+
+- Le détail d'un service indique l'extension, sa version, le fichier et la ligne.
+- Ces services peuvent être testés, exportés et ajoutés à votre profil ou au projet, mais pas supprimés. Si un service a aussi des connexions, seules celles-ci peuvent être supprimées.
+- Avant d'ajouter une URL qui contient un mot de passe ou une clé, une confirmation est demandée : la clé appartient probablement à l'auteur de l'extension.
+- Le filtre **Source** affiche les **URL à vérifier**, masquées par défaut et non testées par **Actualiser** : adresses incomplètes que le code complète à l'exécution, serveurs locaux, ou adresses dont le type de service n'est pas certain.
+
+!!! note
+    La recherche reconnaît les formes habituelles d'adresses : `SERVICE=WMS`, `/wfs`, `{z}/{x}/{y}`, `/rest/services`... Elle ne voit ni les adresses téléchargées par une extension à l'exécution, ni la plupart de celles construites par son code. Les commentaires, la documentation, les tests et les fichiers de plus de 5 Mo sont ignorés.
 
 ## Fichier du dernier scan
 

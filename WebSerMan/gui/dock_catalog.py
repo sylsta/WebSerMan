@@ -43,7 +43,9 @@ from WebSerMan.core.connections import (
 )
 from WebSerMan.core.export import to_csv, to_markdown
 from WebSerMan.core.export_xml import to_qgis_xml
-from WebSerMan.core.profile_scanner import scan_profiles
+from WebSerMan.core.plugin_scanner import PluginScan
+from WebSerMan.core.plugin_task import PluginTask
+from WebSerMan.core.profile_scanner import ScannedProfile, scan_profiles
 from WebSerMan.core.secrets import mask_secrets
 from WebSerMan.gui.dlg_delete import DeleteDialog
 from WebSerMan.gui.labels import (
@@ -60,6 +62,11 @@ COLUMN_NAME, COLUMN_TYPE, COLUMN_STATE, COLUMN_COUNT, COLUMN_PROFILES = range(5)
 # data of the item of the profile filter that follows the active profile. Not a possible
 # label of profile: they contain a "/".
 ACTIVE_PROFILE: str = "active"
+# data of the items of the source filter, and of the grouping by plugin
+SOURCE_CONNECTIONS: str = "connections"
+SOURCE_PLUGINS: str = "plugins"
+SOURCE_TO_CHECK: str = "to_check"
+GROUP_PLUGIN: str = "plugin"
 
 # ############################################################################
 # ########## Classes ###############
@@ -125,6 +132,9 @@ class CatalogDock(QgsDockWidget):
         # items of the list by service: several if the list is grouped by profile
         self.items: dict[tuple[str, str], list[QTreeWidgetItem]] = {}
 
+        # search in progress in the plugins
+        self.search: PluginTask | None = None
+
         # services checked in the list, even if they are hidden by a filter
         self.checked: set[tuple[str, str]] = set()
 
@@ -134,14 +144,14 @@ class CatalogDock(QgsDockWidget):
         self.btn_refresh.clicked.connect(self.refresh_or_stop)
         refresh_menu = QMenu(self.btn_refresh)
         self.action_scan = refresh_menu.addAction(self.tr("Read the profiles only"))
-        self.action_scan.triggered.connect(self.scan)
+        self.action_scan.triggered.connect(lambda: self.scan())
         self.action_test = refresh_menu.addAction(self.tr("Test only"))
         self.action_test.setEnabled(False)
         self.action_test.triggered.connect(self.test_only)
         self.btn_refresh.setMenu(refresh_menu)
 
         self.btn_first_scan.clicked.connect(self.scan_and_test)
-        self.btn_first_scan_only.clicked.connect(self.scan)
+        self.btn_first_scan_only.clicked.connect(lambda: self.scan())
 
         self.tester = ServiceTester(self)
         self.tester.tested.connect(self.on_tested)
@@ -188,8 +198,17 @@ class CatalogDock(QgsDockWidget):
         self.cbb_group.addItem(self.tr("Type"), "type")
         self.cbb_group.addItem(self.tr("Profile"), "profile")
         self.cbb_group.addItem(self.tr("None"), "none")
+        self.cbb_source.addItem(self.tr("Connections and plugins"), None)
+        self.cbb_source.addItem(self.tr("Connections"), SOURCE_CONNECTIONS)
+        self.cbb_source.addItem(self.tr("Plugins"), SOURCE_PLUGINS)
+        self.cbb_source.addItem(self.tr("Plugins: URLs to check"), SOURCE_TO_CHECK)
         self.txt_search.textChanged.connect(self.update_tree)
-        for combobox in (self.cbb_type, self.cbb_profile, self.cbb_group):
+        for combobox in (
+            self.cbb_type,
+            self.cbb_profile,
+            self.cbb_source,
+            self.cbb_group,
+        ):
             combobox.currentIndexChanged.connect(self.update_tree)
 
         # -- List
@@ -218,9 +237,23 @@ class CatalogDock(QgsDockWidget):
         """File that keeps the last scan, in the folder of the active profile."""
         return Path(QgsApplication.qgisSettingsDirPath()) / __title__ / "scan.xml"
 
-    def scan(self) -> None:
-        """Read the QGIS profiles, save the result and refresh the whole panel."""
+    def scan(self, then_test: bool = False) -> None:
+        """Read the QGIS profiles, save the result and refresh the whole panel.
+
+        If the user enabled it, the plugins are then read in the background. Meanwhile,
+        the panel displays what the previous search found in them.
+
+        :param then_test: test the services displayed, once everything is read
+        :type then_test: bool
+        """
         settings = PlgOptionsManager.get_plg_settings()
+        self.stop_search()
+        sources = [
+            source
+            for entry in (self.catalog.entries if self.catalog else [])
+            for source in entry.sources
+            if settings.scan_plugins
+        ]
 
         QgsApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
@@ -230,17 +263,77 @@ class CatalogDock(QgsDockWidget):
                 unread.extend(str(path) for path in profile.unreadable_files)
             self.catalog = Catalog(
                 date=datetime.now().astimezone(),
-                entries=build_catalog(result.profiles),
+                entries=build_catalog(result.profiles, sources),
                 profile_count=len(result.profiles),
                 unread=unread,
                 other_users=settings.scan_other_users,
+                plugins=settings.scan_plugins,
             )
         finally:
             QgsApplication.restoreOverrideCursor()
 
         self.mask_secrets = settings.mask_secrets
         self.save()
+        if settings.scan_plugins:
+            self.start_search(result.profiles, then_test)
         self.refresh()
+        if then_test and self.search is None:
+            self.test_displayed()
+
+    def start_search(self, profiles: list[ScannedProfile], then_test: bool) -> None:
+        """Search for services in the plugins, in the background.
+
+        :param profiles: profiles that contain the plugins
+        :type profiles: list[ScannedProfile]
+        :param then_test: test the services displayed at the end
+        :type then_test: bool
+        """
+        self.search = PluginTask(profiles)
+        self.search.scanned.connect(
+            lambda result: self.on_plugins_scanned(result, then_test)
+        )
+        self.show_running(True)
+        QgsApplication.taskManager().addTask(self.search)
+
+    def stop_search(self) -> None:
+        """Stop the search in the plugins: what is displayed does not change."""
+        if self.search is None:
+            return
+        search, self.search = self.search, None
+        search.scanned.disconnect()
+        search.cancel()
+        self.show_running(self.tester.is_running)
+
+    def on_plugins_scanned(self, result: PluginScan | None, then_test: bool) -> None:
+        """Add the services of the plugins to the catalog.
+
+        :param result: result of the search, None if it was stopped or if it failed
+        :type result: PluginScan | None
+        :param then_test: test the services displayed
+        :type then_test: bool
+        """
+        search, self.search = self.search, None
+        self.show_running(self.tester.is_running)
+        if result is None:
+            if search.error is not None:
+                self.log(
+                    message=self.tr("The search in the plugins failed: {}").format(
+                        repr(search.error)
+                    ),
+                    log_level=Qgis.MessageLevel.Warning,
+                    push=True,
+                )
+            self.update_count()
+            return
+        self.catalog.entries = build_catalog(search.profiles, result.sources)
+        self.catalog.unread = [
+            *self.catalog.unread,
+            *(path for path in result.unread if path not in self.catalog.unread),
+        ]
+        self.save()
+        self.refresh()
+        if then_test:
+            self.test_displayed()
 
     def save(self) -> None:
         """Save the scan, with the complete URLs."""
@@ -280,7 +373,10 @@ class CatalogDock(QgsDockWidget):
             return
         settings = PlgOptionsManager.get_plg_settings()
         self.mask_secrets = settings.mask_secrets
-        if self.catalog.other_users != settings.scan_other_users:
+        if (self.catalog.other_users, self.catalog.plugins) != (
+            settings.scan_other_users,
+            settings.scan_plugins,
+        ):
             self.scan()
         else:
             self.refresh()
@@ -289,7 +385,7 @@ class CatalogDock(QgsDockWidget):
         """Display the catalog, after a scan or a change of settings."""
         self.pages.setCurrentWidget(self.page_catalog)
         self.btn_export.setEnabled(True)
-        self.action_test.setEnabled(not self.tester.is_running)
+        self.action_test.setEnabled(not self.is_busy)
         self.btn_delete.setVisible(PlgOptionsManager.get_plg_settings().allow_deletion)
 
         # keep the choice of the user, if still possible
@@ -306,7 +402,33 @@ class CatalogDock(QgsDockWidget):
             {profile: profile for entry in entries for profile in entry.profiles},
             {ACTIVE_PROFILE: self.tr("Active profile")},
         )
+        self.show_plugin_filters(self.catalog.plugins)
         self.update_tree()
+
+    def show_plugin_filters(self, visible: bool) -> None:
+        """Display what is only useful with the services of the plugins.
+
+        :param visible: False if the user did not enable the search in the plugins
+        :type visible: bool
+        """
+        self.lbl_source.setVisible(visible)
+        self.cbb_source.setVisible(visible)
+        index = self.cbb_group.findData(GROUP_PLUGIN)
+        for combobox in (self.cbb_source, self.cbb_group):
+            combobox.blockSignals(True)
+        if visible and index == -1:
+            # before "None"
+            self.cbb_group.insertItem(
+                self.cbb_group.count() - 1, self.tr("Plugin"), GROUP_PLUGIN
+            )
+        elif not visible:
+            self.cbb_source.setCurrentIndex(0)
+            if index != -1:
+                if self.cbb_group.currentIndex() == index:
+                    self.cbb_group.setCurrentIndex(0)
+                self.cbb_group.removeItem(index)
+        for combobox in (self.cbb_source, self.cbb_group):
+            combobox.blockSignals(False)
 
     @staticmethod
     def _fill_filter(
@@ -350,6 +472,7 @@ class CatalogDock(QgsDockWidget):
             for entry in self.catalog.entries
             if (service is None or entry.service == service)
             and self._profiles(entry, profile)
+            and self._has_source(entry)
             and matches(entry, search, self.displayed_url(entry.url))
         ]
 
@@ -384,7 +507,7 @@ class CatalogDock(QgsDockWidget):
                         ", ".join(entry.names),
                         service_label(entry.service),
                         "",
-                        str(len(entry.connections)),
+                        str(entry.count),
                         ", ".join(entry.profiles),
                     ]
                 )
@@ -514,8 +637,12 @@ class CatalogDock(QgsDockWidget):
         if hidden := len(self.hidden_checked()):
             text = self.tr("Checked: {} ({} hidden)").format(len(self.checked), hidden)
         self.lbl_checked.setText(text)
-        for button in (self.btn_add, self.btn_delete, self.btn_uncheck):
+        for button in (self.btn_add, self.btn_uncheck):
             button.setEnabled(bool(self.checked))
+        # nothing is ever changed in the plugins
+        self.btn_delete.setEnabled(
+            any(entry.connections for entry in self.checked_entries())
+        )
         self.action_test.setText(
             self.tr("Test only (checked: {})").format(len(self.checked))
             if self.checked
@@ -547,11 +674,25 @@ class CatalogDock(QgsDockWidget):
         # may have the same label as the active one.
         active = Path(QgsApplication.qgisSettingsDirPath()).resolve()
         labels = [
-            connection.profile
-            for connection in entry.connections
-            if connection.profile_path.resolve() == active
+            origin.profile
+            for origin in [*entry.connections, *entry.sources]
+            if origin.profile_path.resolve() == active
         ]
         return labels[:1]
+
+    def _has_source(self, entry: CatalogEntry) -> bool:
+        """Tell if the source filter displays a service.
+
+        The doubtful URLs of the plugins are only displayed on demand.
+        """
+        source = self.cbb_source.currentData()
+        if source == SOURCE_TO_CHECK:
+            return entry.to_check
+        if source == SOURCE_CONNECTIONS:
+            return bool(entry.connections)
+        if source == SOURCE_PLUGINS and not entry.sources:
+            return False
+        return not entry.to_check
 
     def _groups(self, entry: CatalogEntry, profile: str | None) -> list[str]:
         """Titles of the groups that contain a service.
@@ -566,6 +707,8 @@ class CatalogDock(QgsDockWidget):
             return [service_label(entry.service)]
         if grouping == "profile":
             return self._profiles(entry, profile)
+        if grouping == GROUP_PLUGIN:
+            return entry.plugins or [self.tr("Connections")]
         return [entry.server or self.tr("Local files")]
 
     def _same_service(self, entry: CatalogEntry, other: CatalogEntry | None) -> bool:
@@ -591,6 +734,14 @@ class CatalogDock(QgsDockWidget):
                 self.catalog.profile_count,
             )
         ]
+        if plugins := {name for entry in entries for name in entry.plugins}:
+            texts.append(
+                self.tr("Plugins with services: {} - URLs to check: {}").format(
+                    len(plugins), sum(entry.to_check for entry in entries)
+                )
+            )
+        if self.search is not None:
+            texts.insert(0, self.tr("Searching in the plugins..."))
         if len(self.displayed_entries) != len(entries):
             texts.insert(
                 0, self.tr("Displayed: {}").format(len(self.displayed_entries))
@@ -643,7 +794,7 @@ class CatalogDock(QgsDockWidget):
             icon("mActionEditCopy.svg"), self.btn_copy.text()
         ).triggered.connect(lambda: self.copy_url(entry))
         test = menu.addAction(icon("mActionPlay.svg"), self.tr("Test"))
-        test.setEnabled(not self.tester.is_running)
+        test.setEnabled(not self.is_busy)
         test.triggered.connect(lambda: self.start_test([entry]))
         menu.addSeparator()
         if can_be_layer(entry):
@@ -655,7 +806,7 @@ class CatalogDock(QgsDockWidget):
         )
         export_menu = menu.addMenu(self.btn_export.icon(), self.btn_export.text())
         self.fill_export_menu(export_menu, lambda: [entry])
-        if PlgOptionsManager.get_plg_settings().allow_deletion:
+        if entry.connections and PlgOptionsManager.get_plg_settings().allow_deletion:
             menu.addSeparator()
             menu.addAction(
                 self.btn_delete.icon(), self.btn_delete.text()
@@ -679,23 +830,34 @@ class CatalogDock(QgsDockWidget):
         test = menu.addAction(
             QgsApplication.getThemeIcon("mActionPlay.svg"), self.tr("Test the group")
         )
-        test.setEnabled(not self.tester.is_running)
+        test.setEnabled(not self.is_busy)
         test.triggered.connect(lambda: self.start_test(entries))
         return menu
 
     # -- Availability --------------------------------------------------------
 
+    @property
+    def is_busy(self) -> bool:
+        """Tell if a test or a search in the plugins is in progress."""
+        return self.tester.is_running or self.search is not None
+
     def refresh_or_stop(self) -> None:
-        """Refresh the catalog, or stop the test in progress."""
+        """Refresh the catalog, or stop the search or the test in progress."""
+        if not self.is_busy:
+            self.scan_and_test()
+            return
+        self.stop_search()
         if self.tester.is_running:
             self.tester.stop()
-        else:
-            self.scan_and_test()
+        self.update_count()
 
     def scan_and_test(self) -> None:
         """Read the profiles, then test the services displayed in the list."""
-        self.scan()
-        self.start_test(self.displayed_entries)
+        self.scan(then_test=True)
+
+    def test_displayed(self) -> None:
+        """Test the services displayed, except the URLs that may not be services."""
+        self.start_test([item for item in self.displayed_entries if not item.to_check])
 
     def test_only(self) -> None:
         """Test the services checked, or displayed if none is checked."""
@@ -713,12 +875,25 @@ class CatalogDock(QgsDockWidget):
         for key in keys:
             self.states.pop(key, None)
         self.pending = set(keys)
-        self.action_test.setEnabled(False)
-        self.btn_refresh.setText(self.tr("Stop"))
-        self.btn_refresh.setToolTip(self.tr("Stop the test"))
-        self.btn_refresh.setIcon(QgsApplication.getThemeIcon("mActionStop.svg"))
+        self.show_running(True)
         self.update_states()
         self.tester.start(keys)
+
+    def show_running(self, running: bool) -> None:
+        """Turn the "Refresh" button into a "Stop" button, or the other way round.
+
+        :param running: a test or a search in the plugins is in progress
+        :type running: bool
+        """
+        self.action_test.setEnabled(not running and self.catalog is not None)
+        text, tooltip = self.refresh_texts
+        icon = "mActionRefresh.svg"
+        if running:
+            text, icon = self.tr("Stop"), "mActionStop.svg"
+            tooltip = self.tr("Stop the search or the test")
+        self.btn_refresh.setText(text)
+        self.btn_refresh.setToolTip(tooltip)
+        self.btn_refresh.setIcon(QgsApplication.getThemeIcon(icon))
 
     def on_tested(self, key: tuple[str, str], state: Availability) -> None:
         """Display the state of a service.
@@ -743,11 +918,7 @@ class CatalogDock(QgsDockWidget):
         self.update_states()
         if self.tree.sortColumn() == COLUMN_STATE:
             self.sort_services()
-        self.action_test.setEnabled(True)
-        text, tooltip = self.refresh_texts
-        self.btn_refresh.setText(text)
-        self.btn_refresh.setToolTip(tooltip)
-        self.btn_refresh.setIcon(QgsApplication.getThemeIcon("mActionRefresh.svg"))
+        self.show_running(self.search is not None)
 
     def state_text(self, key: tuple[str, str]) -> str:
         """Describe the state of a service, empty if it was not tested."""
@@ -783,7 +954,7 @@ class CatalogDock(QgsDockWidget):
             self.txt_detail.clear()
             return
 
-        # everything comes from settings files: it must not be interpreted as HTML
+        # everything comes from the files of the profiles: it must not be interpreted as HTML
         url = self.displayed_url(entry.url)
         # pylupdate does not find the texts to translate inside the f-strings
         type_title, server_title = self.tr("Type"), self.tr("Server")
@@ -808,6 +979,18 @@ class CatalogDock(QgsDockWidget):
             if connection_url != url:
                 text += f" - {connection_url}"
             items.append(f"<li>{escape(text)}</li>")
+        for source in entry.sources:
+            place = f"{source.file}:{source.line}" if source.line else source.file
+            text = self.tr("{}: plugin {}").format(source.profile, source.plugin_label)
+            if not source.enabled:
+                text += " " + self.tr("(disabled)")
+            items.append(f"<li>{escape(f'{text} - {place}')}</li>")
+        if entry.to_check:
+            lines.append(
+                escape(
+                    self.tr("To check: this URL may be incomplete or not a service.")
+                )
+            )
         self.txt_detail.setHtml(
             f"<p>{'<br>'.join(lines)}</p>"
             f"<p>{escape(found_title)}</p><ul>{''.join(items)}</ul>"
@@ -830,6 +1013,8 @@ class CatalogDock(QgsDockWidget):
         :param entry: XYZ or vector tiles service
         :type entry: CatalogEntry
         """
+        if not self.confirm_plugin_keys([entry]):
+            return
         if source := layer_uri(entry):
             name, uri = source
             self.layer_requested.emit(entry.service, uri, name)
@@ -837,12 +1022,43 @@ class CatalogDock(QgsDockWidget):
             text = self.tr("Not found any more in the profiles: {}.")
             self._report([text.format(entry.names[0])], True)
 
+    def confirm_plugin_keys(self, entries: list[CatalogEntry]) -> list[CatalogEntry]:
+        """Ask before using a key found in a plugin: it belongs to somebody else.
+
+        :param entries: services chosen by the user
+        :type entries: list[CatalogEntry]
+
+        :return: services to use, without these ones if the user refuses
+        :rtype: list[CatalogEntry]
+        """
+        with_key = [
+            entry
+            for entry in entries
+            if not entry.connections and mask_secrets(entry.url) != entry.url
+        ]
+        if not with_key:
+            return entries
+        button = QMessageBox.question(
+            self,
+            self.tr("Key of a plugin"),
+            self.tr(
+                "These services come from a plugin, with a password or a key that "
+                "probably belongs to its author: {}. Do you want to add them anyway?"
+            ).format(self._names([entry.names[0] for entry in with_key])),
+        )
+        if button == QMessageBox.StandardButton.Yes:
+            return entries
+        return [entry for entry in entries if entry not in with_key]
+
     def add_to_profile(self, entries: list[CatalogEntry]) -> None:
         """Copy services to the active profile.
 
         :param entries: services to copy
         :type entries: list[CatalogEntry]
         """
+        entries = self.confirm_plugin_keys(entries)
+        if not entries:
+            return
         result = add_connections(entries)
         texts = [self.tr("Added to the active profile: {}.").format(len(result.added))]
         if result.existing:
@@ -970,6 +1186,7 @@ class CatalogDock(QgsDockWidget):
             "URL",
             self.tr("Profiles"),
             self.tr("State"),
+            *([self.tr("Plugins")] if self.catalog.plugins else []),
         ]
 
     def fill_export_menu(
@@ -1010,6 +1227,7 @@ class CatalogDock(QgsDockWidget):
                 self.displayed_url(entry.url),
                 ", ".join(entry.profiles),
                 self.state_text((entry.service, entry.url)),
+                *([", ".join(entry.plugins)] if self.catalog.plugins else []),
             ]
             for entry in entries
         ]

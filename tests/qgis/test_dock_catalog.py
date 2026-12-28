@@ -23,8 +23,10 @@ from qgis.testing import start_app, unittest
 
 # project
 from WebSerMan.core.availability import AUTHENTICATION, Availability
-from WebSerMan.core.catalog import Connection
+from WebSerMan.core.catalog import Connection, PluginSource
+from WebSerMan.core.catalog_file import read_catalog
 from WebSerMan.core.connections import AddResult, BackupError, DeleteResult
+from WebSerMan.core.plugin_scanner import PluginScan
 from WebSerMan.core.profile_scanner import ScannedProfile, ScanResult, WebService
 from WebSerMan.gui.dlg_delete import DeleteDialog
 from WebSerMan.gui.dock_catalog import (
@@ -462,6 +464,127 @@ class TestCatalogDock(unittest.TestCase):
             with patch(question, return_value=button.Yes):
                 self.dock.export_xml(entries)
             self.assertIn("qgsWMSConnections", wms.read_text(encoding="utf-8"))
+
+    def scan_with_plugins(self, then_test: bool = False) -> None:
+        """Scan with the plugins, and wait for the end of the search."""
+
+        def source(url: str, plugin: str, certain: bool = True) -> PluginSource:
+            return PluginSource(
+                service="WMS/WMTS",
+                name="",
+                url=url,
+                certain=certain,
+                plugin=plugin,
+                version="1.0",
+                enabled=False,
+                file=f"{plugin}/main.py",
+                line=3,
+                profile="QGIS3/default",
+                profile_path=Path("/tmp/default"),
+            )
+
+        shared = next(e.url for e in self.dock.catalog.entries if "Ortho" in e.names)
+        result = PluginScan(
+            [
+                source(shared, "atlas"),
+                source("https://plugin.org/wms?key=abc", "atlas"),
+                source("https://plugin.org/{}/wms", "other", False),
+            ]
+        )
+        self.settings.scan_plugins = True
+        with patch("WebSerMan.core.plugin_task.scan_plugins", return_value=result):
+            self.dock.scan(then_test)
+            self.assertTrue(self.dock.is_busy)
+            self.assertIn("Searching in the plugins...", self.dock.lbl_count.text())
+            for _ in range(500):
+                if self.dock.search is None:
+                    break
+                QTest.qWait(10)
+        self.assertIsNone(self.dock.search)
+
+    def test_plugins(self) -> None:
+        """The services of the plugins are added, and never deleted."""
+        self.assertTrue(self.dock.cbb_source.isHidden())
+        self.assertEqual(self.dock.cbb_group.findData("plugin"), -1)
+        self.settings.allow_deletion = True
+        with patch.object(self.dock.tester, "start") as start:
+            self.scan_with_plugins(then_test=True)
+        tested = [url for _, url in start.call_args.args[0]]
+        self.assertIn("https://plugin.org/wms?key=abc", tested)
+        self.assertNotIn("https://plugin.org/{}/wms", tested)
+        self.dock.on_test_finished()
+
+        def displayed(source) -> list[str]:
+            combobox = self.dock.cbb_source
+            combobox.setCurrentIndex(combobox.findData(source))
+            return [entry.names[0] for entry in self.dock.displayed_entries]
+
+        self.assertFalse(self.dock.cbb_source.isHidden())
+        self.assertEqual(len(displayed("connections")), 2)
+        self.assertEqual(sorted(displayed("plugins")), ["Ortho", "plugin.org"])
+        self.assertEqual(displayed("to_check"), ["plugin.org"])
+        self.assertEqual(len(displayed(None)), 3)
+        self.dock.cbb_group.setCurrentIndex(self.dock.cbb_group.findData("plugin"))
+        self.assertEqual(sorted(self.groups()), ["Connections (1)", "atlas (2)"])
+
+        ortho = next(e for e in self.dock.catalog.entries if "Ortho" in e.names)
+        plugin = next(e for e in self.dock.catalog.entries if "plugin.org/wms" in e.url)
+        self.assertEqual(ortho.count, len(ortho.connections) + 1)
+        texts = [action.text() for action in self.dock.service_menu(plugin).actions()]
+        self.assertNotIn("Delete...", texts)
+        self.dock.set_checked([plugin], True)
+        self.assertFalse(self.dock.btn_delete.isEnabled())
+        self.dock.set_checked([ortho], True)
+        self.assertTrue(self.dock.btn_delete.isEnabled())
+        with (
+            patch.object(DeleteDialog, "exec", return_value=0),
+            patch(
+                "WebSerMan.gui.dock_catalog.DeleteDialog", wraps=DeleteDialog
+            ) as dialog,
+        ):
+            self.dock.delete_entries([ortho, plugin])
+        self.assertEqual(
+            [connection for _, connection in dialog.call_args.args[0]],
+            ortho.connections,
+        )
+
+        # saved with the scan
+        saved = read_catalog(self.dock.file_path())
+        self.assertTrue(saved.plugins)
+        self.assertEqual(saved.entries, self.dock.catalog.entries)
+
+        # removed as soon as the option is disabled
+        self.settings.scan_plugins = False
+        self.dock.on_settings_changed()
+        self.assertEqual(len(self.dock.catalog.entries), 2)
+        self.assertTrue(self.dock.cbb_source.isHidden())
+        self.assertEqual(self.dock.cbb_group.currentData(), "server")
+
+    def test_plugin_key(self) -> None:
+        """The key of a plugin is only used if the user agrees."""
+        self.scan_with_plugins()
+        plugin = next(e for e in self.dock.catalog.entries if "plugin.org/wms" in e.url)
+        module = "WebSerMan.gui.dock_catalog"
+        button = QMessageBox.StandardButton
+        with patch(f"{module}.add_connections", return_value=AddResult()) as add:
+            with patch(f"{module}.QMessageBox.question", return_value=button.No):
+                self.dock.add_to_profile([plugin])
+            add.assert_not_called()
+            self.settings.scan_plugins = False
+            with patch(f"{module}.QMessageBox.question", return_value=button.Yes):
+                self.dock.add_to_profile([plugin])
+            add.assert_called_once_with([plugin])
+
+    def test_stop_search(self) -> None:
+        """The search can be stopped: the connections stay displayed."""
+        self.settings.scan_plugins = True
+        with patch.object(QgsApplication.taskManager(), "addTask"):
+            self.dock.scan(then_test=True)
+        self.assertEqual(self.dock.btn_refresh.text(), "Stop")
+        self.dock.btn_refresh.click()
+        self.assertFalse(self.dock.is_busy)
+        self.assertEqual(self.dock.btn_refresh.text(), "Refresh")
+        self.assertEqual(len(self.dock.displayed_entries), 2)
 
     def test_add_to_profile(self) -> None:
         """The checked services are added, then the profiles are scanned again."""

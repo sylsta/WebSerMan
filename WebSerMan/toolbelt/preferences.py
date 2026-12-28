@@ -55,6 +55,9 @@ class PlgSettingsStructure:
     # scan: also read the QGIS profiles of the other user accounts of the computer
     scan_other_users: bool = False
 
+    # scan: also search for the services in the files of the installed plugins
+    scan_plugins: bool = False
+
     # confidentiality: hide the passwords and keys contained in the URLs, everywhere the
     # plugin displays or exports them
     mask_secrets: bool = True

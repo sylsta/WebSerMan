@@ -209,7 +209,7 @@ def read_options(path: Path, service: WebService) -> dict[str, Any] | None:
     return options
 
 
-def find_source(entry: CatalogEntry) -> tuple[Connection, dict[str, Any]] | None:
+def find_source(entry: CatalogEntry) -> tuple[str, dict[str, Any]] | None:
     """Find the connection to copy or to open, among the ones of a service.
 
     The one of the active profile comes first: its authentication can be used.
@@ -217,8 +217,8 @@ def find_source(entry: CatalogEntry) -> tuple[Connection, dict[str, Any]] | None
     :param entry: service of the catalog
     :type entry: CatalogEntry
 
-    :return: connection and its options, None if it is not in the profiles any more
-    :rtype: tuple[Connection, dict[str, Any]] | None
+    :return: name and options, None if it is not in the profiles any more
+    :rtype: tuple[str, dict[str, Any]] | None
     """
     active = Path(QgsApplication.qgisSettingsDirPath()).resolve()
     for connection in sorted(
@@ -227,8 +227,17 @@ def find_source(entry: CatalogEntry) -> tuple[Connection, dict[str, Any]] | None
         service = WebService(entry.service, connection.name, connection.url)
         for path in settings_files(connection):
             if options := read_options(path, service):
-                return connection, options
-    return None
+                return connection.name, options
+    if not entry.sources:
+        return None
+    # service of a plugin: nothing else than its URL is known
+    options = {"url": entry.url}
+    if entry.service not in SERVICE_LABELS.values():
+        options["catalog-type"] = entry.service
+    elif entry.service == SERVICE_LABELS["tiled-scene"]:
+        # format of the "tileset.json" files
+        options["provider"] = "cesiumtiles"
+    return entry.names[0], options
 
 
 def folder_key(service: WebService) -> str:
@@ -270,11 +279,12 @@ def layer_uri(entry: CatalogEntry) -> tuple[str, str] | None:
     source = find_source(entry)
     if source is None:
         return None
-    connection, options = source
+    name, options = source
+    url = options["url"]
     uri = QgsDataSourceUri()
-    mbtiles = Path(connection.url).suffix.lower().startswith(".mbtiles")
+    mbtiles = Path(url).suffix.lower().startswith(".mbtiles")
     uri.setParam("type", "mbtiles" if mbtiles else "xyz")
-    uri.setParam("url", connection.url)
+    uri.setParam("url", url)
     for option, parameter, default in (
         ("zmin", "zmin", "-1"),
         ("zmax", "zmax", "-1"),
@@ -297,7 +307,7 @@ def layer_uri(entry: CatalogEntry) -> tuple[str, str] | None:
     headers = options.get("http-header")
     if isinstance(headers, dict):
         uri.setHttpHeaders(QgsHttpHeaders(headers))
-    return connection.name, bytes(uri.encodedUri()).decode()
+    return name, bytes(uri.encodedUri()).decode()
 
 
 # -- Addition ----------------------------------------------------------------
@@ -332,8 +342,7 @@ def add_connections(entries: Iterable[CatalogEntry]) -> AddResult:
         if source is None:
             result.missing.append(name)
             continue
-        connection, options = source
-        name = connection.name
+        name, options = source
 
         number, base = 1, name
         while folder_key(WebService(entry.service, name, "")).casefold() in folders:

@@ -7,3 +7,5 @@
 - [x] Catalog of the web services: list, search, details, export
 - [x] Availability test of the services
 - [x] Checked services: export, addition to the active profile, deletion with backup
+- [x] Context menu, and export to the XML files of QGIS
+- [x] Search for the services in the installed plugins

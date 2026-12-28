@@ -41,6 +41,7 @@ class TestPlgPreferences(unittest.TestCase):
         self.assertEqual(settings.debug_mode, False)
 
         self.assertIs(settings.scan_other_users, False)
+        self.assertIs(settings.scan_plugins, False)
         self.assertIs(settings.mask_secrets, True)
 
         self.assertTrue(hasattr(settings, "version"))

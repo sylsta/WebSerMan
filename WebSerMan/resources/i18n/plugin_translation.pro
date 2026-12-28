@@ -12,6 +12,8 @@ SOURCES =	../../WebSerMan_main.py \
 	../../core/connections.py \
 	../../core/export.py \
 	../../core/export_xml.py \
+	../../core/plugin_scanner.py \
+	../../core/plugin_task.py \
 	../../core/profile_scanner.py \
 	../../core/secrets.py \
 	../../gui/dlg_delete.py \

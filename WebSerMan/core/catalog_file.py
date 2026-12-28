@@ -18,14 +18,16 @@ from datetime import datetime
 from pathlib import Path
 
 # project
-from WebSerMan.core.catalog import CatalogEntry, Connection
+from WebSerMan.core.catalog import CatalogEntry, Connection, PluginSource
 
 # ############################################################################
 # ########## Globals ###############
 # ##################################
 
 # to increase if the structure of the file changes: the older files are then ignored
-FORMAT_VERSION: str = "1"
+FORMAT_VERSION: str = "2"
+# the first version did not have the plugins: it can still be read
+READABLE_VERSIONS: tuple[str, ...] = ("1", FORMAT_VERSION)
 
 # characters that XML does not allow, even escaped. Neither can the surrogates be encoded:
 # Python uses them for the file names that are not valid UTF-8.
@@ -49,6 +51,8 @@ class Catalog:
     unread: list[str] = field(default_factory=list)
     # scan of the other users of the computer
     other_users: bool = False
+    # search in the plugins
+    plugins: bool = False
 
 
 # ############################################################################
@@ -77,6 +81,7 @@ def write_catalog(path: Path, catalog: Catalog) -> None:
             "date": catalog.date.isoformat(timespec="seconds"),
             "profiles": str(catalog.profile_count),
             "other_users": str(catalog.other_users).lower(),
+            "plugins": str(catalog.plugins).lower(),
         },
     )
     for entry in catalog.entries:
@@ -94,6 +99,23 @@ def write_catalog(path: Path, catalog: Catalog) -> None:
                     "url": clean(connection.url),
                     "profile": clean(connection.profile),
                     "profile_path": clean(str(connection.profile_path)),
+                },
+            )
+        for source in entry.sources:
+            ET.SubElement(
+                service,
+                "plugin",
+                {
+                    "name": clean(source.name),
+                    "url": clean(source.url),
+                    "certain": str(source.certain).lower(),
+                    "plugin": clean(source.plugin),
+                    "version": clean(source.version),
+                    "enabled": str(source.enabled).lower(),
+                    "file": clean(source.file),
+                    "line": str(source.line),
+                    "profile": clean(source.profile),
+                    "profile_path": clean(str(source.profile_path)),
                 },
             )
     for unread in catalog.unread:
@@ -129,7 +151,7 @@ def read_catalog(path: Path) -> Catalog | None:
     except ET.ParseError as err:
         raise ValueError(str(err)) from err
 
-    if root.tag != "catalog" or root.get("version") != FORMAT_VERSION:
+    if root.tag != "catalog" or root.get("version") not in READABLE_VERSIONS:
         raise ValueError(f"unknown format: {root.tag} {root.get('version')}")
     try:
         return Catalog(
@@ -147,12 +169,29 @@ def read_catalog(path: Path) -> Catalog | None:
                         )
                         for connection in service.iter("connection")
                     ],
+                    [
+                        PluginSource(
+                            service=service.attrib["type"],
+                            name=source.attrib["name"],
+                            url=source.attrib["url"],
+                            certain=source.attrib["certain"] == "true",
+                            plugin=source.attrib["plugin"],
+                            version=source.attrib["version"],
+                            enabled=source.attrib["enabled"] == "true",
+                            file=source.attrib["file"],
+                            line=int(source.attrib["line"]),
+                            profile=source.attrib["profile"],
+                            profile_path=Path(source.attrib["profile_path"]),
+                        )
+                        for source in service.iter("plugin")
+                    ],
                 )
                 for service in root.iter("service")
             ],
             profile_count=int(root.attrib["profiles"]),
             unread=[unread.attrib["path"] for unread in root.iter("unread")],
             other_users=root.attrib["other_users"] == "true",
+            plugins=root.get("plugins") == "true",
         )
     except KeyError as err:
         raise ValueError(f"missing attribute: {err}") from err

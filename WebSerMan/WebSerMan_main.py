@@ -192,6 +192,7 @@ class WebSerManPlugin:
         )
 
         # -- Remove the catalog panel
+        self.dock_catalog.stop_search()
         self.dock_catalog.tester.stop()
         self.iface.removeDockWidget(self.dock_catalog)
         self.dock_catalog.deleteLater()

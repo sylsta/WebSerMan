@@ -281,7 +281,7 @@ def to_qgis_xml(entries: Iterable[CatalogEntry], keep_secrets: bool) -> XmlExpor
         source = find_source(entry)
         name, options = entry.names[0], {"url": entry.url}
         if source is not None:
-            name, options = source[0].name, source[1]
+            name, options = source
         # QGIS would only import one of two connections with the same name
         number, base = 1, name
         while name.casefold() in names[code]:

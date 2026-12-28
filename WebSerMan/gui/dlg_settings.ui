@@ -76,6 +76,16 @@
                                 </property>
                             </widget>
                         </item>
+                        <item>
+                            <widget class="QCheckBox" name="opt_scan_plugins">
+                                <property name="toolTip">
+                                    <string>The files of the plugins of all the profiles are read, even the ones of the disabled plugins. Their code is never run.</string>
+                                </property>
+                                <property name="text">
+                                    <string>Also search for the services in the installed plugins</string>
+                                </property>
+                            </widget>
+                        </item>
                     </layout>
                 </widget>
             </item>

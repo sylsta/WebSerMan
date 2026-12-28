@@ -19,9 +19,10 @@ Each service appears once: the connections of the same type to the same address,
 | Refresh | Reads the profiles again, then tests the services displayed in the list, see [state of the services](#state-of-the-services). Its arrow gives access to each part alone: **Read the profiles only**, without using the network, or **Test only**. |
 | Search | Keeps the services whose name, server or URL contains the text. |
 | Type, Profile | Keep the services of one type, or of one profile. **Active profile** is the one that QGIS is using. |
-| Group by | Groups the list by server, type or profile. **None** displays a single list, without groups. |
+| Source | Displayed if the [search in the plugins](#services-of-the-plugins) is enabled: keeps the services of the connections, of the plugins, or the URLs of the plugins to check. |
+| Group by | Groups the list by server, type, profile, or plugin if the search in the plugins is enabled. **None** displays a single list, without groups. |
 | Column titles | A click sorts the services by this column, in each group, another click reverses the order. |
-| Count | Number of connections to the service, in all the profiles, even if the list is filtered. |
+| Count | Number of connections to the service, in all the profiles, even if the list is filtered. Each version of a plugin that contains the service also counts once. |
 | Boxes | Check services, for the [actions on the checked services](#checked-services). The box of a group checks all its services. They stay checked when the list is filtered, sorted or grouped differently, until QGIS is closed. |
 | Details | Displays the URL of the selected service, and the profiles where it is, with its name in each one. |
 | Copy URL | Copies the URL as displayed. |
@@ -111,6 +112,22 @@ A right click applies to the line clicked, whatever the checked services.
 The scan covers all the QGIS 3 and QGIS 4 profiles of the current user of the computer, not only the active profile. If QGIS was started with another profiles folder, this folder is scanned too. The scan only reads the profiles.
 
 The profiles of the other users of the computer can be scanned too: see the [settings](settings.md). The bottom of the panel reports the folders that your account is not allowed to read.
+
+## Services of the plugins
+
+Many plugins contain addresses of web services. To add them to the catalog, enable **Also search for the services in the installed plugins** in the [settings](settings.md). It is disabled by default.
+
+![Services of the plugins, grouped by plugin](img/plugins.png){ width="480" }
+
+All the plugins of the scanned profiles are read, even the disabled ones. Their files are only read: their code is never run, and nothing is changed in them. The search is done in the background, and **Stop** interrupts it. The plugins that did not change are not read again until QGIS is closed.
+
+- The details of a service give the plugin, its version, the file and the line.
+- These services can be tested, exported and added to your profile or to the project, but not deleted. If a service also has connections, only these can be deleted.
+- Before adding a URL that contains a password or a key, the plugin asks for a confirmation: the key probably belongs to the author of the plugin.
+- The **Source** filter displays the **URLs to check**, hidden by default and not tested by **Refresh**: incomplete addresses that the code completes when it runs, local servers, or addresses whose type of service is not certain.
+
+!!! note
+    The search recognizes the usual forms of addresses: `SERVICE=WMS`, `/wfs`, `{z}/{x}/{y}`, `/rest/services`... It does not see the addresses downloaded by a plugin when it runs, nor most of the ones built by its code. Comments, documentation, tests and files over 5 MB are ignored.
 
 ## File of the last scan
 
