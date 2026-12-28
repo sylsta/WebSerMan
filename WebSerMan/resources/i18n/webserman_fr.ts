@@ -330,6 +330,11 @@
         <source>State</source>
         <translation>État</translation>
     </message>
+    <message>
+        <location filename="../../gui/dock_catalog.ui" line="42"/>
+        <source>Send a request to each service displayed in the list, to know if it replies</source>
+        <translation>Envoyer une requête à chaque service affiché dans la liste, pour savoir s&apos;il répond</translation>
+    </message>
 </context>
 <context>
     <name>wdg_webserman_settings</name>
