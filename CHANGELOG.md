@@ -9,4 +9,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - The last scan is saved in the folder of the active profile
 - Passwords and keys contained in the URLs are hidden by default (setting)
 - Setting to also scan the profiles of the other users of the computer
+- Online help opened from the plugin menu, in the language of QGIS
 - The plugin menu is now in the Plugins menu, with its icon

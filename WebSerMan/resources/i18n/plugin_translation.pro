@@ -13,6 +13,7 @@ SOURCES =	../../WebSerMan_main.py \
 	../../gui/dlg_settings.py \
 	../../gui/dock_catalog.py \
 	../../gui/labels.py \
+	../../gui/online_help.py \
 	../../toolbelt/env_var_parser.py \
 	../../toolbelt/log_handler.py \
 	../../toolbelt/preferences.py

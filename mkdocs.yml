@@ -1,6 +1,7 @@
 site_name: WebSerMan
 site_description: Web Services Manager for QGIS profiles
-site_url: https://webserman.readthedocs.io/
+# Read the Docs gives the address of the version being built, needed by the language menu
+site_url: !ENV [READTHEDOCS_CANONICAL_URL, "https://webserman.readthedocs.io/"]
 repo_url: https://github.com/sylsta/WebSerMan
 copyright: Copyright &copy; 2026 Sylvain Théry - GPL v3 or later
 
@@ -31,4 +32,6 @@ plugins:
 
 markdown_extensions:
   - admonition
+  # size of the images
+  - attr_list
   - tables

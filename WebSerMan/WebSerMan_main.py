@@ -3,14 +3,13 @@
 """Main plugin module: connects WebSerMan to the QGIS interface."""
 
 # standard
-from functools import partial
 from pathlib import Path
 
 # PyQGIS
 from qgis.core import Qgis, QgsApplication, QgsSettings
 from qgis.gui import QgisInterface
-from qgis.PyQt.QtCore import QCoreApplication, QLocale, Qt, QTranslator, QUrl
-from qgis.PyQt.QtGui import QDesktopServices, QIcon
+from qgis.PyQt.QtCore import QCoreApplication, QLocale, Qt, QTranslator
+from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction
 
 # project
@@ -18,10 +17,10 @@ from WebSerMan.__about__ import (
     DIR_PLUGIN_ROOT,
     __icon_path__,
     __title__,
-    __uri_homepage__,
 )
 from WebSerMan.gui.dlg_settings import PlgOptionsFactory
 from WebSerMan.gui.dock_catalog import CatalogDock
+from WebSerMan.gui.online_help import open_help
 from WebSerMan.toolbelt import PlgLogger
 
 # ############################################################################
@@ -98,12 +97,11 @@ class WebSerManPlugin:
 
         self.action_help = QAction(
             QgsApplication.getThemeIcon("mActionHelpContents.svg"),
-            self.tr("Help"),
+            self.tr("Online help"),
             self.iface.mainWindow(),
         )
-        self.action_help.triggered.connect(
-            partial(QDesktopServices.openUrl, QUrl(__uri_homepage__))
-        )
+        # without the "checked" argument of the signal
+        self.action_help.triggered.connect(lambda: open_help())
 
         self.action_settings = QAction(
             QgsApplication.getThemeIcon("console/iconSettingsConsole.svg"),
@@ -132,7 +130,7 @@ class WebSerManPlugin:
             self.iface.mainWindow(),
         )
         self.action_help_plugin_menu_documentation.triggered.connect(
-            partial(QDesktopServices.openUrl, QUrl(__uri_homepage__))
+            lambda: open_help()
         )
         self.iface.pluginHelpMenu().addAction(
             self.action_help_plugin_menu_documentation

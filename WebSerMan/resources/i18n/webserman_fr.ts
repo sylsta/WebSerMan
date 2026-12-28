@@ -101,12 +101,12 @@
     <message>
         <location filename="../../gui/dock_catalog.py" line="147"/>
         <source>The scan could not be saved: {}</source>
-        <translation>Le scan n&apos;a pas pu être enregistré : {}</translation>
+        <translation>Le scan n'a pas pu être enregistré : {}</translation>
     </message>
     <message>
         <location filename="../../gui/dock_catalog.py" line="163"/>
         <source>The last scan could not be read: {}</source>
-        <translation>Le dernier scan n&apos;a pas pu être lu : {}</translation>
+        <translation>Le dernier scan n'a pas pu être lu : {}</translation>
     </message>
     <message>
         <location filename="../../gui/dock_catalog.py" line="321"/>
@@ -130,24 +130,24 @@
 <context>
     <name>WebSerManPlugin</name>
     <message>
-        <location filename="../../WebSerMan_main.py" line="99"/>
-        <source>Help</source>
-        <translation>Aide</translation>
-    </message>
-    <message>
-        <location filename="../../WebSerMan_main.py" line="108"/>
+        <location filename="../../WebSerMan_main.py" line="106"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../../WebSerMan_main.py" line="129"/>
+        <location filename="../../WebSerMan_main.py" line="127"/>
         <source>{} - Documentation</source>
         <translation>{} - Documentation</translation>
     </message>
     <message>
-        <location filename="../../WebSerMan_main.py" line="90"/>
+        <location filename="../../WebSerMan_main.py" line="89"/>
         <source>Web services catalog</source>
         <translation>Catalogue des services web</translation>
+    </message>
+    <message>
+        <location filename="../../WebSerMan_main.py" line="98"/>
+        <source>Online help</source>
+        <translation>Aide en ligne</translation>
     </message>
 </context>
 <context>
@@ -230,7 +230,7 @@
     <message>
         <location filename="../../gui/dock_catalog.ui" line="109"/>
         <source>The QGIS profiles have not been scanned yet. Do you want to search them for web services?</source>
-        <translation>Les profils QGIS n&apos;ont pas encore été scannés. Voulez-vous y rechercher les services web ?</translation>
+        <translation>Les profils QGIS n'ont pas encore été scannés. Voulez-vous y rechercher les services web ?</translation>
     </message>
     <message>
         <location filename="../../gui/dock_catalog.ui" line="122"/>

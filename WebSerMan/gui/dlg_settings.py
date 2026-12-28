@@ -23,10 +23,10 @@ from qgis.PyQt.QtWidgets import QWidget
 from WebSerMan.__about__ import (
     __icon_path__,
     __title__,
-    __uri_homepage__,
     __uri_tracker__,
     __version__,
 )
+from WebSerMan.gui.online_help import help_url, open_help
 from WebSerMan.toolbelt import PlgLogger, PlgOptionsManager
 from WebSerMan.toolbelt.preferences import PlgSettingsStructure
 
@@ -75,9 +75,7 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
 
         # customization
         self.btn_help.setIcon(QIcon(QgsApplication.iconPath("mActionHelpContents.svg")))
-        self.btn_help.pressed.connect(
-            partial(QDesktopServices.openUrl, QUrl(__uri_homepage__))
-        )
+        self.btn_help.pressed.connect(open_help)
 
         self.btn_report.setIcon(
             QIcon(QgsApplication.iconPath("console/iconSyntaxErrorConsole.svg"))
@@ -200,4 +198,4 @@ class PlgOptionsFactory(QgsOptionsWidgetFactory):
         :return: plugin homepage url from about module
         :rtype: str
         """
-        return __uri_homepage__
+        return help_url()

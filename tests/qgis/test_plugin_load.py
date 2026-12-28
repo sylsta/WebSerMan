@@ -10,7 +10,7 @@ Usage from the repo root folder:
 """
 
 # standard library
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 # PyQGIS
 from qgis.core import QgsSettings
@@ -82,6 +82,21 @@ class TestPluginLoad(unittest.TestCase):
         self.assertEqual(
             QCoreApplication.translate("WebSerManPlugin", "Settings"), "Settings"
         )
+
+    def test_online_help(self) -> None:
+        """The menu opens the documentation in the language of QGIS."""
+        plugin = classFactory(self.iface)
+        plugin.initGui()
+        for locale, expected in (
+            ("fr_FR", "https://webserman.readthedocs.io/page/fr/"),
+            ("en_US", "https://webserman.readthedocs.io/"),
+            ("de_DE", "https://webserman.readthedocs.io/"),
+        ):
+            QgsSettings().setValue("locale/userLocale", locale)
+            with patch("WebSerMan.gui.online_help.QDesktopServices.openUrl") as opened:
+                plugin.action_help.trigger()
+            self.assertEqual(opened.call_args.args[0].toString(), expected)
+        plugin.unload()
 
     def test_english_is_the_fallback(self) -> None:
         """A language without translation gets the English source texts."""
