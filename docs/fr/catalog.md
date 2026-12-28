@@ -110,12 +110,30 @@ Un clic droit agit sur la ligne cliquée, quels que soient les services cochés.
 | Service | Copier l'URL, tester, ajouter au projet, ajouter à mon profil, exporter, supprimer (en mode lecture/écriture). |
 | Groupe | Cocher ou décocher tous ses services, les tester. |
 
-**Ajouter au projet** est disponible pour les services XYZ et de tuiles vectorielles. Les autres types contiennent plusieurs couches : ajoutez le service à votre profil, puis choisissez une couche dans l'explorateur de QGIS.
+![Menu contextuel d'un service](img/context-menu.png){ width="480" }
+
+## Ajouter des couches au projet
+
+Un service XYZ ou de tuiles vectorielles est une seule couche : **Ajouter au projet**, dans son [menu contextuel](#menu-contextuel), l'ajoute aussitôt. Pour les services WMS/WMTS, WFS/OGC API Features et ArcGIS REST, **Ajouter des couches au projet...** demande au serveur la liste de ses couches. Rien n'est ajouté à votre profil.
+
+![Couches d'un service, dont deux sont cochées](img/layers.png){ width="620" }
+
+Cochez les couches à ajouter, puis cliquez sur **Ajouter**. La recherche porte sur leur titre, leur nom et leur description. Les couches masquées par la recherche restent cochées. Les dossiers et services d'un serveur ArcGIS sont demandés quand vous les ouvrez : la recherche ne porte que sur ceux déjà ouverts.
+
+| Option | Rôle |
+| :--- | :--- |
+| SCR | WMS/WMTS et WFS : SCR demandé au serveur. **Automatique** choisit celui du projet si le serveur le propose. Sinon, EPSG:3857, EPSG:4326 ou le premier pour les images, et le SCR des données pour le WFS. |
+| Format d'image | WMS/WMTS : **Automatique** choisit celui de la connexion, sinon PNG si le serveur le propose. |
+| Ouvrir comme | ArcGIS REST : entités, ou image dessinée par le serveur, pour les couches disponibles sous les deux formes. |
+| Ne demander que les entités de l'emprise affichée | WFS/OGC API Features : évite de télécharger toute la couche. La valeur initiale est la dernière choisie dans la fenêtre de QGIS qui ajoute des couches WFS. |
+
+Les services WCS, scènes 3D, SensorThings et STAC, ainsi que les catalogues, ne peuvent pas être ajoutés au projet depuis le panneau : ajoutez-les à votre profil, puis utilisez l'explorateur de QGIS.
 
 !!! warning "Attention"
-    Le projet contient alors l'URL complète, avec ses mots de passe et clés, comme pour toute couche ajoutée par QGIS.
+    Le projet contient l'URL complète et les options de la connexion. S'il y a parmi elles un mot de passe, une clé ou un en-tête HTTP, une confirmation est demandée : toute personne qui reçoit le fichier du projet pourra les lire.
 
-![Menu contextuel d'un service](img/context-menu.png){ width="480" }
+!!! note
+    Une authentification enregistrée par QGIS dans un autre profil n'est pas utilisable : la fenêtre le signale, et le serveur peut refuser l'accès. QGIS n'ouvre pas les entités d'un serveur ArcGIS dont l'URL contient une clé (`?token=...`).
 
 ## Profils scannés
 

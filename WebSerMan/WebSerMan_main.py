@@ -18,7 +18,7 @@ from WebSerMan.__about__ import (
     __icon_path__,
     __title__,
 )
-from WebSerMan.core.profile_scanner import SERVICE_LABELS
+from WebSerMan.core.layer_uris import LayerSource
 from WebSerMan.gui.dlg_settings import PlgOptionsFactory
 from WebSerMan.gui.dock_catalog import CatalogDock
 from WebSerMan.gui.online_help import open_help
@@ -83,7 +83,7 @@ class WebSerManPlugin:
         self.dock_catalog.hide()
         self.dock_catalog.opened.connect(self.dock_catalog.load_if_needed)
         self.dock_catalog.settings_requested.connect(self.open_settings)
-        self.dock_catalog.layer_requested.connect(self.add_layer)
+        self.dock_catalog.layers_requested.connect(self.add_layers)
         self.dock_catalog.project_requested.connect(self.open_project)
         # refreshes the browser and the data source manager
         self.dock_catalog.connections_changed.connect(self.iface.reloadConnections)
@@ -164,21 +164,20 @@ class WebSerManPlugin:
         # the page name must match the objectName set in gui/dlg_settings.py
         self.iface.showOptionsDialog(currentPage=f"mOptionsPage{__title__}")
 
-    def add_layer(self, service: str, uri: str, name: str) -> None:
-        """Add a layer to the project, as the QGIS browser does.
+    def add_layers(self, layers: list[LayerSource]) -> None:
+        """Add layers to the project, as the QGIS browser does.
 
-        :param service: type of service
-        :type service: str
-        :param uri: data source, for the provider of this type
-        :type uri: str
-        :param name: name of the layer
-        :type name: str
+        :param layers: layers to add, in the order wished in the legend
+        :type layers: list[LayerSource]
         """
-        # QGIS itself reports an invalid layer
-        if service == SERVICE_LABELS["xyz"]:
-            self.iface.addRasterLayer(uri, name, "wms")
-        else:
-            self.iface.addVectorTileLayer(uri, name)
+        # QGIS adds each layer above the current one, and itself reports the invalid ones
+        for layer in reversed(layers):
+            if layer.layer_type == "raster":
+                self.iface.addRasterLayer(layer.uri, layer.name, layer.provider)
+            elif layer.layer_type == "vector":
+                self.iface.addVectorLayer(layer.uri, layer.name, layer.provider)
+            else:
+                self.iface.addVectorTileLayer(layer.uri, layer.name)
 
     def open_project(self, path: str) -> None:
         """Open a project, in place of the current one.

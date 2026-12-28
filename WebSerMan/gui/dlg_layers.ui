@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>LayersDialog</class>
+ <widget class="QDialog" name="LayersDialog">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>640</width>
+    <height>560</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Add layers to the project</string>
+  </property>
+  <layout class="QVBoxLayout" name="layout">
+   <item>
+    <widget class="QLabel" name="lbl_service">
+     <property name="textFormat">
+      <enum>Qt::RichText</enum>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="lbl_authentication">
+     <property name="text">
+      <string>Warning: the authentication of this service is in another profile, and can't be used here. The server may refuse the access.</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLineEdit" name="txt_search">
+     <property name="placeholderText">
+      <string>Search a layer...</string>
+     </property>
+     <property name="clearButtonEnabled">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QTreeWidget" name="tree">
+     <property name="alternatingRowColors">
+      <bool>true</bool>
+     </property>
+     <property name="uniformRowHeights">
+      <bool>true</bool>
+     </property>
+     <column>
+      <property name="text">
+       <string>Layer</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>Name on the server</string>
+      </property>
+     </column>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="lbl_status">
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+     <property name="textFormat">
+      <enum>Qt::PlainText</enum>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QProgressBar" name="progress">
+     <property name="maximum">
+      <number>0</number>
+     </property>
+     <property name="textVisible">
+      <bool>false</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QFormLayout" name="lyt_options">
+     <item row="0" column="0">
+      <widget class="QLabel" name="lbl_crs">
+       <property name="text">
+        <string>CRS</string>
+       </property>
+       <property name="buddy">
+        <cstring>cbb_crs</cstring>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="1">
+      <widget class="QComboBox" name="cbb_crs">
+       <property name="toolTip">
+        <string>Only the ones that the server offers for all the checked layers. Automatic: the one of the project if possible.</string>
+       </property>
+       <property name="sizeAdjustPolicy">
+        <enum>QComboBox::AdjustToMinimumContentsLengthWithIcon</enum>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="0">
+      <widget class="QLabel" name="lbl_format">
+       <property name="text">
+        <string>Image format</string>
+       </property>
+       <property name="buddy">
+        <cstring>cbb_format</cstring>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="1">
+      <widget class="QComboBox" name="cbb_format">
+       <property name="toolTip">
+        <string>Only the ones that the server offers for all the checked layers. Automatic: PNG if possible.</string>
+       </property>
+      </widget>
+     </item>
+     <item row="2" column="0">
+      <widget class="QLabel" name="lbl_arcgis">
+       <property name="text">
+        <string>Open as</string>
+       </property>
+       <property name="buddy">
+        <cstring>cbb_arcgis</cstring>
+       </property>
+      </widget>
+     </item>
+     <item row="2" column="1">
+      <widget class="QComboBox" name="cbb_arcgis">
+       <property name="toolTip">
+        <string>Only for the layers that the server offers in both forms.</string>
+       </property>
+       <item>
+        <property name="text">
+         <string>Features</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Image drawn by the server</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QCheckBox" name="chk_extent">
+     <property name="text">
+      <string>Only request the features of the displayed extent</string>
+     </property>
+     <property name="toolTip">
+      <string>Recommended for the big layers. Otherwise, QGIS downloads the whole layer.</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QDialogButtonBox" name="btn_box">
+     <property name="standardButtons">
+      <set>QDialogButtonBox::Cancel|QDialogButtonBox::Ok</set>
+     </property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

@@ -110,12 +110,30 @@ A right click applies to the line clicked, whatever the checked services.
 | Service | Copy the URL, test, add to the project, add to my profile, export, delete (in read/write mode). |
 | Group | Check or uncheck all its services, test them. |
 
-**Add to the project** is available for the XYZ and vector tiles services. The other types contain several layers: add the service to your profile, then choose a layer in the QGIS browser.
+![Context menu of a service](img/context-menu.png){ width="480" }
+
+## Add layers to the project
+
+An XYZ or vector tiles service is a single layer: **Add to the project** in its [context menu](#context-menu) adds it at once. For the WMS/WMTS, WFS/OGC API Features and ArcGIS REST services, **Add layers to the project...** requests the list of the layers from the server. Nothing is added to your profile.
+
+![Layers of a service, two of them being checked](img/layers.png){ width="620" }
+
+Check the layers to add, then click on **Add**. The search applies to their title, name and description. The layers hidden by the search stay checked. The folders and services of an ArcGIS server are requested when you open them: the search only covers the ones already open.
+
+| Option | Purpose |
+| :--- | :--- |
+| CRS | WMS/WMTS and WFS: CRS requested from the server. **Automatic** chooses the one of the project if the server offers it. Otherwise, EPSG:3857, EPSG:4326 or the first one for the images, and the CRS of the data for the WFS. |
+| Image format | WMS/WMTS: **Automatic** chooses the one of the connection, otherwise PNG if the server offers it. |
+| Open as | ArcGIS REST: features, or image drawn by the server, for the layers available in both forms. |
+| Only request the features of the displayed extent | WFS/OGC API Features: avoids downloading the whole layer. The initial value is the last one chosen in the QGIS window that adds WFS layers. |
+
+The WCS, 3D scenes, SensorThings and STAC services, and the catalogs, can't be added to the project from the panel: add them to your profile, then use the QGIS browser.
 
 !!! warning
-    The project then contains the complete URL, with its passwords and keys, as with any layer added by QGIS.
+    The project contains the complete URL and the options of the connection. If there is a password, a key or an HTTP header among them, a confirmation is requested: anyone who receives the project file will be able to read them.
 
-![Context menu of a service](img/context-menu.png){ width="480" }
+!!! note
+    An authentication saved by QGIS in another profile can't be used: the window says so, and the server may refuse the access. QGIS does not open the features of an ArcGIS server whose URL contains a key (`?token=...`).
 
 ## Scanned profiles
 

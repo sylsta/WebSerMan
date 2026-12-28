@@ -41,6 +41,9 @@ from WebSerMan.core.project_settings import (
     ProjectSettings,
     write_project_settings,
 )
+from WebSerMan.core.service_layers import WMS, Content, Layer
+from WebSerMan.gui.dlg_layers import LayersDialog
+from WebSerMan.gui.layer_loader import LayerLoader
 from WebSerMan.toolbelt import PlgOptionsManager
 
 # ############################################################################
@@ -579,6 +582,49 @@ class Studio:
         painter.end()
         menu.deleteLater()
         self.save(image)
+
+    @shot("layers")
+    def layers(self) -> None:
+        """Layers of a service. The list is invented: nothing is sent to the server."""
+        self.open_panel()
+        self.select("Géoplateforme WMS")
+        entry = self.dock.current_entry()
+
+        def start(loader: LayerLoader, _: str) -> None:
+            crs = {code: code for code in ("EPSG:2154", "EPSG:3857", "EPSG:4326")}
+            groups = {
+                text("Photographies", "Pictures"): (
+                    ("ORTHO", text("Orthophotographies", "Orthophotos")),
+                    ("ORTHO.IRC", text("Infrarouge", "Infrared")),
+                ),
+                text("Cartes", "Maps"): (
+                    ("PLAN", "Plan"),
+                    ("ADMIN", text("Limites administratives", "Boundaries")),
+                    ("CADASTRE", text("Parcelles cadastrales", "Land parcels")),
+                ),
+            }
+            layers = [
+                Layer(WMS, name, title, "", (group,), crs, ("image/png", "image/jpeg"))
+                for group, items in groups.items()
+                for name, title in items
+            ]
+            loader.loaded.emit(None, Content(layers))
+
+        def show(dialog: LayersDialog) -> None:
+            dialog.tree.expandAll()
+            for name in ("ORTHO", "ADMIN"):
+                (item,) = dialog.tree.findItems(
+                    name, Qt.MatchFlag.MatchExactly | Qt.MatchFlag.MatchRecursive, 1
+                )
+                item.setCheckState(0, Qt.CheckState.Checked)
+            exec_window(dialog)
+
+        exec_window = LayersDialog.exec
+        with (
+            patch.object(LayerLoader, "start", start),
+            patch.object(LayersDialog, "exec", show),
+        ):
+            self.save_window(lambda: self.dock.add_to_project(entry), (640, 480))
 
     @shot("plugins")
     def plugins(self) -> None:

@@ -38,6 +38,7 @@ from WebSerMan.core.connections import (
     DeleteResult,
     RestoreResult,
 )
+from WebSerMan.core.layer_uris import LayerSource
 from WebSerMan.core.plugin_scanner import PluginScan
 from WebSerMan.core.profile_scanner import ScannedProfile, ScanResult, WebService
 from WebSerMan.gui.dlg_delete import DeleteDialog
@@ -506,7 +507,14 @@ class TestCatalogDock(unittest.TestCase):
             return {item.text(): item for item in menu.actions() if item.text()}
 
         self.assertEqual(
-            list(actions(ortho)), ["Copy URL", "Test", "Add to my profile", "Export"]
+            list(actions(ortho)),
+            [
+                "Copy URL",
+                "Test",
+                "Add layers to the project...",
+                "Add to my profile",
+                "Export",
+            ],
         )
         # a layer has to be chosen in a WMS, not in an XYZ
         self.settings.allow_deletion = True
@@ -525,11 +533,25 @@ class TestCatalogDock(unittest.TestCase):
             menu["Add to my profile"].trigger()
         add.assert_called_once_with([tiles])
 
-        layers: list[tuple] = []
-        self.dock.layer_requested.connect(lambda *args: layers.append(args))
-        with patch(f"{module}.layer_uri", return_value=("name", "uri")):
+        layers: list[LayerSource] = []
+        self.dock.layers_requested.connect(layers.extend)
+        options = {"url": "https://test.org/{x}?key=1"}
+        with (
+            patch(f"{module}.layer_uri", return_value=("name", "uri")),
+            patch(f"{module}.find_source", return_value=("name", options)),
+            patch(
+                "WebSerMan.gui.dlg_layers.QMessageBox.question",
+                side_effect=[
+                    QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.Yes,
+                ],
+            ),
+        ):
+            # the project would contain a key: the user refuses, then accepts
             menu["Add to the project"].trigger()
-        self.assertEqual(layers, [("XYZ", "uri", "name")])
+            self.assertEqual(layers, [])
+            menu["Add to the project"].trigger()
+        self.assertEqual(layers, [LayerSource("raster", "wms", "uri", "name")])
         with patch.object(self.dock, "export_csv") as export_csv:
             menu["Export"].menu().actions()[0].trigger()
         export_csv.assert_called_once_with([tiles])

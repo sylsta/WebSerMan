@@ -51,6 +51,7 @@ from WebSerMan.core.archive_record import (
 )
 from WebSerMan.core.availability import Availability
 from WebSerMan.core.catalog import (
+    SERVICE_LABELS,
     CatalogEntry,
     Connection,
     Project,
@@ -63,11 +64,13 @@ from WebSerMan.core.connections import (
     add_connections,
     can_be_layer,
     delete_connections,
+    find_source,
     layer_uri,
     restore_connections,
 )
 from WebSerMan.core.export import to_csv, to_markdown
 from WebSerMan.core.export_xml import to_qgis_xml
+from WebSerMan.core.layer_uris import LayerSource
 from WebSerMan.core.plugin_scanner import PluginScan
 from WebSerMan.core.plugin_task import PluginTask
 from WebSerMan.core.profile_scanner import ScanResult, scan_profiles
@@ -81,7 +84,9 @@ from WebSerMan.core.project_settings import (
 from WebSerMan.core.project_task import ProjectTask
 from WebSerMan.core.project_usage import attach_projects, is_traceable
 from WebSerMan.core.secrets import mask_secrets
+from WebSerMan.core.service_layers import LISTED_SERVICES
 from WebSerMan.gui.dlg_delete import DeleteDialog
+from WebSerMan.gui.dlg_layers import LayersDialog, confirm_secrets
 from WebSerMan.gui.labels import (
     STATE_AVAILABLE,
     STATE_DENIED,
@@ -172,8 +177,8 @@ class CatalogDock(QgsDockWidget):
 
     # the user asks for the settings of the plugin
     settings_requested = pyqtSignal()
-    # layer to add to the project: type of service, URI and name
-    layer_requested = pyqtSignal(str, str, str)
+    # layers to add to the project: list of LayerSource
+    layers_requested = pyqtSignal(list)
     # path of a project to open
     project_requested = pyqtSignal(str)
     # connections of the active profile were added or deleted
@@ -1312,6 +1317,10 @@ class CatalogDock(QgsDockWidget):
             menu.addAction(
                 icon("mActionAddLayer.svg"), self.tr("Add to the project")
             ).triggered.connect(lambda: self.add_to_project(entry))
+        elif entry.service in LISTED_SERVICES:
+            menu.addAction(
+                icon("mActionAddLayer.svg"), self.tr("Add layers to the project...")
+            ).triggered.connect(lambda: self.add_to_project(entry))
         menu.addAction(self.btn_add.icon(), self.btn_add.text()).triggered.connect(
             lambda: self.add_to_profile([entry])
         )
@@ -1600,19 +1609,46 @@ class CatalogDock(QgsDockWidget):
     # -- Changes in the profiles ---------------------------------------------
 
     def add_to_project(self, entry: CatalogEntry) -> None:
-        """Add the layer of a service to the project.
+        """Add the layer of a service to the project, or the ones chosen in its list.
 
-        :param entry: XYZ or vector tiles service
+        :param entry: service that is a layer, or whose layers can be listed
         :type entry: CatalogEntry
         """
         if not self.confirm_plugin_keys([entry]):
             return
-        if source := layer_uri(entry):
-            name, uri = source
-            self.layer_requested.emit(entry.service, uri, name)
-        else:
+        # the profiles may have changed since the last scan
+        source = find_source(entry)
+        if source is None:
             text = self.tr("Not found any more in the profiles: {}.")
             self._report([text.format(entry.names[0])], True)
+            return
+        name, options = source
+        # no second question for the key of a plugin
+        ask_secrets = bool(entry.connections) or not entry.sources
+
+        if entry.service in LISTED_SERVICES:
+            dialog = LayersDialog(
+                entry.service, name, options, self.displayed_url, ask_secrets, self
+            )
+            dialog.exec()
+            layers = dialog.sources
+            dialog.deleteLater()
+        elif (not ask_secrets or confirm_secrets(self, options)) and (
+            found := layer_uri(entry)
+        ):
+            name, uri = found
+            is_raster = entry.service == SERVICE_LABELS["xyz"]
+            layers = [
+                (
+                    LayerSource("raster", "wms", uri, name)
+                    if is_raster
+                    else LayerSource("vector-tile", "", uri, name)
+                )
+            ]
+        else:
+            layers = []
+        if layers:
+            self.layers_requested.emit(layers)
 
     def confirm_plugin_keys(self, entries: list[CatalogEntry]) -> list[CatalogEntry]:
         """Ask before using a key found in a plugin: it belongs to somebody else.

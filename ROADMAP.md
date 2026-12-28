@@ -14,6 +14,7 @@ Decided:
 To confirm:
 
 - [ ] Check the test of the services with real servers: it has only been tested with simulated ones
+- [ ] Add layers to the project from real servers: it has only been tested with a simulated one, and with recorded replies of real ones
 - [ ] Try the search in the plugins on the most used ones of plugins.qgis.org, such as QuickMapServices
 
 ## Later
@@ -21,6 +22,7 @@ To confirm:
 Decided:
 
 - [ ] GitLab mirror of the repository
+- [ ] Add the layers of the WCS and SensorThings services to the project, and the 3D scenes
 
 ## Ideas to validate
 
@@ -29,7 +31,6 @@ Nothing here is decided.
 - Common list of services, shared with a team: the archive only shares what disappeared
 - Replace a URL everywhere, when a server changes its address, with a preview and a backup
 - Compare two profiles, and copy the missing connections
-- Display the layers of a service (WMS, WFS...), then add the ones chosen to the project
 - Dedicated readers for the plugins that contain a catalog, such as QuickMapServices: exact names, fewer omissions
 - Test of the services with the authentication saved by QGIS, only for the active profile
 - `changelog` and `upload` commands in the Makefile: their scripts have to be provided

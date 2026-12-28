@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Columns, sorting and grouping kept from one session to the next
 - Boxes on the groups, button to check all the services displayed, and number of checked services hidden by the filters
 - Context menu on the services and the groups, to add an XYZ or vector tiles service to the project for example
+- Layers of a WMS/WMTS, WFS/OGC API Features or ArcGIS REST service added to the project, from a list requested from the server
 - Export to the XML files that QGIS imports, one per type of service
 - Button in the panel that opens the online help
 - Icon of the plugin, and button in the Plugins toolbar that opens and closes the panel
