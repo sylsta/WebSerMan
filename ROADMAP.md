@@ -8,6 +8,7 @@ Decided:
 
 - [ ] Check the plugin on Windows and macOS: it has only been tested on Linux
 - [ ] Try the archive in a real folder synchronized by Nextcloud, between two computers: it has only been tested with simulated ones
+- [ ] Check on Windows and macOS that the projects that a cloud service did not download are ignored, without starting their download
 - [ ] Create the `dev` branch, for the version that follows the one of `main`
 
 To confirm:
@@ -26,7 +27,6 @@ Decided:
 Nothing here is decided.
 
 - Common list of services, shared with a team: the archive only shares what disappeared
-- Services used in the projects: read the `.qgz` and `.qgs` files of a folder, to know which services are really used and which projects a broken service affects
 - Replace a URL everywhere, when a server changes its address, with a preview and a backup
 - Compare two profiles, and copy the missing connections
 - Display the layers of a service (WMS, WFS...), then add the ones chosen to the project

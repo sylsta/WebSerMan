@@ -128,6 +128,113 @@
                 </widget>
             </item>
             <item>
+                <widget class="QGroupBox" name="grp_projects">
+                    <property name="toolTip">
+                        <string>These settings are common to all the QGIS profiles of this computer</string>
+                    </property>
+                    <property name="title">
+                        <string>Services used in the projects</string>
+                    </property>
+                    <layout class="QGridLayout" name="gridLayout_projects" columnstretch="0,1,0">
+                        <item row="0" column="0" colspan="3">
+                            <widget class="QCheckBox" name="opt_projects">
+                                <property name="toolTip">
+                                    <string>The .qgs and .qgz files are only read: they are neither opened in QGIS nor changed.</string>
+                                </property>
+                                <property name="text">
+                                    <string>Find the projects that use the services</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="1" column="0" colspan="3">
+                            <widget class="QCheckBox" name="opt_projects_recent">
+                                <property name="text">
+                                    <string>Read the recent projects of each QGIS profile</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="2" column="0" rowspan="3" colspan="2">
+                            <widget class="QTreeWidget" name="tree_projects">
+                                <property name="toolTip">
+                                    <string>Uncheck a folder to ignore it without removing it from the list</string>
+                                </property>
+                                <property name="maximumSize">
+                                    <size>
+                                        <width>16777215</width>
+                                        <height>110</height>
+                                    </size>
+                                </property>
+                                <property name="alternatingRowColors">
+                                    <bool>true</bool>
+                                </property>
+                                <property name="rootIsDecorated">
+                                    <bool>false</bool>
+                                </property>
+                                <property name="uniformRowHeights">
+                                    <bool>true</bool>
+                                </property>
+                                <column>
+                                    <property name="text">
+                                        <string>Folder</string>
+                                    </property>
+                                </column>
+                                <column>
+                                    <property name="text">
+                                        <string>Subfolders</string>
+                                    </property>
+                                </column>
+                                <column>
+                                    <property name="text">
+                                        <string>Last scan</string>
+                                    </property>
+                                </column>
+                            </widget>
+                        </item>
+                        <item row="2" column="2">
+                            <widget class="QPushButton" name="btn_projects_add">
+                                <property name="text">
+                                    <string>Add...</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="3" column="2">
+                            <widget class="QPushButton" name="btn_projects_remove">
+                                <property name="text">
+                                    <string>Remove</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="4" column="2">
+                            <spacer name="projects_spacer">
+                                <property name="orientation">
+                                    <enum>Qt::Vertical</enum>
+                                </property>
+                                <property name="sizeHint" stdset="0">
+                                    <size>
+                                        <width>0</width>
+                                        <height>0</height>
+                                    </size>
+                                </property>
+                            </spacer>
+                        </item>
+                        <item row="5" column="0">
+                            <widget class="QLabel" name="lbl_projects_ignored">
+                                <property name="text">
+                                    <string>Ignored folders</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="5" column="1" colspan="2">
+                            <widget class="QLineEdit" name="txt_projects_ignored">
+                                <property name="toolTip">
+                                    <string>Names separated by commas. * replaces any text: .* is any hidden folder.</string>
+                                </property>
+                            </widget>
+                        </item>
+                    </layout>
+                </widget>
+            </item>
+            <item>
                 <widget class="QGroupBox" name="grp_archive">
                     <property name="toolTip">
                         <string>These settings are common to all the QGIS profiles of this computer</string>

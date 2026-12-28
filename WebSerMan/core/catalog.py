@@ -4,11 +4,16 @@
 
 The same service is often saved in several profiles: QGIS 4 imports the settings of the
 QGIS 3 profiles, for example. It gives a single entry in the catalog.
+
+The plugins and the projects also contain services: see plugin_scanner.py and
+project_usage.py.
 """
 
 # standard
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
@@ -23,11 +28,43 @@ if TYPE_CHECKING:
 # ########## Globals ###############
 # ##################################
 
+# Connection types stored by QGIS under a lowercase code, with the label displayed to the
+# user. WMTS layers are read through WMS connections, OGC API - Features through WFS ones.
+SERVICE_LABELS: dict[str, str] = {
+    "wms": "WMS/WMTS",
+    "wfs": "WFS/OGC API Features",
+    "wcs": "WCS",
+    "sensorthings": "SensorThings",
+    "xyz": "XYZ",
+    "vector-tile": "Vector tiles",
+    "arcgisfeatureserver": "ArcGIS REST",
+    "stac": "STAC",
+    # 3D Tiles and the other formats of tiled scenes
+    "tiled-scene": "3D scenes",
+}
+
 # Parameters that QGIS adds by itself to the requests: "https://a.org/wms" and
 # "https://a.org/wms?SERVICE=WMS&REQUEST=GetCapabilities" are the same service.
 IGNORED_PARAMETERS: tuple[str, ...] = ("service", "request", "version")
 # types of services using these parameters
 OGC_TYPES: tuple[str, ...] = ("WMS/WMTS", "WFS/OGC API Features", "WCS", "OGC CSW")
+# Parameters of a request, which are not in the URL of a connection. The others, such as
+# "map" or a key, belong to it.
+REQUEST_PARAMETERS: frozenset[str] = frozenset(
+    ("service", "request", "version", "layers", "layer", "styles", "style", "crs")
+    + ("srs", "bbox", "width", "height", "format", "transparent", "tilematrixset")
+    + ("tilematrix", "tilerow", "tilecol", "typename", "typenames", "outputformat")
+    + ("srsname", "count", "maxfeatures", "startindex", "resulttype", "coverage")
+    + ("coverageid", "exceptions", "info_format", "query_layers", "feature_count")
+    + ("i", "j", "x", "y", "dpi", "map_resolution", "format_options", "cql_filter")
+    + ("filter", "propertyname", "featureid", "sld", "sld_body", "legend_options")
+    + ("elementsetname", "constraint", "constraintlanguage", "namespaces")
+)
+# URL of a service of an ArcGIS server, or of the server
+ARCGIS_URL: re.Pattern = re.compile(
+    r"^(?P<url>.*/rest/services(?:/.*?/(?:Map|Feature|Image)Server)?)(?=/|$)",
+    re.IGNORECASE,
+)
 
 # ############################################################################
 # ########## Classes ###############
@@ -68,6 +105,42 @@ class PluginSource:
         return f"{self.plugin} {self.version}".strip()
 
 
+@dataclass(frozen=True)
+class ProjectLayer:
+    """Service used by one or several layers of a project."""
+
+    service: str  # type, such as "WMS/WMTS"
+    url: str
+    names: tuple[str, ...]  # names of the layers
+    # what a connection would also save: user name, zoom levels...
+    options: dict[str, Any] = field(default_factory=dict, compare=False)
+
+
+@dataclass(frozen=True)
+class Project:
+    """Project file, with the services that it uses."""
+
+    path: "Path"
+    title: str  # empty if the user did not type one
+    layers: tuple[ProjectLayer, ...]
+    # state of the file when it was read: it is only read again if it changed
+    modified: int  # in nanoseconds
+    size: int
+    date: datetime  # when it was read
+    # False if the file could not be reached since: this is its last known content
+    available: bool = True
+
+
+@dataclass(frozen=True)
+class ProjectUse:
+    """Service of the catalog used by a project."""
+
+    project: Project
+    layer: ProjectLayer
+    # False if the URL of the project is close to the one of the service, but different
+    certain: bool
+
+
 @dataclass
 class CatalogEntry:
     """Unique web service."""
@@ -76,13 +149,40 @@ class CatalogEntry:
     url: str
     connections: list[Connection] = field(default_factory=list)
     sources: list[PluginSource] = field(default_factory=list)
+    uses: list[ProjectUse] = field(default_factory=list)
     # only for the services displayed by the archive
     archived: list["ArchivedService"] = field(default_factory=list)
 
     @property
     def to_check(self) -> bool:
-        """Tell if it may not be a service: no connection, and doubtful in the plugins."""
-        return not self.connections and not any(item.certain for item in self.sources)
+        """Tell if it may not be a service: only in the plugins, and doubtful there."""
+        return not self.connections and not any(
+            item.certain for item in [*self.sources, *self.uses]
+        )
+
+    @property
+    def only_in_projects(self) -> bool:
+        """Tell if neither a connection nor a plugin contains the service."""
+        return not self.connections and not self.sources
+
+    @property
+    def projects(self) -> list[Project]:
+        """Projects that use the service, without duplicates."""
+        return list(
+            {use.project.path: use.project for use in self.uses if use.certain}.values()
+        )
+
+    @property
+    def possible_projects(self) -> list[Project]:
+        """Other projects that may use the service, without duplicates."""
+        known = {project.path for project in self.projects}
+        return list(
+            {
+                use.project.path: use.project
+                for use in self.uses
+                if use.project.path not in known
+            }.values()
+        )
 
     @property
     def plugins(self) -> list[str]:
@@ -105,9 +205,18 @@ class CatalogEntry:
 
     @property
     def names(self) -> list[str]:
-        """Names of the connections, else the ones of the plugins, without duplicates."""
+        """Names of the connections, else the ones of the plugins, without duplicates.
+
+        The name of a layer is only used if it is the only one: the other services have
+        several layers, whose names say nothing about the service.
+        """
         names = [connection.name for connection in self.connections]
         names = names or [source.name for source in self.sources if source.name]
+        if not names:
+            layers = {
+                name for use in self.uses if use.certain for name in use.layer.names
+            }
+            names = [name for name in layers if name] if len(layers) == 1 else []
         return list(dict.fromkeys(names)) or [self.server or self.url]
 
     @property
@@ -187,8 +296,13 @@ def build_catalog(
         key = (source.service, normalize_url(source.service, source.url))
         entry = entries.setdefault(key, CatalogEntry(source.service, source.url))
         entry.sources.append(source)
+    return sort_catalog(entries.values())
+
+
+def sort_catalog(entries: Iterable[CatalogEntry]) -> list[CatalogEntry]:
+    """Sort the services by server, type then name."""
     return sorted(
-        entries.values(),
+        entries,
         key=lambda entry: (entry.server, entry.service, entry.names[0].casefold()),
     )
 
@@ -204,6 +318,14 @@ def matches(entry: CatalogEntry, search: str, url: str) -> bool:
     :type url: str
     """
     text = "\n".join(
-        [entry.service, url, *entry.names, *entry.profiles, *entry.plugins]
+        [
+            entry.service,
+            url,
+            *entry.names,
+            *entry.profiles,
+            *entry.plugins,
+            *(use.project.path.name for use in entry.uses),
+            *(use.project.title for use in entry.uses),
+        ]
     ).casefold()
     return all(word in text for word in search.casefold().split())

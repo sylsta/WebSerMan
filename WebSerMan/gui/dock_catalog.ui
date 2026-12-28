@@ -176,7 +176,7 @@
             <item>
              <widget class="QLabel" name="lbl_first_plugins">
               <property name="text">
-               <string>An option of the settings also searches the installed plugins for services.</string>
+               <string>Options of the settings also search the installed plugins for services, and find the projects that use them.</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignCenter</set>
@@ -334,13 +334,23 @@
                 <widget class="QComboBox" name="cbb_source"/>
                </item>
                <item row="3" column="0">
+                <widget class="QLabel" name="lbl_usage">
+                 <property name="text">
+                  <string>Projects</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="3" column="1">
+                <widget class="QComboBox" name="cbb_usage"/>
+               </item>
+               <item row="4" column="0">
                 <widget class="QLabel" name="lbl_state">
                  <property name="text">
                   <string>State</string>
                  </property>
                 </widget>
                </item>
-               <item row="3" column="1">
+               <item row="4" column="1">
                 <widget class="QComboBox" name="cbb_state"/>
                </item>
               </layout>
@@ -466,6 +476,14 @@
                <column>
                 <property name="text">
                  <string>Profiles</string>
+                </property>
+               </column>
+               <column>
+                <property name="text">
+                 <string>Projects</string>
+                </property>
+                <property name="toolTip">
+                 <string>Number of projects that use the service, among the ones read. &quot;?&quot;: perhaps used, with another URL.</string>
                 </property>
                </column>
               </widget>

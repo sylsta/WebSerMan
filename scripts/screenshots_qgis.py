@@ -15,10 +15,13 @@ import json
 import os
 import time
 import traceback
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
+from xml.sax.saxutils import escape
 
 # PyQGIS
 from qgis.core import QgsApplication
@@ -32,6 +35,12 @@ from WebSerMan.core import archive, archive_record
 from WebSerMan.core.archive import Archive, ArchiveSettings
 from WebSerMan.core.archive_record import ArchivedService
 from WebSerMan.core.availability import Availability
+from WebSerMan.core.project_settings import (
+    FolderResult,
+    ProjectFolder,
+    ProjectSettings,
+    write_project_settings,
+)
 from WebSerMan.toolbelt import PlgOptionsManager
 
 # ############################################################################
@@ -47,6 +56,8 @@ EXAMPLE_FILE: Path = Path(
 )
 # default folder of the archive displayed by the settings
 EXAMPLE_ARCHIVE: Path = Path("/home/camille/.local/share/QGIS/WebSerMan")
+# folder of the invented projects, as displayed
+EXAMPLE_PROJECTS: Path = Path("/home/camille") / "Documents"
 # pictures, in the order of the methods
 SHOTS: list[tuple[str, Callable]] = []
 
@@ -157,6 +168,55 @@ def write_profiles(folder: Path) -> list[tuple[str, Path]]:
         (application, folder / application / "profiles")
         for application in ("QGIS3", "QGIS4")
     ]
+
+
+def write_projects(folder: Path) -> None:
+    """Write invented projects, with the layers that QGIS would save in them.
+
+    :param folder: folder created for them
+    :type folder: Path
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    basemap = (
+        "wms",
+        text("Plan IGN", "IGN map"),
+        "contextualWMSLegend=0&layers=PLAN&url=https://data.geopf.fr/wmts?SERVICE%3DWMTS",
+    )
+    server = (
+        "wms",
+        text("Parcelles", "Parcels"),
+        "layers=parcels&url=https://camille:password@wms.example.org/ows"
+        "?apikey%3D9876543210",
+    )
+    osm = (
+        "wms",
+        "OpenStreetMap",
+        "type=xyz&url=https://tile.openstreetmap.org/%7Bz%7D/%7Bx%7D/%7By%7D.png&zmax=19",
+    )
+    river = (
+        "WFS",
+        text("Cours d'eau", "Rivers"),
+        "typename='rivers' url='https://rivers.example.org/wfs'",
+    )
+    for name, title, layers in (
+        (
+            text("inventaire_2026", "inventory_2026"),
+            text("Inventaire 2026", "Inventory 2026"),
+            (basemap, server, osm),
+        ),
+        (text("randonnées", "hikes"), "", (basemap, river)),
+        (text("zones_humides", "wetlands"), "", (basemap, osm)),
+    ):
+        content = "".join(
+            f"<maplayer><datasource>{escape(source)}</datasource>"
+            f"<layername>{escape(layer)}</layername><provider>{provider}</provider>"
+            "</maplayer>"
+            for provider, layer, source in layers
+        )
+        (folder / f"{name}.qgs").write_text(
+            f"<qgis><title>{title}</title><projectlayers>{content}</projectlayers></qgis>",
+            encoding="utf-8",
+        )
 
 
 def write_archives() -> None:
@@ -342,6 +402,39 @@ class Studio:
             self.dock.cbb_group.setCurrentIndex(0)
         pump()
 
+    def wait(self) -> None:
+        """Wait for the end of the search in the plugins and in the projects."""
+        for _ in range(20):
+            if self.dock.search is None:
+                return
+            pump()
+        raise RuntimeError("the search is not finished")
+
+    @contextmanager
+    def projects_read(self) -> Iterator[None]:
+        """Display the panel with the services used in the invented projects."""
+        folder = Path(ORDER["data"]) / "projects"
+        write_projects(folder)
+        write_project_settings(
+            ProjectSettings(enabled=True, folders=(ProjectFolder(str(folder)),))
+        )
+        try:
+            self.open_panel()
+            self.wait()
+            # not the folder of the throw-away files
+            shown = EXAMPLE_PROJECTS / text("projets", "projects")
+            self.dock.set_projects(
+                [
+                    replace(project, path=shown / project.path.name)
+                    for project in self.dock.catalog.projects
+                ]
+            )
+            self.dock.refresh()
+            yield
+        finally:
+            write_project_settings(ProjectSettings())
+            self.dock.on_settings_changed()
+
     def invent_states(self) -> None:
         """Display states of the services, without any request."""
         for service in self.dock.displayed_entries:
@@ -440,17 +533,16 @@ class Studio:
     @shot("delete")
     def delete(self) -> None:
         """Confirmation of a deletion, which is then cancelled."""
-        self.open_panel()
         PlgOptionsManager.set_value_from_key("allow_deletion", True)
-        self.dock.on_settings_changed()
-        for name in ("Géoplateforme WMTS", "OpenStreetMap"):
-            self.check(name)
-        # not the folder of the throw-away profile
-        with patch.object(self.dock, "file_path", return_value=EXAMPLE_FILE):
-            self.save_window(
-                lambda: self.dock.delete_entries(self.dock.checked_entries()),
-                (760, 400),
-            )
+        with self.projects_read():
+            for name in ("Géoplateforme WMTS", "OpenStreetMap"):
+                self.check(name)
+            # not the folder of the throw-away profile
+            with patch.object(self.dock, "file_path", return_value=EXAMPLE_FILE):
+                self.save_window(
+                    lambda: self.dock.delete_entries(self.dock.checked_entries()),
+                    (760, 440),
+                )
 
     @shot("checked")
     def checked(self) -> None:
@@ -494,10 +586,7 @@ class Studio:
         PlgOptionsManager.set_value_from_key("scan_plugins", True)
         try:
             self.open_panel()
-            for _ in range(20):
-                if self.dock.search is None:
-                    break
-                pump()
+            self.wait()
             self.dock.cbb_group.setCurrentIndex(self.dock.cbb_group.findData("plugin"))
             self.dock.btn_filters.setChecked(True)
             self.dock.cbb_source.setCurrentIndex(
@@ -508,6 +597,22 @@ class Studio:
         finally:
             PlgOptionsManager.set_value_from_key("scan_plugins", False)
             self.dock.on_settings_changed()
+
+    @shot("projects")
+    def projects(self) -> None:
+        """Services used in the projects."""
+        with self.projects_read():
+            self.dock.uncheck_all()
+            self.select("Géoplateforme WMTS")
+            # wide enough for all the columns, and down to the list of the projects
+            self.main.resizeDocks([self.dock], [620], Qt.Orientation.Horizontal)
+            sizes = self.dock.splitter.sizes()
+            self.dock.splitter.setSizes([sum(sizes) // 2] * 2)
+            pump()
+            detail = self.dock.txt_detail.verticalScrollBar()
+            detail.setValue(detail.maximum())
+            self.save_panel()
+            self.dock.splitter.setSizes(sizes)
 
     @shot("archive")
     def archive(self) -> None:
@@ -527,11 +632,29 @@ class Studio:
     @shot("settings")
     def settings(self) -> None:
         """Page of the plugin in the QGIS options."""
-        # not the folder of the throw-away profile
-        with patch(
-            "WebSerMan.gui.dlg_settings.default_folder", return_value=EXAMPLE_ARCHIVE
+        folders = [
+            str(EXAMPLE_PROJECTS / text("projets", "projects")),
+            text("/media/partage/cartes", "/media/share/maps"),
+        ]
+        module = "WebSerMan.gui.dlg_settings"
+        # not the folders of the throw-away profile
+        with (
+            patch(f"{module}.default_folder", return_value=EXAMPLE_ARCHIVE),
+            patch(
+                f"{module}.read_project_settings",
+                return_value=ProjectSettings(
+                    enabled=True, folders=tuple(map(ProjectFolder, folders))
+                ),
+            ),
+            patch(
+                f"{module}.read_folder_results",
+                return_value={
+                    folders[0]: FolderResult(3),
+                    folders[1]: FolderResult(12, False),
+                },
+            ),
         ):
-            self.save_window(self.plugin.open_settings, (860, 760))
+            self.save_window(self.plugin.open_settings, (860, 960))
 
     # -- Run -----------------------------------------------------------------
 

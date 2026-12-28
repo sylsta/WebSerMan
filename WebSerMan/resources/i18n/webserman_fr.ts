@@ -4,7 +4,7 @@
 <context>
     <name>Archive</name>
     <message>
-        <location filename="../../core/archive.py" line="477"/>
+        <location filename="../../core/archive.py" line="480"/>
         <source>the archive is locked by another program</source>
         <translation>l'archive est verrouillée par un autre programme</translation>
     </message>
@@ -163,452 +163,447 @@
 <context>
     <name>CatalogDock</name>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1568"/>
+        <location filename="../../gui/dock_catalog.py" line="1884"/>
         <source>CSV...</source>
         <translation>CSV...</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1571"/>
+        <location filename="../../gui/dock_catalog.py" line="1887"/>
         <source>Markdown...</source>
         <translation>Markdown...</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1551"/>
+        <location filename="../../gui/dock_catalog.py" line="1866"/>
         <source>Server</source>
         <translation>Serveur</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1550"/>
+        <location filename="../../gui/dock_catalog.py" line="1865"/>
         <source>Type</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="246"/>
+        <location filename="../../gui/dock_catalog.py" line="281"/>
         <source>Profile</source>
         <translation>Profil</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="613"/>
+        <location filename="../../gui/dock_catalog.py" line="769"/>
         <source>All types</source>
         <translation>Tous les types</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="618"/>
+        <location filename="../../gui/dock_catalog.py" line="774"/>
         <source>All profiles</source>
         <translation>Tous les profils</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="988"/>
+        <location filename="../../gui/dock_catalog.py" line="1189"/>
         <source>Local files</source>
         <translation>Fichiers locaux</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1027"/>
+        <location filename="../../gui/dock_catalog.py" line="1232"/>
         <source>{} unique services - {} connections - {} profiles</source>
         <translation>{} services uniques - {} connexions - {} profils</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1041"/>
+        <location filename="../../gui/dock_catalog.py" line="1248"/>
         <source>Files or folders that could not be read: {}</source>
         <translation>Fichiers ou dossiers non lus : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1549"/>
+        <location filename="../../gui/dock_catalog.py" line="1864"/>
         <source>Name</source>
         <translation>Nom</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1553"/>
+        <location filename="../../gui/dock_catalog.py" line="1868"/>
         <source>Profiles</source>
         <translation>Profils</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1605"/>
+        <location filename="../../gui/dock_catalog.py" line="1926"/>
         <source>CSV files (*.csv)</source>
         <translation>Fichiers CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1615"/>
+        <location filename="../../gui/dock_catalog.py" line="1936"/>
         <source>Markdown files (*.md)</source>
         <translation>Fichiers Markdown (*.md)</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1679"/>
+        <location filename="../../gui/dock_catalog.py" line="2000"/>
         <source>Export the catalog</source>
         <translation>Exporter le catalogue</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1690"/>
+        <location filename="../../gui/dock_catalog.py" line="2011"/>
         <source>The export failed: {}</source>
         <translation>L'export a échoué : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1696"/>
+        <location filename="../../gui/dock_catalog.py" line="2017"/>
         <source>Catalog exported to {}</source>
         <translation>Catalogue exporté dans {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1251"/>
+        <location filename="../../gui/dock_catalog.py" line="1504"/>
         <source>Found in:</source>
         <translation>Présent dans :</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="560"/>
+        <location filename="../../gui/dock_catalog.py" line="710"/>
         <source>The scan could not be saved: {}</source>
         <translation>Le scan n'a pas pu être enregistré : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="576"/>
+        <location filename="../../gui/dock_catalog.py" line="726"/>
         <source>The last scan could not be read: {}</source>
         <translation>Le dernier scan n'a pas pu être lu : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1039"/>
+        <location filename="../../gui/dock_catalog.py" line="1246"/>
         <source>Last scan: {}</source>
         <translation>Dernier scan : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1175"/>
+        <location filename="../../gui/dock_catalog.py" line="1403"/>
         <source>Stop</source>
         <translation>Arrêter</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1227"/>
+        <location filename="../../gui/dock_catalog.py" line="1480"/>
         <source>Testing...</source>
         <translation>Test en cours...</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1261"/>
+        <location filename="../../gui/dock_catalog.py" line="1514"/>
         <source>State: {} (tested at {})</source>
         <translation>État : {} (testé à {})</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1554"/>
+        <location filename="../../gui/dock_catalog.py" line="1869"/>
         <source>State</source>
         <translation>État</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="902"/>
+        <location filename="../../gui/dock_catalog.py" line="1087"/>
         <source>Checked: {}</source>
         <translation>Cochés : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1353"/>
+        <location filename="../../gui/dock_catalog.py" line="1657"/>
         <source>Added to the active profile: {}.</source>
         <translation>Ajoutés au profil actif : {}.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1355"/>
+        <location filename="../../gui/dock_catalog.py" line="1659"/>
         <source>Already in this profile: {}.</source>
         <translation>Déjà dans ce profil : {}.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1494"/>
+        <location filename="../../gui/dock_catalog.py" line="1805"/>
         <source>Not found any more in the profiles: {}.</source>
         <translation>Introuvables dans les profils : {}.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1365"/>
+        <location filename="../../gui/dock_catalog.py" line="1669"/>
         <source>Added without their authentication, which can&apos;t be copied from another profile: {}. Edit these connections to choose one.</source>
         <translation>Ajoutés sans leur authentification, qui ne peut pas être copiée d'un autre profil : {}. Modifiez ces connexions pour en choisir une.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1489"/>
+        <location filename="../../gui/dock_catalog.py" line="1800"/>
         <source>Nothing was deleted, because the backup failed: {}</source>
         <translation>Rien n'a été supprimé, car la sauvegarde a échoué : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1492"/>
+        <location filename="../../gui/dock_catalog.py" line="1803"/>
         <source>Connections deleted: {}.</source>
         <translation>Connexions supprimées : {}.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1441"/>
+        <location filename="../../gui/dock_catalog.py" line="1745"/>
         <source>{} was not changed: {}.</source>
         <translation>{} n'a pas été modifié : {}.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1501"/>
+        <location filename="../../gui/dock_catalog.py" line="1812"/>
         <source>Backup: {}</source>
         <translation>Sauvegarde : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="247"/>
+        <location filename="../../gui/dock_catalog.py" line="282"/>
         <source>None</source>
         <translation>Aucun</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="190"/>
+        <location filename="../../gui/dock_catalog.py" line="220"/>
         <source>Read the profiles only</source>
         <translation>Relire les profils seulement</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="912"/>
+        <location filename="../../gui/dock_catalog.py" line="1097"/>
         <source>Test only</source>
         <translation>Tester seulement</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="912"/>
+        <location filename="../../gui/dock_catalog.py" line="1097"/>
         <source>Test only (checked: {})</source>
         <translation>Tester seulement (cochés : {})</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="618"/>
+        <location filename="../../gui/dock_catalog.py" line="774"/>
         <source>Active profile</source>
         <translation>Profil actif</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="904"/>
+        <location filename="../../gui/dock_catalog.py" line="1089"/>
         <source>Checked: {} ({} hidden)</source>
         <translation>Cochés : {} ({} masqués)</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1079"/>
+        <location filename="../../gui/dock_catalog.py" line="1307"/>
         <source>Test</source>
         <translation>Tester</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1084"/>
+        <location filename="../../gui/dock_catalog.py" line="1312"/>
         <source>Add to the project</source>
         <translation>Ajouter au projet</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1106"/>
+        <location filename="../../gui/dock_catalog.py" line="1334"/>
         <source>Check all</source>
         <translation>Tout cocher</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1109"/>
+        <location filename="../../gui/dock_catalog.py" line="1337"/>
         <source>Uncheck all</source>
         <translation>Tout décocher</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1113"/>
+        <location filename="../../gui/dock_catalog.py" line="1341"/>
         <source>Test the group</source>
         <translation>Tester le groupe</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1574"/>
+        <location filename="../../gui/dock_catalog.py" line="1890"/>
         <source>XML for QGIS...</source>
         <translation>XML pour QGIS...</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1626"/>
+        <location filename="../../gui/dock_catalog.py" line="1947"/>
         <source>Folder of the XML files</source>
         <translation>Dossier des fichiers XML</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1635"/>
+        <location filename="../../gui/dock_catalog.py" line="1956"/>
         <source>Replace these files? {}</source>
         <translation>Remplacer ces fichiers ? {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1653"/>
+        <location filename="../../gui/dock_catalog.py" line="1974"/>
         <source>Files written to {}: {}.</source>
         <translation>Fichiers enregistrés dans {} : {}.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1656"/>
+        <location filename="../../gui/dock_catalog.py" line="1977"/>
         <source>Passwords, keys or headers to type after the import: {}.</source>
         <translation>Mots de passe, clés ou en-têtes à saisir après l'import : {}.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1662"/>
+        <location filename="../../gui/dock_catalog.py" line="1983"/>
         <source>QGIS authentication to configure after the import: {}.</source>
         <translation>Authentification QGIS à configurer après l'import : {}.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="248"/>
-        <source>Connections and plugins</source>
-        <translation>Connexions et extensions</translation>
-    </message>
-    <message>
-        <location filename="../../gui/dock_catalog.py" line="987"/>
+        <location filename="../../gui/dock_catalog.py" line="1188"/>
         <source>Connections</source>
         <translation>Connexions</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1555"/>
+        <location filename="../../gui/dock_catalog.py" line="1870"/>
         <source>Plugins</source>
         <translation>Extensions</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="251"/>
+        <location filename="../../gui/dock_catalog.py" line="808"/>
         <source>Plugins: URLs to check</source>
         <translation>Extensions : URL à vérifier</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="492"/>
+        <location filename="../../gui/dock_catalog.py" line="555"/>
         <source>The search in the plugins failed: {}</source>
         <translation>La recherche dans les extensions a échoué : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="642"/>
+        <location filename="../../gui/dock_catalog.py" line="827"/>
         <source>Plugin</source>
         <translation>Extension</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1034"/>
+        <location filename="../../gui/dock_catalog.py" line="1239"/>
         <source>Plugins with services: {} - URLs to check: {}</source>
         <translation>Extensions avec des services : {} - URL à vérifier : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1176"/>
+        <location filename="../../gui/dock_catalog.py" line="1404"/>
         <source>Stop the search or the test</source>
         <translation>Arrêter la recherche ou le test</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1274"/>
+        <location filename="../../gui/dock_catalog.py" line="1527"/>
         <source>{}: plugin {}</source>
         <translation>{} : extension {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1276"/>
+        <location filename="../../gui/dock_catalog.py" line="1529"/>
         <source>(disabled)</source>
         <translation>(désactivée)</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1279"/>
+        <location filename="../../gui/dock_catalog.py" line="1532"/>
         <source>To check: this URL may be incomplete or not a service.</source>
         <translation>À vérifier : cette URL peut être incomplète ou ne pas être un service.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1331"/>
+        <location filename="../../gui/dock_catalog.py" line="1635"/>
         <source>Key of a plugin</source>
         <translation>Clé d'une extension</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1331"/>
+        <location filename="../../gui/dock_catalog.py" line="1635"/>
         <source>These services come from a plugin, with a password or a key that probably belongs to its author: {}. Do you want to add them anyway?</source>
         <translation>Ces services viennent d'une extension, avec un mot de passe ou une clé qui appartient probablement à son auteur : {}. Voulez-vous quand même les ajouter ?</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="252"/>
+        <location filename="../../gui/dock_catalog.py" line="287"/>
         <source>All states</source>
         <translation>Tous les états</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="253"/>
+        <location filename="../../gui/dock_catalog.py" line="288"/>
         <source>Available</source>
         <translation>Disponible</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="254"/>
+        <location filename="../../gui/dock_catalog.py" line="289"/>
         <source>Access denied</source>
         <translation>Accès refusé</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="255"/>
+        <location filename="../../gui/dock_catalog.py" line="290"/>
         <source>Unexpected replies</source>
         <translation>Réponses inattendues</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="256"/>
+        <location filename="../../gui/dock_catalog.py" line="291"/>
         <source>Errors</source>
         <translation>Erreurs</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="257"/>
+        <location filename="../../gui/dock_catalog.py" line="292"/>
         <source>Not tested</source>
         <translation>Non testés</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="669"/>
+        <location filename="../../gui/dock_catalog.py" line="851"/>
         <source>Filters ({})</source>
         <translation>Filtres ({})</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="669"/>
+        <location filename="../../gui/dock_catalog.py" line="851"/>
         <source>Filters</source>
         <translation>Filtres</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1267"/>
+        <location filename="../../gui/dock_catalog.py" line="1520"/>
         <source>{}: {}</source>
         <translation>{} : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="680"/>
+        <location filename="../../gui/dock_catalog.py" line="862"/>
         <source>Display or hide the filters: type, profile, state...</source>
         <translation>Afficher ou masquer les filtres : type, profil, état...</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="689"/>
+        <location filename="../../gui/dock_catalog.py" line="871"/>
         <source>Available once the services have been tested</source>
         <translation>Disponible une fois les services testés</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1013"/>
+        <location filename="../../gui/dock_catalog.py" line="1214"/>
         <source>{} services</source>
         <translation>{} services</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1013"/>
+        <location filename="../../gui/dock_catalog.py" line="1214"/>
         <source>{} of {} services</source>
         <translation>{} services sur {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1018"/>
+        <location filename="../../gui/dock_catalog.py" line="1219"/>
         <source>scan: {}</source>
         <translation>scan : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1021"/>
+        <location filename="../../gui/dock_catalog.py" line="1226"/>
         <source>searching in the plugins...</source>
         <translation>recherche dans les extensions...</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1023"/>
+        <location filename="../../gui/dock_catalog.py" line="1228"/>
         <source>unread: {}</source>
         <translation>non lus : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1248"/>
+        <location filename="../../gui/dock_catalog.py" line="1501"/>
         <source>Type: {}</source>
         <translation>Type : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1249"/>
+        <location filename="../../gui/dock_catalog.py" line="1502"/>
         <source>Server: {}</source>
         <translation>Serveur : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1250"/>
+        <location filename="../../gui/dock_catalog.py" line="1503"/>
         <source>URL: {}</source>
         <translation>URL : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="551"/>
+        <location filename="../../gui/dock_catalog.py" line="701"/>
         <source>Archive</source>
         <translation>Archives</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="532"/>
+        <location filename="../../gui/dock_catalog.py" line="678"/>
         <source>The archive could not be written: {}</source>
         <translation>L'archive n'a pas pu être enregistrée : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="539"/>
+        <location filename="../../gui/dock_catalog.py" line="685"/>
         <source>Services added to the archive: {}.</source>
         <translation>Services ajoutés aux archives : {}.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="551"/>
+        <location filename="../../gui/dock_catalog.py" line="701"/>
         <source>Archive ({})</source>
         <translation>Archives ({})</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1386"/>
+        <location filename="../../gui/dock_catalog.py" line="1690"/>
         <source>The archive does not have the passwords, keys or headers of: {}. Edit these connections to type them.</source>
         <translation>L'archive n'a pas les mots de passe, clés ou en-têtes de : {}. Modifiez ces connexions pour les saisir.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1403"/>
+        <location filename="../../gui/dock_catalog.py" line="1707"/>
         <source>Put back in the profiles</source>
         <translation>Remettre dans les profils</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1403"/>
+        <location filename="../../gui/dock_catalog.py" line="1707"/>
         <source>Put {} connection(s) back in these profiles? {}
 
 The settings files are first copied to {}. If one of these profiles is open in another QGIS window, close that window first.</source>
@@ -617,78 +612,223 @@ The settings files are first copied to {}. If one of these profiles is open in a
 Les fichiers de réglages sont d'abord copiés dans {}. Si l'un de ces profils est ouvert dans une autre fenêtre de QGIS, fermez-la d'abord.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1422"/>
+        <location filename="../../gui/dock_catalog.py" line="1726"/>
         <source>Nothing was changed, because the backup failed: {}</source>
         <translation>Rien n'a été modifié, car la sauvegarde a échoué : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1425"/>
+        <location filename="../../gui/dock_catalog.py" line="1729"/>
         <source>Connections put back: {}.</source>
         <translation>Connexions remises : {}.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.py" line="1427"/>
+        <location filename="../../gui/dock_catalog.py" line="1731"/>
         <source>Already in their profile: {}.</source>
         <translation>Déjà dans leur profil : {}.</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="226"/>
+        <source>Add a folder of projects...</source>
+        <translation>Ajouter un dossier de projets...</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="283"/>
+        <source>All services</source>
+        <translation>Tous les services</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="284"/>
+        <source>Used in projects</source>
+        <translation>Utilisés dans des projets</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="285"/>
+        <source>Perhaps used: to check</source>
+        <translation>Peut-être utilisés : à vérifier</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="1466"/>
+        <source>In none of the projects read</source>
+        <translation>Dans aucun des projets lus</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="627"/>
+        <source>The search in the projects failed: {}</source>
+        <translation>La recherche dans les projets a échoué : {}</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="654"/>
+        <source>Folder of projects</source>
+        <translation>Dossier de projets</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="660"/>
+        <source>The folder could not be added: {}</source>
+        <translation>Le dossier n'a pas pu être ajouté : {}</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="804"/>
+        <source>All sources</source>
+        <translation>Toutes les sources</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="1187"/>
+        <source>Only in projects</source>
+        <translation>Projets seulement</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="1222"/>
+        <source>reading the projects... ({})</source>
+        <translation>lecture des projets... ({})</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="1259"/>
+        <source>Projects read: {}</source>
+        <translation>Projets lus : {}</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="1261"/>
+        <source>Projects not available, last known content: {}</source>
+        <translation>Projets indisponibles, dernier contenu connu : {}</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="1265"/>
+        <source>Projects or folders not downloaded, ignored: {}</source>
+        <translation>Projets ou dossiers non téléchargés, ignorés : {}</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="1269"/>
+        <source>Recent projects saved in a database, ignored: {}</source>
+        <translation>Projets récents enregistrés dans une base de données, ignorés : {}</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="1547"/>
+        <source>The projects do not tell which catalogs were used.</source>
+        <translation>Les projets ne disent pas quels catalogues ont été utilisés.</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="1459"/>
+        <source>{} ?</source>
+        <translation>{} ?</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="1461"/>
+        <source>Perhaps used by {} project(s): the URL is different.</source>
+        <translation>Peut-être utilisé par {} projet(s) : l'URL est différente.</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="1550"/>
+        <source>Used in the projects (double-click to open):</source>
+        <translation>Utilisé dans les projets (double-clic pour ouvrir) :</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="1550"/>
+        <source>Perhaps used in these projects, with another URL:</source>
+        <translation>Peut-être utilisé dans ces projets, avec une autre URL :</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="1575"/>
+        <source>layers: {}</source>
+        <translation>couches : {}</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="1583"/>
+        <source>not available, read on {}</source>
+        <translation>indisponible, lu le {}</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="1586"/>
+        <source>{} ({})</source>
+        <translation>{} ({})</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.py" line="1871"/>
+        <source>Projects</source>
+        <translation>Projets</translation>
     </message>
 </context>
 <context>
     <name>ConfigOptionsPage</name>
     <message>
-        <location filename="../../gui/dlg_settings.py" line="113"/>
+        <location filename="../../gui/dlg_settings.py" line="129"/>
         <source>Folder of the archive</source>
         <translation>Dossier des archives</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.py" line="206"/>
+        <location filename="../../gui/dlg_settings.py" line="347"/>
         <source>Archive of the services that disappeared</source>
         <translation>Archives des services disparus</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.py" line="252"/>
+        <location filename="../../gui/dlg_settings.py" line="393"/>
         <source>The settings of the archive were not changed: {}</source>
         <translation>Les paramètres des archives n'ont pas été modifiés : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.py" line="209"/>
+        <location filename="../../gui/dlg_settings.py" line="350"/>
         <source>the folder {} does not exist</source>
         <translation>le dossier {} n'existe pas</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.py" line="218"/>
+        <location filename="../../gui/dlg_settings.py" line="359"/>
         <source>The folder {} is not available: what it contains will stay there, and the archive will continue in {}.</source>
         <translation>Le dossier {} est indisponible : son contenu y restera, et les archives continueront dans {}.</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.py" line="225"/>
+        <location filename="../../gui/dlg_settings.py" line="366"/>
         <source>Move the archive from {} to {}?</source>
         <translation>Déplacer les archives de {} vers {} ?</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.py" line="231"/>
+        <location filename="../../gui/dlg_settings.py" line="372"/>
         <source>The passwords, keys and HTTP headers that it contains will be removed for good.</source>
         <translation>Les mots de passe, clés et en-têtes HTTP qu'elles contiennent seront définitivement retirés.</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.py" line="238"/>
+        <location filename="../../gui/dlg_settings.py" line="379"/>
         <source>Do you want to continue?</source>
         <translation>Voulez-vous continuer ?</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dlg_settings.py" line="224"/>
+        <source>{} project(s)</source>
+        <translation>{} projet(s)</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dlg_settings.py" line="224"/>
+        <source>Folder not available</source>
+        <translation>Dossier indisponible</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dlg_settings.py" line="252"/>
+        <source>Folder of projects</source>
+        <translation>Dossier de projets</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dlg_settings.py" line="312"/>
+        <source>Services used in the projects</source>
+        <translation>Services utilisés dans les projets</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dlg_settings.py" line="312"/>
+        <source>The settings of the projects were not saved: {}</source>
+        <translation>Les paramètres des projets n'ont pas été enregistrés : {}</translation>
     </message>
 </context>
 <context>
     <name>Connections</name>
     <message>
-        <location filename="../../core/connections.py" line="509"/>
+        <location filename="../../core/connections.py" line="512"/>
         <source>the file has just been changed by another program</source>
         <translation>le fichier vient d'être modifié par un autre programme</translation>
     </message>
     <message>
-        <location filename="../../core/connections.py" line="525"/>
+        <location filename="../../core/connections.py" line="528"/>
         <source>the format of the file is not the expected one</source>
         <translation>le format du fichier n'est pas celui attendu</translation>
     </message>
     <message>
-        <location filename="../../core/connections.py" line="693"/>
+        <location filename="../../core/connections.py" line="696"/>
         <source>the file can&apos;t be written</source>
         <translation>le fichier ne peut pas être écrit</translation>
     </message>
@@ -721,22 +861,22 @@ Les fichiers de réglages sont d'abord copiés dans {}. Si l'un de ces profils e
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_delete.ui" line="73"/>
+        <location filename="../../gui/dlg_delete.ui" line="83"/>
         <source>The settings files and the last scan are backed up first, with their passwords and keys, in: {}</source>
         <translation>Les fichiers de réglages et le dernier scan sont d'abord sauvegardés, avec leurs mots de passe et clés, dans : {}</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_delete.py" line="54"/>
+        <location filename="../../gui/dlg_delete.py" line="64"/>
         <source>Delete</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_delete.py" line="74"/>
+        <location filename="../../gui/dlg_delete.py" line="84"/>
         <source>The profiles of the other users are never changed.</source>
         <translation>Les profils des autres utilisateurs ne sont jamais modifiés.</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_delete.py" line="101"/>
+        <location filename="../../gui/dlg_delete.py" line="130"/>
         <source>Delete ({})</source>
         <translation>Supprimer ({})</translation>
     </message>
@@ -745,6 +885,11 @@ Les fichiers de réglages sont d'abord copiés dans {}. Si l'un de ces profils e
         <source>Warning: the connections in italics belong to services that are checked, but hidden by the filters of the catalog.</source>
         <translation>Attention : les connexions en italique appartiennent à des services cochés, mais masqués par les filtres du catalogue.</translation>
     </message>
+    <message>
+        <location filename="../../gui/dlg_delete.py" line="123"/>
+        <source>Projects that use or may use these services: {}. They keep their own copy of the address: deleting the connection does not change them.</source>
+        <translation>Projets qui utilisent ou utilisent peut-être ces services : {}. Ils gardent leur propre copie de l'adresse : supprimer la connexion ne les modifie pas.</translation>
+    </message>
 </context>
 <context>
     <name>PluginTask</name>
@@ -752,6 +897,14 @@ Les fichiers de réglages sont d'abord copiés dans {}. Si l'un de ces profils e
         <location filename="../../core/plugin_task.py" line="34"/>
         <source>Search for web services in the plugins</source>
         <translation>Recherche des services web dans les extensions</translation>
+    </message>
+</context>
+<context>
+    <name>ProjectTask</name>
+    <message>
+        <location filename="../../core/project_task.py" line="56"/>
+        <source>Search for web services in the projects</source>
+        <translation>Rechercher les services web dans les projets</translation>
     </message>
 </context>
 <context>
@@ -828,24 +981,29 @@ Les fichiers de réglages sont d'abord copiés dans {}. Si l'un de ces profils e
 <context>
     <name>WebSerManPlugin</name>
     <message>
-        <location filename="../../WebSerMan_main.py" line="111"/>
+        <location filename="../../WebSerMan_main.py" line="112"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../../WebSerMan_main.py" line="135"/>
+        <location filename="../../WebSerMan_main.py" line="136"/>
         <source>{} - Documentation</source>
         <translation>{} - Documentation</translation>
     </message>
     <message>
-        <location filename="../../WebSerMan_main.py" line="94"/>
+        <location filename="../../WebSerMan_main.py" line="95"/>
         <source>Web services catalog</source>
         <translation>Catalogue des services web</translation>
     </message>
     <message>
-        <location filename="../../WebSerMan_main.py" line="103"/>
+        <location filename="../../WebSerMan_main.py" line="104"/>
         <source>Online help</source>
         <translation>Aide en ligne</translation>
+    </message>
+    <message>
+        <location filename="../../WebSerMan_main.py" line="190"/>
+        <source>This project is not available: {}</source>
+        <translation>Ce projet n&apos;est pas disponible : {}</translation>
     </message>
 </context>
 <context>
@@ -876,7 +1034,7 @@ Les fichiers de réglages sont d'abord copiés dans {}. Si l'un de ces profils e
         <translation>Exporter</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="515"/>
+        <location filename="../../gui/dock_catalog.ui" line="533"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
@@ -886,7 +1044,7 @@ Les fichiers de réglages sont d'abord copiés dans {}. Si l'un de ces profils e
         <translation>Rechercher un nom, un serveur, une URL...</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="450"/>
+        <location filename="../../gui/dock_catalog.ui" line="460"/>
         <source>Type</source>
         <translation>Type</translation>
     </message>
@@ -901,17 +1059,17 @@ Les fichiers de réglages sont d'abord copiés dans {}. Si l'un de ces profils e
         <translation>Grouper par</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="445"/>
+        <location filename="../../gui/dock_catalog.ui" line="455"/>
         <source>Service</source>
         <translation>Service</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="468"/>
+        <location filename="../../gui/dock_catalog.ui" line="478"/>
         <source>Profiles</source>
         <translation>Profils</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="477"/>
+        <location filename="../../gui/dock_catalog.ui" line="495"/>
         <source>Select a service to display its details.</source>
         <translation>Sélectionnez un service pour afficher ses détails.</translation>
     </message>
@@ -921,42 +1079,42 @@ Les fichiers de réglages sont d'abord copiés dans {}. Si l'un de ces profils e
         <translation>Les profils QGIS n'ont pas encore été scannés. Voulez-vous y rechercher les services web ?</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="455"/>
+        <location filename="../../gui/dock_catalog.ui" line="465"/>
         <source>State</source>
         <translation>État</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="460"/>
+        <location filename="../../gui/dock_catalog.ui" line="470"/>
         <source>Count</source>
         <translation>Nombre</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="463"/>
+        <location filename="../../gui/dock_catalog.ui" line="473"/>
         <source>Number of connections to the service, in all the profiles</source>
         <translation>Nombre de connexions vers le service, dans tous les profils</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="361"/>
+        <location filename="../../gui/dock_catalog.ui" line="371"/>
         <source>Copy the checked services to the active profile, except the ones that it already contains</source>
         <translation>Copier les services cochés dans le profil actif, sauf ceux qu'il contient déjà</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="364"/>
+        <location filename="../../gui/dock_catalog.ui" line="374"/>
         <source>Add to my profile</source>
         <translation>Ajouter à mon profil</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="377"/>
+        <location filename="../../gui/dock_catalog.ui" line="387"/>
         <source>Delete the connections to the checked services from the profiles, after confirmation</source>
         <translation>Supprimer des profils les connexions aux services cochés, après confirmation</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="380"/>
+        <location filename="../../gui/dock_catalog.ui" line="390"/>
         <source>Delete...</source>
         <translation>Supprimer...</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="416"/>
+        <location filename="../../gui/dock_catalog.ui" line="426"/>
         <source>Uncheck all the services, even the ones hidden by the filters</source>
         <translation>Décocher tous les services, même ceux masqués par les filtres</translation>
     </message>
@@ -986,19 +1144,19 @@ Les fichiers de réglages sont d'abord copiés dans {}. Si l'un de ces profils e
         <translation>Le test envoie une requête à chaque service trouvé, pour savoir s'il répond. Le scan seul ne fait que lire les fichiers de votre ordinateur.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="354"/>
+        <location filename="../../gui/dock_catalog.ui" line="364"/>
         <source>The hidden services are checked, but the filters do not display them. The buttons apply to them too.</source>
         <translation>Les services masqués sont cochés, mais les filtres ne les affichent pas. Les boutons s'appliquent aussi à eux.</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="406"/>
+        <location filename="../../gui/dock_catalog.ui" line="416"/>
         <source>Check all the services displayed in the list</source>
         <translation>Cocher tous les services affichés dans la liste</translation>
     </message>
     <message>
         <location filename="../../gui/dock_catalog.ui" line="179"/>
-        <source>An option of the settings also searches the installed plugins for services.</source>
-        <translation>Une option des paramètres cherche aussi les services dans les extensions installées.</translation>
+        <source>Options of the settings also search the installed plugins for services, and find the projects that use them.</source>
+        <translation>Des options des paramètres cherchent aussi les services dans les extensions installées, et retrouvent les projets qui les utilisent.</translation>
     </message>
     <message>
         <location filename="../../gui/dock_catalog.ui" line="329"/>
@@ -1006,7 +1164,7 @@ Les fichiers de réglages sont d'abord copiés dans {}. Si l'un de ces profils e
         <translation>Source</translation>
     </message>
     <message>
-        <location filename="../../gui/dock_catalog.ui" line="525"/>
+        <location filename="../../gui/dock_catalog.ui" line="543"/>
         <source>Online help</source>
         <translation>Aide en ligne</translation>
     </message>
@@ -1029,6 +1187,16 @@ Les fichiers de réglages sont d'abord copiés dans {}. Si l'un de ces profils e
         <location filename="../../gui/dock_catalog.ui" line="40"/>
         <source>Catalog</source>
         <translation>Catalogue</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.ui" line="483"/>
+        <source>Projects</source>
+        <translation>Projets</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dock_catalog.ui" line="486"/>
+        <source>Number of projects that use the service, among the ones read. &quot;?&quot;: perhaps used, with another URL.</source>
+        <translation>Nombre de projets qui utilisent le service, parmi ceux qui ont été lus. « ? » : peut-être utilisé, avec une autre URL.</translation>
     </message>
 </context>
 <context>
@@ -1137,37 +1305,37 @@ Les fichiers de réglages sont d'abord copiés dans {}. Si l'un de ces profils e
         <translation>WebSerMan - Paramètres</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.ui" line="192"/>
+        <location filename="../../gui/dlg_settings.ui" line="299"/>
         <source>Miscellaneous</source>
         <translation>Divers</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.ui" line="241"/>
+        <location filename="../../gui/dlg_settings.ui" line="348"/>
         <source>Report an issue</source>
         <translation>Signaler un problème</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.ui" line="263"/>
+        <location filename="../../gui/dlg_settings.ui" line="370"/>
         <source>Version used to save settings:</source>
         <translation>Version utilisée pour enregistrer les paramètres :</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.ui" line="285"/>
+        <location filename="../../gui/dlg_settings.ui" line="392"/>
         <source>Help</source>
         <translation>Aide</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.ui" line="307"/>
+        <location filename="../../gui/dlg_settings.ui" line="414"/>
         <source>Reset settings to factory defaults</source>
         <translation>Rétablir les paramètres par défaut</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.ui" line="335"/>
+        <location filename="../../gui/dlg_settings.ui" line="442"/>
         <source>Debug mode (slows down the plugin)</source>
         <translation>Mode débogage (ralentit l'extension)</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.ui" line="326"/>
+        <location filename="../../gui/dlg_settings.ui" line="433"/>
         <source>Write detailed messages to the QGIS log.</source>
         <translation>Écrire des messages détaillés dans le journal de QGIS.</translation>
     </message>
@@ -1227,44 +1395,99 @@ Les fichiers de réglages sont d'abord copiés dans {}. Si l'un de ces profils e
         <translation>Chercher aussi les services dans les extensions installées</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.ui" line="133"/>
+        <location filename="../../gui/dlg_settings.ui" line="240"/>
         <source>These settings are common to all the QGIS profiles of this computer</source>
         <translation>Ces paramètres sont communs à tous les profils QGIS de cet ordinateur</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.ui" line="136"/>
+        <location filename="../../gui/dlg_settings.ui" line="243"/>
         <source>Archive of the services that disappeared</source>
         <translation>Archives des services disparus</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.ui" line="142"/>
+        <location filename="../../gui/dlg_settings.ui" line="249"/>
         <source>Folder</source>
         <translation>Dossier</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.ui" line="149"/>
+        <location filename="../../gui/dlg_settings.ui" line="256"/>
         <source>It can be synchronized between your computers, or shared with other people, by Nextcloud for example. Leave it empty for the default folder.</source>
         <translation>Il peut être synchronisé entre vos ordinateurs ou partagé avec d'autres personnes, par Nextcloud par exemple. Laissez vide pour le dossier par défaut.</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.ui" line="156"/>
+        <location filename="../../gui/dlg_settings.ui" line="263"/>
         <source>User name</source>
         <translation>Nom d'utilisateur</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.ui" line="163"/>
+        <location filename="../../gui/dlg_settings.ui" line="270"/>
         <source>Type the same name on all your computers, to erase what any of them archived. In a shared folder, each person needs a different name.</source>
         <translation>Saisissez le même nom sur tous vos ordinateurs pour pouvoir effacer ce que chacun a archivé. Dans un dossier partagé, chaque personne doit avoir un nom différent.</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.ui" line="170"/>
+        <location filename="../../gui/dlg_settings.ui" line="277"/>
         <source>Without them, a service restored from the archive may have to be completed. They are written as they are: anybody who can read the folder can read them.</source>
         <translation>Sans eux, un service repris dans les archives peut être à compléter. Ils sont enregistrés tels quels : toute personne qui a accès au dossier peut les lire.</translation>
     </message>
     <message>
-        <location filename="../../gui/dlg_settings.ui" line="173"/>
+        <location filename="../../gui/dlg_settings.ui" line="280"/>
         <source>Keep the passwords, keys and HTTP headers in the archive</source>
         <translation>Conserver les mots de passe, clés et en-têtes HTTP dans les archives</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dlg_settings.ui" line="142"/>
+        <source>The .qgs and .qgz files are only read: they are neither opened in QGIS nor changed.</source>
+        <translation>Les fichiers .qgs et .qgz sont seulement lus : ils ne sont ni ouverts dans QGIS, ni modifiés.</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dlg_settings.ui" line="145"/>
+        <source>Find the projects that use the services</source>
+        <translation>Rechercher les projets qui utilisent les services</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dlg_settings.ui" line="152"/>
+        <source>Read the recent projects of each QGIS profile</source>
+        <translation>Lire les projets récents de chaque profil QGIS</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dlg_settings.ui" line="159"/>
+        <source>Uncheck a folder to ignore it without removing it from the list</source>
+        <translation>Décochez un dossier pour l'ignorer sans le retirer de la liste</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dlg_settings.ui" line="183"/>
+        <source>Subfolders</source>
+        <translation>Sous-dossiers</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dlg_settings.ui" line="188"/>
+        <source>Last scan</source>
+        <translation>Dernier scan</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dlg_settings.ui" line="196"/>
+        <source>Add...</source>
+        <translation>Ajouter...</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dlg_settings.ui" line="203"/>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dlg_settings.ui" line="223"/>
+        <source>Ignored folders</source>
+        <translation>Dossiers ignorés</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dlg_settings.ui" line="230"/>
+        <source>Names separated by commas. * replaces any text: .* is any hidden folder.</source>
+        <translation>Noms séparés par des virgules. * remplace n'importe quel texte : .* désigne tous les dossiers cachés.</translation>
+    </message>
+    <message>
+        <location filename="../../gui/dlg_settings.ui" line="136"/>
+        <source>Services used in the projects</source>
+        <translation>Services utilisés dans les projets</translation>
     </message>
 </context>
 </TS>

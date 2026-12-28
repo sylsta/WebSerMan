@@ -8,6 +8,7 @@ from dataclasses import replace
 from datetime import datetime
 from html import escape
 from pathlib import Path
+from urllib.parse import quote, unquote
 
 # PyQGIS
 from qgis.core import Qgis, QgsApplication, QgsSettings
@@ -52,6 +53,7 @@ from WebSerMan.core.availability import Availability
 from WebSerMan.core.catalog import (
     CatalogEntry,
     Connection,
+    Project,
     build_catalog,
     matches,
 )
@@ -69,6 +71,15 @@ from WebSerMan.core.export_xml import to_qgis_xml
 from WebSerMan.core.plugin_scanner import PluginScan
 from WebSerMan.core.plugin_task import PluginTask
 from WebSerMan.core.profile_scanner import ScanResult, scan_profiles
+from WebSerMan.core.project_scanner import ProjectScan
+from WebSerMan.core.project_settings import (
+    ProjectSettings,
+    add_project_folder,
+    read_project_settings,
+    write_folder_results,
+)
+from WebSerMan.core.project_task import ProjectTask
+from WebSerMan.core.project_usage import attach_projects, is_traceable
 from WebSerMan.core.secrets import mask_secrets
 from WebSerMan.gui.dlg_delete import DeleteDialog
 from WebSerMan.gui.labels import (
@@ -90,6 +101,8 @@ from WebSerMan.toolbelt import PlgLogger, PlgOptionsManager
 
 # columns of the list
 COLUMN_NAME, COLUMN_TYPE, COLUMN_STATE, COLUMN_COUNT, COLUMN_PROFILES = range(5)
+# displayed before the profiles, if the user enabled the search in the projects
+COLUMN_PROJECTS: int = 5
 
 # data of the item of the profile filter that follows the active profile. Not a possible
 # label of profile: they contain a "/".
@@ -98,7 +111,12 @@ ACTIVE_PROFILE: str = "active"
 SOURCE_CONNECTIONS: str = "connections"
 SOURCE_PLUGINS: str = "plugins"
 SOURCE_TO_CHECK: str = "to_check"
+SOURCE_PROJECTS: str = "projects"
 GROUP_PLUGIN: str = "plugin"
+# data of the items of the filter by use in the projects
+USED: str = "used"
+UNUSED: str = "unused"
+PERHAPS_USED: str = "perhaps"
 
 # default width of the columns, in pixels. The one of the services is the smallest width:
 # this column takes all the space available.
@@ -108,9 +126,13 @@ COLUMN_WIDTHS: dict[int, int] = {
     COLUMN_STATE: 80,
     COLUMN_COUNT: 60,
     COLUMN_PROFILES: 65,
+    COLUMN_PROJECTS: 60,
 }
 # settings that keep the look of the panel from one session to the next
 VIEW_SETTINGS: str = f"{__title__}/panel"
+
+# files and folders listed by a tooltip, which has to stay in the screen
+MAX_LINES: int = 20
 
 # ############################################################################
 # ########## Classes ###############
@@ -127,9 +149,12 @@ class ServiceItem(QTreeWidgetItem):
     def __lt__(self, other: QTreeWidgetItem) -> bool:
         """Compare the texts of the sorted column, then the names if they are equal."""
         sort_column = self.treeWidget().sortColumn()
-        if sort_column == COLUMN_COUNT:
+        if sort_column in (COLUMN_COUNT, COLUMN_PROJECTS):
             # as numbers: 9 is before 10
-            counts = [int(item.text(COLUMN_COUNT)) for item in (self, other)]
+            counts = [
+                item.data(sort_column, Qt.ItemDataRole.UserRole)
+                for item in (self, other)
+            ]
             if counts[0] != counts[1]:
                 return counts[0] < counts[1]
         for column in (sort_column, COLUMN_NAME):
@@ -149,6 +174,8 @@ class CatalogDock(QgsDockWidget):
     settings_requested = pyqtSignal()
     # layer to add to the project: type of service, URI and name
     layer_requested = pyqtSignal(str, str, str)
+    # path of a project to open
+    project_requested = pyqtSignal(str)
     # connections of the active profile were added or deleted
     connections_changed = pyqtSignal()
 
@@ -176,8 +203,11 @@ class CatalogDock(QgsDockWidget):
         # items of the list by service: several if the list is grouped by profile
         self.items: dict[tuple[str, str], list[QTreeWidgetItem]] = {}
 
-        # search in progress in the plugins
-        self.search: PluginTask | None = None
+        # search in progress in the plugins, then in the projects
+        self.search: PluginTask | ProjectTask | None = None
+        self.read_projects: int = 0
+        # settings used by the last scan
+        self.project_settings = ProjectSettings()
 
         # services checked in the list, even if they are hidden by a filter
         self.checked: set[tuple[str, str]] = set()
@@ -192,6 +222,11 @@ class CatalogDock(QgsDockWidget):
         self.action_test = refresh_menu.addAction(self.tr("Test only"))
         self.action_test.setEnabled(False)
         self.action_test.triggered.connect(self.test_only)
+        refresh_menu.addSeparator()
+        self.action_folder = refresh_menu.addAction(
+            self.tr("Add a folder of projects...")
+        )
+        self.action_folder.triggered.connect(self.choose_project_folder)
         self.btn_refresh.setMenu(refresh_menu)
 
         self.btn_first_scan.clicked.connect(self.scan_and_test)
@@ -245,10 +280,10 @@ class CatalogDock(QgsDockWidget):
         self.cbb_group.addItem(self.tr("Type"), "type")
         self.cbb_group.addItem(self.tr("Profile"), "profile")
         self.cbb_group.addItem(self.tr("None"), "none")
-        self.cbb_source.addItem(self.tr("Connections and plugins"), None)
-        self.cbb_source.addItem(self.tr("Connections"), SOURCE_CONNECTIONS)
-        self.cbb_source.addItem(self.tr("Plugins"), SOURCE_PLUGINS)
-        self.cbb_source.addItem(self.tr("Plugins: URLs to check"), SOURCE_TO_CHECK)
+        self.cbb_usage.addItem(self.tr("All services"), None)
+        self.cbb_usage.addItem(self.tr("Used in projects"), USED)
+        self.cbb_usage.addItem(self.tr("Perhaps used: to check"), PERHAPS_USED)
+        self.cbb_usage.addItem(self.tr("In none of the projects read"), UNUSED)
         self.cbb_state.addItem(self.tr("All states"), None)
         self.cbb_state.addItem(self.tr("Available"), STATE_AVAILABLE)
         self.cbb_state.addItem(self.tr("Access denied"), STATE_DENIED)
@@ -261,6 +296,7 @@ class CatalogDock(QgsDockWidget):
             self.cbb_type: self.lbl_type,
             self.cbb_profile: self.lbl_profile,
             self.cbb_source: self.lbl_source,
+            self.cbb_usage: self.lbl_usage,
             self.cbb_state: self.lbl_state,
         }
         self.btn_filters.setIcon(QgsApplication.getThemeIcon("mActionFilter2.svg"))
@@ -273,6 +309,7 @@ class CatalogDock(QgsDockWidget):
         # what remains. The "Stretch" mode of Qt is not used: it has no minimum width, so
         # the names would disappear in a narrow panel.
         header.setStretchLastSection(False)
+        header.moveSection(COLUMN_PROJECTS, COLUMN_PROFILES)
         header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         header.setSectionResizeMode(COLUMN_NAME, QHeaderView.ResizeMode.Fixed)
         self.tree.setItemDelegateForColumn(COLUMN_NAME, NameDelegate(self.tree))
@@ -309,6 +346,7 @@ class CatalogDock(QgsDockWidget):
         header.sortIndicatorChanged.connect(self.save_sort)
         header.sectionResized.connect(self.on_column_resized)
         self.tree.viewport().installEventFilter(self)
+        self.txt_detail.viewport().installEventFilter(self)
         self.update_filters()
 
     # -- Look of the panel ---------------------------------------------------
@@ -378,8 +416,14 @@ class CatalogDock(QgsDockWidget):
         fit_name_column(self.tree, COLUMN_WIDTHS[COLUMN_NAME])
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
-        """Adapt the columns when the width of the list changes. Called by Qt."""
-        if event.type() == QEvent.Type.Resize:
+        """Adapt the columns to the width of the list, and open the projects. Called by Qt."""
+        if watched is self.txt_detail.viewport():
+            if event.type() == QEvent.Type.MouseButtonDblClick:
+                link = self.txt_detail.anchorAt(event.pos())
+                if link:
+                    self.project_requested.emit(unquote(link))
+                    return True
+        elif event.type() == QEvent.Type.Resize:
             self.fit_name_column()
         return super().eventFilter(watched, event)
 
@@ -393,13 +437,15 @@ class CatalogDock(QgsDockWidget):
     def scan(self, then_test: bool = False) -> None:
         """Read the QGIS profiles, save the result and refresh the whole panel.
 
-        If the user enabled it, the plugins are then read in the background. Meanwhile,
-        the panel displays what the previous search found in them.
+        If the user enabled it, the plugins then the projects are read in the background.
+        Meanwhile, the panel displays what the previous search found in them.
 
         :param then_test: test the services displayed, once everything is read
         :type then_test: bool
         """
         settings = PlgOptionsManager.get_plg_settings()
+        self.project_settings = read_project_settings()
+        with_projects = self.project_settings.enabled
         self.stop_search()
         sources = [
             source
@@ -426,7 +472,8 @@ class CatalogDock(QgsDockWidget):
             else:
                 # the option was disabled: this is not a deletion
                 waiting += known_sources(self.catalog)
-            plugins_date = self.catalog.plugins_date if self.catalog else None
+            previous = self.catalog
+            plugins_date = previous.plugins_date if previous else None
             self.catalog = Catalog(
                 date=datetime.now().astimezone(),
                 entries=build_catalog(result.profiles, sources),
@@ -436,7 +483,12 @@ class CatalogDock(QgsDockWidget):
                 plugins=settings.scan_plugins,
                 plugins_date=plugins_date,
                 waiting=waiting,
+                with_projects=with_projects,
             )
+            if with_projects and previous is not None:
+                self.catalog.not_downloaded = previous.not_downloaded
+                self.catalog.in_database = previous.in_database
+                self.set_projects(previous.projects)
         finally:
             QgsApplication.restoreOverrideCursor()
 
@@ -445,9 +497,20 @@ class CatalogDock(QgsDockWidget):
         self.save()
         if settings.scan_plugins:
             self.start_search(result, then_test)
+        elif with_projects:
+            self.start_project_search(result, then_test)
         self.refresh()
         if then_test and self.search is None:
             self.test_displayed()
+
+    def set_projects(self, projects: list[Project]) -> None:
+        """Replace the projects of the catalog.
+
+        :param projects: projects read
+        :type projects: list[Project]
+        """
+        self.catalog.projects = projects
+        self.catalog.entries = attach_projects(self.catalog.entries, projects)
 
     def start_search(self, scan: ScanResult, then_test: bool) -> None:
         """Search for services in the plugins, in the background.
@@ -465,7 +528,7 @@ class CatalogDock(QgsDockWidget):
         QgsApplication.taskManager().addTask(self.search)
 
     def stop_search(self) -> None:
-        """Stop the search in the plugins: what is displayed does not change."""
+        """Stop the search in progress: what is displayed does not change."""
         if self.search is None:
             return
         search, self.search = self.search, None
@@ -496,6 +559,8 @@ class CatalogDock(QgsDockWidget):
                     log_level=Qgis.MessageLevel.Warning,
                     push=True,
                 )
+                if self.catalog.with_projects:
+                    self.start_project_search(scan, then_test)
             self.update_count()
             return
         comparison = compare_sources(
@@ -505,16 +570,97 @@ class CatalogDock(QgsDockWidget):
             record for record in self.catalog.waiting if not record.file
         ] + comparison.waiting
         self.catalog.plugins_date = datetime.now().astimezone()
-        self.catalog.entries = build_catalog(search.profiles, result.sources)
+        self.catalog.entries = attach_projects(
+            build_catalog(search.profiles, result.sources), self.catalog.projects
+        )
         self.archive(comparison.lost)
         self.catalog.unread = [
             *self.catalog.unread,
             *(path for path in result.unread if path not in self.catalog.unread),
         ]
         self.save()
+        if self.catalog.with_projects:
+            self.start_project_search(scan, then_test)
+        self.refresh()
+        if then_test and self.search is None:
+            self.test_displayed()
+
+    def start_project_search(self, scan: ScanResult, then_test: bool) -> None:
+        """Search for services in the projects, in the background.
+
+        :param scan: profiles that contain the recent projects
+        :type scan: ScanResult
+        :param then_test: test the services displayed at the end
+        :type then_test: bool
+        """
+        self.read_projects = 0
+        self.search = ProjectTask(
+            self.project_settings, scan.profiles, self.catalog.projects
+        )
+        self.search.scanned.connect(
+            lambda result: self.on_projects_scanned(result, then_test)
+        )
+        self.search.progressed.connect(self.on_project_progress)
+        self.show_running(True)
+        QgsApplication.taskManager().addTask(self.search)
+
+    def on_project_progress(self, count: int) -> None:
+        """Display the number of projects read so far."""
+        self.read_projects = count
+        self.update_count()
+
+    def on_projects_scanned(self, result: ProjectScan | None, then_test: bool) -> None:
+        """Add the projects to the services that they use.
+
+        Nothing is archived: a service that is only in a deleted project was not saved by
+        the user, and a connection is not lost because no project uses it any more.
+
+        :param result: result of the search, None if it was stopped or if it failed
+        :type result: ProjectScan | None
+        :param then_test: test the services displayed
+        :type then_test: bool
+        """
+        search, self.search = self.search, None
+        self.show_running(self.tester.is_running)
+        if result is None:
+            if search.error is not None:
+                self.log(
+                    message=self.tr("The search in the projects failed: {}").format(
+                        repr(search.error)
+                    ),
+                    log_level=Qgis.MessageLevel.Warning,
+                    push=True,
+                )
+            self.update_count()
+            return
+        self.set_projects(result.projects)
+        self.catalog.not_downloaded = result.not_downloaded
+        self.catalog.in_database = result.in_database
+        self.catalog.unread = list(
+            dict.fromkeys([*self.catalog.unread, *result.unread])
+        )
+        try:
+            write_folder_results(result.folders)
+        except OSError as err:
+            # only displayed by the settings
+            self.log(message=repr(err), log_level=Qgis.MessageLevel.Warning)
+        self.save()
         self.refresh()
         if then_test:
             self.test_displayed()
+
+    def choose_project_folder(self) -> None:
+        """Add a folder to the ones where the projects are searched, then scan it."""
+        folder = QFileDialog.getExistingDirectory(self, self.tr("Folder of projects"))
+        if not folder:
+            return
+        try:
+            add_project_folder(folder)
+        except OSError as err:
+            text = self.tr("The folder could not be added: {}")
+            self._report([text.format(err)], Qgis.MessageLevel.Critical)
+            return
+        self.scan()
 
     def archive(self, records: list[ArchivedService]) -> None:
         """Archive the services that disappeared, before the scan is saved.
@@ -542,9 +688,13 @@ class CatalogDock(QgsDockWidget):
         """Display the archive, as it is now."""
         settings = PlgOptionsManager.get_plg_settings()
         self.mask_secrets = settings.mask_secrets
-        self.archive_tab.refresh(
-            self.catalog.entries if self.catalog else [], settings.allow_deletion
-        )
+        # a service that is only left in a project may still have to be restored
+        entries = [
+            entry
+            for entry in (self.catalog.entries if self.catalog else [])
+            if not entry.only_in_projects
+        ]
+        self.archive_tab.refresh(entries, settings.allow_deletion)
 
     def show_archive_count(self, count: int) -> None:
         """Display the number of services of the archive on its tab."""
@@ -583,6 +733,7 @@ class CatalogDock(QgsDockWidget):
             self.refresh_archive()
             return
         self.mask_secrets = PlgOptionsManager.get_plg_settings().mask_secrets
+        self.project_settings = read_project_settings()
         self.refresh()
 
     def on_settings_changed(self) -> None:
@@ -592,7 +743,12 @@ class CatalogDock(QgsDockWidget):
             return
         settings = PlgOptionsManager.get_plg_settings()
         self.mask_secrets = settings.mask_secrets
-        if (self.catalog.other_users, self.catalog.plugins) != (
+        project_settings = read_project_settings()
+        # the folders do not matter as long as the search is disabled
+        projects_changed = (
+            project_settings.enabled or self.catalog.with_projects
+        ) and project_settings != self.project_settings
+        if projects_changed or (self.catalog.other_users, self.catalog.plugins) != (
             settings.scan_other_users,
             settings.scan_plugins,
         ):
@@ -621,35 +777,61 @@ class CatalogDock(QgsDockWidget):
             {profile: profile for entry in entries for profile in entry.profiles},
             {ACTIVE_PROFILE: self.tr("Active profile")},
         )
-        self.show_plugin_filters(self.catalog.plugins)
+        self.show_source_filter(self.catalog.plugins, self.catalog.with_projects)
+        self.show_plugin_group(self.catalog.plugins)
+        self.lbl_usage.setVisible(self.catalog.with_projects)
+        self.cbb_usage.setVisible(self.catalog.with_projects)
+        if not self.catalog.with_projects:
+            self.cbb_usage.blockSignals(True)
+            self.cbb_usage.setCurrentIndex(0)
+            self.cbb_usage.blockSignals(False)
+        self.tree.setColumnHidden(COLUMN_PROJECTS, not self.catalog.with_projects)
+        self.fit_name_column()
         self.update_tree()
         self.refresh_archive()
 
-    def show_plugin_filters(self, visible: bool) -> None:
-        """Display what is only useful with the services of the plugins.
+    def show_source_filter(self, plugins: bool, projects: bool) -> None:
+        """Display the source filter, if there are services outside the connections.
+
+        :param plugins: the plugins are searched
+        :type plugins: bool
+        :param projects: the projects are searched
+        :type projects: bool
+        """
+        current = self.cbb_source.currentData()
+        self.cbb_source.blockSignals(True)
+        self.cbb_source.clear()
+        self.cbb_source.addItem(self.tr("All sources"), None)
+        self.cbb_source.addItem(self.tr("Connections"), SOURCE_CONNECTIONS)
+        if plugins:
+            self.cbb_source.addItem(self.tr("Plugins"), SOURCE_PLUGINS)
+            self.cbb_source.addItem(self.tr("Plugins: URLs to check"), SOURCE_TO_CHECK)
+        if projects:
+            self.cbb_source.addItem(self.tr("Only in projects"), SOURCE_PROJECTS)
+        self.cbb_source.setCurrentIndex(max(self.cbb_source.findData(current), 0))
+        self.cbb_source.blockSignals(False)
+        self.lbl_source.setVisible(plugins or projects)
+        self.cbb_source.setVisible(plugins or projects)
+
+    def show_plugin_group(self, visible: bool) -> None:
+        """Add the grouping by plugin, or remove it.
 
         :param visible: False if the user did not enable the search in the plugins
         :type visible: bool
         """
-        self.lbl_source.setVisible(visible)
-        self.cbb_source.setVisible(visible)
         index = self.cbb_group.findData(GROUP_PLUGIN)
-        for combobox in (self.cbb_source, self.cbb_group):
-            combobox.blockSignals(True)
+        self.cbb_group.blockSignals(True)
         if visible and index == -1:
             # before "None"
             index = self.cbb_group.count() - 1
             self.cbb_group.insertItem(index, self.tr("Plugin"), GROUP_PLUGIN)
             if QgsSettings().value(f"{VIEW_SETTINGS}/group") == GROUP_PLUGIN:
                 self.cbb_group.setCurrentIndex(index)
-        elif not visible:
-            self.cbb_source.setCurrentIndex(0)
-            if index != -1:
-                if self.cbb_group.currentIndex() == index:
-                    self.cbb_group.setCurrentIndex(0)
-                self.cbb_group.removeItem(index)
-        for combobox in (self.cbb_source, self.cbb_group):
-            combobox.blockSignals(False)
+        elif not visible and index != -1:
+            if self.cbb_group.currentIndex() == index:
+                self.cbb_group.setCurrentIndex(0)
+            self.cbb_group.removeItem(index)
+        self.cbb_group.blockSignals(False)
 
     def reset_filters(self) -> None:
         """Clear the search and disable all the filters."""
@@ -734,8 +916,9 @@ class CatalogDock(QgsDockWidget):
             entry
             for entry in self.catalog.entries
             if (service is None or entry.service == service)
-            and self._profiles(entry, profile)
+            and (profile is None or self._profiles(entry, profile))
             and self._has_source(entry)
+            and self._has_usage(entry)
             and self._has_state(entry)
             and matches(entry, search, self.displayed_url(entry.url))
         ]
@@ -775,6 +958,8 @@ class CatalogDock(QgsDockWidget):
                         ", ".join(entry.profiles),
                     ]
                 )
+                item.setData(COLUMN_COUNT, Qt.ItemDataRole.UserRole, entry.count)
+                self.show_projects(item, entry)
                 item.setData(0, Qt.ItemDataRole.UserRole, entry)
                 name, url = item.text(COLUMN_NAME), self.displayed_url(entry.url)
                 item.setToolTip(COLUMN_NAME, f"{escape(name)}<br>{escape(url)}")
@@ -956,9 +1141,23 @@ class CatalogDock(QgsDockWidget):
             return entry.to_check
         if source == SOURCE_CONNECTIONS:
             return bool(entry.connections)
+        if source == SOURCE_PROJECTS:
+            return entry.only_in_projects
         if source == SOURCE_PLUGINS and not entry.sources:
             return False
         return not entry.to_check
+
+    def _has_usage(self, entry: CatalogEntry) -> bool:
+        """Tell if the filter by use in the projects displays a service."""
+        usage = self.cbb_usage.currentData()
+        if usage == USED:
+            return bool(entry.projects)
+        if usage == PERHAPS_USED:
+            return bool(entry.possible_projects) and not entry.projects
+        if usage == UNUSED:
+            # nothing can be said about the catalogs
+            return not entry.uses and is_traceable(entry.service)
+        return True
 
     def _has_state(self, entry: CatalogEntry) -> bool:
         """Tell if the state filter displays a service.
@@ -982,8 +1181,10 @@ class CatalogDock(QgsDockWidget):
         if grouping == "type":
             return [service_label(entry.service)]
         if grouping == "profile":
-            return self._profiles(entry, profile)
+            return self._profiles(entry, profile) or [self.tr("Only in projects")]
         if grouping == GROUP_PLUGIN:
+            if entry.only_in_projects:
+                return [self.tr("Only in projects")]
             return entry.plugins or [self.tr("Connections")]
         return [entry.server or self.tr("Local files")]
 
@@ -1017,7 +1218,11 @@ class CatalogDock(QgsDockWidget):
             ),
             self.tr("scan: {}").format(date),
         ]
-        if self.search is not None:
+        if isinstance(self.search, ProjectTask):
+            texts[1] = self.tr("reading the projects... ({})").format(
+                self.read_projects
+            )
+        elif self.search is not None:
             texts[1] = self.tr("searching in the plugins...")
         if unread:
             texts.append(self.tr("unread: {}").format(len(unread)))
@@ -1036,6 +1241,8 @@ class CatalogDock(QgsDockWidget):
                     len(plugins), sum(entry.to_check for entry in entries)
                 )
             )
+        if self.catalog.with_projects:
+            lines += self._project_lines()
         lines.append(self.tr("Last scan: {}").format(date))
         if unread:
             lines.append(
@@ -1043,7 +1250,28 @@ class CatalogDock(QgsDockWidget):
                     len(unread)
                 )
             )
-        self.lbl_count.setToolTip("<br>".join(map(escape, [*lines, *unread])))
+            lines += unread[:MAX_LINES] + (["..."] if len(unread) > MAX_LINES else [])
+        self.lbl_count.setToolTip("<br>".join(map(escape, lines)))
+
+    def _project_lines(self) -> list[str]:
+        """Describe which projects were read, and which ones could not be."""
+        projects = self.catalog.projects
+        lines = [self.tr("Projects read: {}").format(len(projects))]
+        if count := sum(not project.available for project in projects):
+            lines.append(
+                self.tr("Projects not available, last known content: {}").format(count)
+            )
+        if count := len(self.catalog.not_downloaded):
+            lines.append(
+                self.tr("Projects or folders not downloaded, ignored: {}").format(count)
+            )
+        if count := self.catalog.in_database:
+            lines.append(
+                self.tr("Recent projects saved in a database, ignored: {}").format(
+                    count
+                )
+            )
+        return lines
 
     # -- Context menu --------------------------------------------------------
 
@@ -1121,7 +1349,7 @@ class CatalogDock(QgsDockWidget):
 
     @property
     def is_busy(self) -> bool:
-        """Tell if a test or a search in the plugins is in progress."""
+        """Tell if a test or a search in the plugins or projects is in progress."""
         return self.tester.is_running or self.search is not None
 
     def refresh_or_stop(self) -> None:
@@ -1165,7 +1393,7 @@ class CatalogDock(QgsDockWidget):
     def show_running(self, running: bool) -> None:
         """Turn the "Refresh" button into a "Stop" button, or the other way round.
 
-        :param running: a test or a search in the plugins is in progress
+        :param running: a test or a search is in progress
         :type running: bool
         """
         self.action_test.setEnabled(not running and self.catalog is not None)
@@ -1217,6 +1445,31 @@ class CatalogDock(QgsDockWidget):
             for item in items:
                 self.update_state(item)
         self.update_detail()
+
+    def show_projects(self, item: QTreeWidgetItem, entry: CatalogEntry) -> None:
+        """Display the number of projects that use a service of the list."""
+        count, possible = len(entry.projects), len(entry.possible_projects)
+        text, lines = str(count), [project.path.name for project in entry.projects]
+        # sorted between the services that are not used and the ones that are
+        order = float(count)
+        if not is_traceable(entry.service):
+            text, order = "-", -1.0
+            lines = [self.tr("The projects do not tell which catalogs were used.")]
+        elif possible and not count:
+            text, order = self.tr("{} ?").format(possible), 0.5
+            lines = [
+                self.tr("Perhaps used by {} project(s): the URL is different.").format(
+                    possible
+                )
+            ]
+        elif not count:
+            lines = [self.tr("In none of the projects read")]
+        if len(lines) > MAX_LINES:
+            lines = [*lines[:MAX_LINES], "..."]
+        item.setText(COLUMN_PROJECTS, text)
+        item.setData(COLUMN_PROJECTS, Qt.ItemDataRole.UserRole, order)
+        item.setTextAlignment(COLUMN_PROJECTS, Qt.AlignmentFlag.AlignCenter)
+        item.setToolTip(COLUMN_PROJECTS, "<br>".join(map(escape, lines)))
 
     def update_state(self, item: QTreeWidgetItem) -> None:
         """Display the state of a service of the list."""
@@ -1281,10 +1534,59 @@ class CatalogDock(QgsDockWidget):
                     self.tr("To check: this URL may be incomplete or not a service.")
                 )
             )
-        self.txt_detail.setHtml(
-            f"<p>{'<br>'.join(lines)}</p>"
-            f"<p>{escape(found_title)}</p><ul>{''.join(items)}</ul>"
-        )
+        html = f"<p>{'<br>'.join(lines)}</p>"
+        if items:
+            html += f"<p>{escape(found_title)}</p><ul>{''.join(items)}</ul>"
+        self.txt_detail.setHtml(html + self._projects_html(entry))
+
+    def _projects_html(self, entry: CatalogEntry) -> str:
+        """List the projects that use a service, for the detail."""
+        if not self.catalog.with_projects:
+            return ""
+        if not is_traceable(entry.service):
+            text = self.tr("The projects do not tell which catalogs were used.")
+            return f"<p>{escape(text)}</p>"
+        parts = []
+        for title, certain in (
+            (self.tr("Used in the projects (double-click to open):"), True),
+            (self.tr("Perhaps used in these projects, with another URL:"), False),
+        ):
+            projects = entry.projects if certain else entry.possible_projects
+            if projects:
+                items = [
+                    self._project_html(entry, project, certain) for project in projects
+                ]
+                parts.append(f"<p>{escape(title)}</p><ul>{''.join(items)}</ul>")
+        if not parts:
+            parts = [f"<p>{escape(self.tr('In none of the projects read.'))}</p>"]
+        return "".join(parts)
+
+    def _project_html(
+        self, entry: CatalogEntry, project: Project, certain: bool
+    ) -> str:
+        """Describe a project that uses a service."""
+        layers = [
+            use.layer
+            for use in entry.uses
+            if use.project is project and use.certain == certain
+        ]
+        texts = [str(project.path.parent)]
+        if names := [name for layer in layers for name in layer.names if name]:
+            texts.append(self.tr("layers: {}").format(self._names(names)))
+        if not certain:
+            texts += [self.displayed_url(layer.url) for layer in layers]
+        if not project.available:
+            date = QLocale().toString(
+                QDateTime.fromSecsSinceEpoch(int(project.date.timestamp())),
+                QLocale.FormatType.ShortFormat,
+            )
+            texts.append(self.tr("not available, read on {}").format(date))
+        label = project.path.name
+        if project.title:
+            label = self.tr("{} ({})").format(label, project.title)
+        # encoded: a path may contain a quote, or look like a relative URL
+        link = f'<a href="{quote(str(project.path), safe="")}">{escape(label)}</a>'
+        return f"<li>{link} - {escape(' - '.join(texts))}</li>"
 
     def copy_url(self, entry: CatalogEntry | None) -> None:
         """Copy the URL of a service, as displayed.
@@ -1324,7 +1626,9 @@ class CatalogDock(QgsDockWidget):
         with_key = [
             entry
             for entry in entries
-            if not entry.connections and mask_secrets(entry.url) != entry.url
+            if entry.sources
+            and not entry.connections
+            and mask_secrets(entry.url) != entry.url
         ]
         if not with_key:
             return entries
@@ -1463,7 +1767,14 @@ class CatalogDock(QgsDockWidget):
             for entry in self.hidden_checked()
             for connection in entry.connections
         }
-        dialog = DeleteDialog(targets, self.displayed_url, folder, self, hidden)
+        projects = {
+            id(connection): [*entry.projects, *entry.possible_projects]
+            for entry in entries
+            for connection in entry.connections
+        }
+        dialog = DeleteDialog(
+            targets, self.displayed_url, folder, self, hidden, projects
+        )
         confirmed = dialog.exec()
         targets = dialog.targets()
         dialog.deleteLater()
@@ -1539,6 +1850,10 @@ class CatalogDock(QgsDockWidget):
 
     # -- Export --------------------------------------------------------------
 
+    def _with_projects(self) -> bool:
+        """Tell if the projects have a column in the exported files."""
+        return self.catalog is not None and self.catalog.with_projects
+
     def _with_plugins(self) -> bool:
         """Tell if the plugins have a column in the exported files."""
         return self.catalog is not None and self.catalog.plugins
@@ -1553,6 +1868,7 @@ class CatalogDock(QgsDockWidget):
             self.tr("Profiles"),
             self.tr("State"),
             *([self.tr("Plugins")] if self._with_plugins() else []),
+            *([self.tr("Projects")] if self._with_projects() else []),
         ]
 
     def fill_export_menu(
@@ -1594,6 +1910,11 @@ class CatalogDock(QgsDockWidget):
                 ", ".join(entry.profiles),
                 self.state_text((entry.service, entry.url)),
                 *([", ".join(entry.plugins)] if self._with_plugins() else []),
+                *(
+                    [", ".join(project.path.name for project in entry.projects)]
+                    if self._with_projects()
+                    else []
+                ),
             ]
             for entry in entries
         ]

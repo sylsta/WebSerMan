@@ -10,11 +10,24 @@ Open the settings with the menu **Plugins > WebSerMan > Settings**. They are als
 | Also search for the services in the installed plugins | Adds the [services of the plugins](catalog.md#services-of-the-plugins) to the catalog. Disabled by default. |
 | Read/write mode: allow deleting connections from the profiles, and putting them back | Adds the [Delete...](catalog.md#delete) button to the catalog, and the **Put back** button to the [archive](catalog.md#archive). Disabled by default: the profiles are then read-only, except for the services that you add to yours. |
 | Hide the passwords and keys contained in the URLs | Replaces what looks like a password or a key by `***`: user information before the server name, parameters such as `apikey` or `token`, and folders of the path that look like a key. Some identifiers that are not secret can be hidden too. Enabled by default. |
+| Services used in the projects | [Projects to read](#services-used-in-the-projects), to know which ones use each service. Disabled by default. |
 | Archive of the services that disappeared | Folder, user name and passwords of the [archive](#archive). |
 | Help | Opens this documentation. |
 | Report an issue | Opens a bug report form, prefilled with your system, QGIS and plugin versions. |
 | Debug mode | Writes detailed messages to the QGIS log. Disabled by default. |
-| Reset settings to factory defaults | Restores the default values, except the ones of the archive. |
+| Reset settings to factory defaults | Restores the default values, except the ones of the projects and of the archive. |
+
+## Services used in the projects
+
+These settings are common to all the QGIS profiles of the computer. They stay on this computer, even if the folder of the archive is shared. See [Services used in the projects](catalog.md#services-used-in-the-projects).
+
+| Item | Role |
+| :--- | :--- |
+| Find the projects that use the services | Enables the search. Disabled by default. |
+| Read the recent projects of each QGIS profile | Adds the projects of the list of recent projects of QGIS. |
+| Folders | Folders where the projects are searched. Uncheck a folder to ignore it without removing it from the list, or its **Subfolders** box to only read its own files. **Last scan** gives the number of projects found, or reports a folder that is not available. |
+| Add..., Remove | Change the list. No file is deleted. |
+| Ignored folders | Names of the subfolders that are not read, separated by commas. `*` replaces any text: `.*` is any hidden folder, `old*` any folder whose name starts with "old". |
 
 ## Archive
 

@@ -3,7 +3,7 @@
 """Window that asks which connections to delete from the QGIS profiles."""
 
 # standard
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Mapping
 from html import escape
 from pathlib import Path
 
@@ -13,9 +13,16 @@ from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import QDialog, QDialogButtonBox, QTreeWidgetItem, QWidget
 
 # project
-from WebSerMan.core.catalog import Connection
+from WebSerMan.core.catalog import Connection, Project
 from WebSerMan.core.profile_scanner import profile_user
 from WebSerMan.gui.labels import service_label
+
+# ############################################################################
+# ########## Globals ###############
+# ##################################
+
+# projects named in the window, the other ones are in the tooltip
+MAX_NAMES: int = 5
 
 # ############################################################################
 # ########## Classes ###############
@@ -32,6 +39,7 @@ class DeleteDialog(QDialog):
         backup_folder: Path,
         parent: QWidget | None = None,
         hidden: Collection[int] = (),
+        projects: Mapping[int, list[Project]] | None = None,
     ) -> None:
         """Constructor.
 
@@ -45,6 +53,8 @@ class DeleteDialog(QDialog):
         :type parent: QWidget | None
         :param hidden: id() of the connections to services hidden in the catalog
         :type hidden: Collection[int]
+        :param projects: projects that use the services, by id() of the connections
+        :type projects: Mapping[int, list[Project]] | None
         """
         super().__init__(parent)
         uic.loadUi(Path(__file__).parent / f"{Path(__file__).stem}.ui", self)
@@ -81,6 +91,7 @@ class DeleteDialog(QDialog):
                     item.setFont(column, font)
             self.tree.addTopLevelItem(item)
         self.lbl_hidden.setVisible(bool(hidden))
+        self.projects = projects or {}
         for column, width in enumerate((200, 150, 110)):
             self.tree.header().resizeSection(column, width)
         self.tree.itemChanged.connect(self.update_button)
@@ -96,7 +107,25 @@ class DeleteDialog(QDialog):
         ]
 
     def update_button(self) -> None:
-        """Display the number of connections on the button."""
-        count = len(self.targets())
+        """Display the number of connections, and the projects that use them."""
+        targets = self.targets()
+        count = len(targets)
+        paths = {
+            project.path: None
+            for _, connection in targets
+            for project in self.projects.get(id(connection), [])
+        }
+        names = [path.name for path in paths]
+        shown = ", ".join(names[:MAX_NAMES]) + (
+            ", ..." if len(names) > MAX_NAMES else ""
+        )
+        self.lbl_projects.setVisible(bool(paths))
+        self.lbl_projects.setText(
+            self.tr(
+                "Projects that use or may use these services: {}. They keep their own copy "
+                "of the address: deleting the connection does not change them."
+            ).format(shown)
+        )
+        self.lbl_projects.setToolTip("<br>".join(escape(str(path)) for path in paths))
         self.btn_delete.setText(self.tr("Delete ({})").format(count))
         self.btn_delete.setEnabled(count > 0)

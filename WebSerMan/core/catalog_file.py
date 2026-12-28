@@ -22,7 +22,15 @@ from WebSerMan.core.archive_record import (
     from_element,
     to_element,
 )
-from WebSerMan.core.catalog import CatalogEntry, Connection, PluginSource
+from WebSerMan.core.catalog import (
+    CatalogEntry,
+    Connection,
+    PluginSource,
+    Project,
+    ProjectLayer,
+)
+from WebSerMan.core.project_reader import READER_VERSION
+from WebSerMan.core.project_usage import attach_projects
 from WebSerMan.core.xml_file import (
     add_options,
     clean,
@@ -38,7 +46,8 @@ from WebSerMan.core.xml_file import (
 # to increase if the structure of the file changes: the older files are then ignored
 FORMAT_VERSION: str = "3"
 # The first version did not have the plugins, and the second one did not have the options of
-# the connections: they can still be read.
+# the connections: they can still be read. The projects did not change the version: the
+# previous versions of the plugin ignore them.
 READABLE_VERSIONS: tuple[str, ...] = ("1", "2", FORMAT_VERSION)
 
 # ############################################################################
@@ -61,6 +70,12 @@ class Catalog:
     plugins: bool = False
     # last complete search in the plugins, None if there is none
     plugins_date: datetime | None = None
+    # search in the projects
+    with_projects: bool = False
+    projects: list[Project] = field(default_factory=list)
+    # projects ignored: not downloaded by a cloud service, or saved in a database
+    not_downloaded: list[str] = field(default_factory=list)
+    in_database: int = 0
     # services of a previous scan that could not be compared, see archive_compare.py
     waiting: list[ArchivedService] = field(default_factory=list)
 
@@ -93,6 +108,9 @@ def write_catalog(path: Path, catalog: Catalog) -> None:
     if catalog.plugins_date is not None:
         root.set("plugins_date", catalog.plugins_date.isoformat(timespec="seconds"))
     for entry in catalog.entries:
+        if entry.only_in_projects:
+            # found again from the projects, see read_catalog()
+            continue
         service = ET.SubElement(
             root,
             "service",
@@ -127,6 +145,8 @@ def write_catalog(path: Path, catalog: Catalog) -> None:
                     "profile_path": clean(str(source.profile_path)),
                 },
             )
+    if catalog.with_projects:
+        _add_projects(root, catalog)
     for unread in catalog.unread:
         ET.SubElement(root, "unread", {"path": clean(unread)})
     for record in catalog.waiting:
@@ -134,6 +154,65 @@ def write_catalog(path: Path, catalog: Catalog) -> None:
 
     path.parent.mkdir(parents=True, exist_ok=True)
     write_xml(path, root)
+
+
+def _add_projects(root: ET.Element, catalog: Catalog) -> None:
+    """Write the projects, with the services that they use."""
+    parent = ET.SubElement(
+        root,
+        "projects",
+        {"reader": READER_VERSION, "in_database": str(catalog.in_database)},
+    )
+    for project in catalog.projects:
+        element = ET.SubElement(
+            parent,
+            "project",
+            {
+                "path": clean(str(project.path)),
+                "title": clean(project.title),
+                "modified": str(project.modified),
+                "size": str(project.size),
+                "date": project.date.isoformat(timespec="seconds"),
+                "available": str(project.available).lower(),
+            },
+        )
+        for layer in project.layers:
+            layer_element = ET.SubElement(
+                element,
+                "layers",
+                {"type": clean(layer.service), "url": clean(layer.url)},
+            )
+            for name in layer.names:
+                ET.SubElement(layer_element, "layer", {"name": clean(name)})
+            add_options(layer_element, layer.options)
+    for path in catalog.not_downloaded:
+        ET.SubElement(parent, "not_downloaded", {"path": clean(path)})
+
+
+def _get_projects(parent: ET.Element) -> list[Project]:
+    """Read the projects written by _add_projects()."""
+    # -1: read again if this version of the plugin reads them in another way
+    same_reader = parent.get("reader") == READER_VERSION
+    return [
+        Project(
+            path=Path(element.attrib["path"]),
+            title=element.attrib["title"],
+            layers=tuple(
+                ProjectLayer(
+                    layer.attrib["type"],
+                    layer.attrib["url"],
+                    tuple(item.attrib["name"] for item in layer.iter("layer")),
+                    get_options(layer),
+                )
+                for layer in element.iter("layers")
+            ),
+            modified=int(element.attrib["modified"]) if same_reader else -1,
+            size=int(element.attrib["size"]),
+            date=datetime.fromisoformat(element.attrib["date"]),
+            available=element.attrib["available"] == "true",
+        )
+        for element in parent.iter("project")
+    ]
 
 
 def read_catalog(path: Path) -> Catalog | None:
@@ -152,8 +231,9 @@ def read_catalog(path: Path) -> Catalog | None:
     if root is None:
         return None
     plugins_date = root.get("plugins_date")
+    parent = root.find("projects")
     try:
-        return Catalog(
+        catalog = Catalog(
             date=datetime.fromisoformat(root.attrib["date"]),
             entries=[
                 CatalogEntry(
@@ -195,7 +275,16 @@ def read_catalog(path: Path) -> Catalog | None:
             plugins_date=(
                 datetime.fromisoformat(plugins_date) if plugins_date else None
             ),
+            with_projects=parent is not None,
             waiting=[from_element(element) for element in root.iter("waiting")],
         )
+        if parent is not None:
+            catalog.projects = _get_projects(parent)
+            catalog.in_database = int(parent.attrib["in_database"])
+            catalog.not_downloaded = [
+                element.attrib["path"] for element in parent.iter("not_downloaded")
+            ]
+            catalog.entries = attach_projects(catalog.entries, catalog.projects)
+        return catalog
     except KeyError as err:
         raise ValueError(f"missing attribute: {err}") from err

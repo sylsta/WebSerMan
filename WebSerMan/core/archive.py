@@ -397,10 +397,12 @@ def _machine() -> bytes:
     then merged, see Archive._update_folder().
     """
     try:
-        if identifier := open_settings(_settings_file()).value("archive/computer"):
+        if identifier := open_settings(common_settings_file()).value(
+            "archive/computer"
+        ):
             return identifier.encode()
         with _lock(default_folder()):
-            settings = open_settings(_settings_file())
+            settings = open_settings(common_settings_file())
             # another QGIS may have written it in the meantime
             identifier = settings.value("archive/computer") or uuid.uuid4().hex
             settings.setValue("archive/computer", identifier)
@@ -432,13 +434,14 @@ def _key(record: ArchivedService) -> str:
 # -- Settings ----------------------------------------------------------------
 
 
-def _settings_file() -> Path:
+def common_settings_file() -> Path:
+    """Settings common to all the profiles of this computer."""
     return default_folder() / "settings.ini"
 
 
 def read_archive_settings() -> ArchiveSettings:
     """Read the settings of the archive."""
-    settings = open_settings(_settings_file())
+    settings = open_settings(common_settings_file())
     folder = settings.value("archive/folder") or ""
     return ArchiveSettings(
         folder=Path(folder) if folder else None,
@@ -452,8 +455,8 @@ def write_archive_settings(archive_settings: ArchiveSettings) -> None:
 
     :raises OSError: if they could not be saved
     """
-    _settings_file().parent.mkdir(parents=True, exist_ok=True)
-    settings = open_settings(_settings_file())
+    common_settings_file().parent.mkdir(parents=True, exist_ok=True)
+    settings = open_settings(common_settings_file())
     folder = "" if archive_settings.is_default_folder else str(archive_settings.folder)
     settings.setValue("archive/folder", folder)
     settings.setValue("archive/owner", archive_settings.owner)
@@ -462,7 +465,7 @@ def write_archive_settings(archive_settings: ArchiveSettings) -> None:
     )
     settings.sync()
     if settings.status() != QSettings.Status.NoError:
-        raise OSError(str(_settings_file()))
+        raise OSError(str(common_settings_file()))
 
 
 # -- Files -------------------------------------------------------------------

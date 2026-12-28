@@ -23,6 +23,9 @@ from typing import Any
 from qgis.core import QgsApplication
 from qgis.PyQt.QtCore import QCoreApplication, QSettings, QStandardPaths
 
+# project
+from WebSerMan.core.catalog import SERVICE_LABELS
+
 # ############################################################################
 # ########## Globals ###############
 # ##################################
@@ -41,21 +44,6 @@ IGNORED_HOMES: tuple[str, ...] = (
     "Public",
     "lost+found",
 )
-
-# Connection types stored by QGIS under a lowercase code, with the label displayed to the
-# user. WMTS layers are read through WMS connections, OGC API - Features through WFS ones.
-SERVICE_LABELS: dict[str, str] = {
-    "wms": "WMS/WMTS",
-    "wfs": "WFS/OGC API Features",
-    "wcs": "WCS",
-    "sensorthings": "SensorThings",
-    "xyz": "XYZ",
-    "vector-tile": "Vector tiles",
-    "arcgisfeatureserver": "ArcGIS REST",
-    "stac": "STAC",
-    # 3D Tiles and the other formats of tiled scenes
-    "tiled-scene": "3D scenes",
-}
 
 # Settings keys that contain the URL of a connection. The connection name may itself
 # contain "/", hence ".+".

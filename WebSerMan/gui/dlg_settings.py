@@ -19,9 +19,15 @@ from qgis.gui import (
     QgsOptionsWidgetFactory,
 )
 from qgis.PyQt import uic
-from qgis.PyQt.QtCore import QUrl, pyqtSignal
+from qgis.PyQt.QtCore import Qt, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices, QIcon
-from qgis.PyQt.QtWidgets import QMessageBox, QWidget
+from qgis.PyQt.QtWidgets import (
+    QFileDialog,
+    QHeaderView,
+    QMessageBox,
+    QTreeWidgetItem,
+    QWidget,
+)
 
 # project
 from WebSerMan.__about__ import (
@@ -39,12 +45,22 @@ from WebSerMan.core.archive import (
     read_archive_settings,
     write_archive_settings,
 )
+from WebSerMan.core.project_settings import (
+    ProjectFolder,
+    ProjectSettings,
+    read_folder_results,
+    read_project_settings,
+    write_project_settings,
+)
 from WebSerMan.gui.online_help import help_url, open_help
 from WebSerMan.toolbelt import PlgLogger, PlgOptionsManager
 from WebSerMan.toolbelt.preferences import PlgSettingsStructure
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+# columns of the folders of projects
+COLUMN_FOLDER, COLUMN_SUBFOLDERS, COLUMN_RESULT = range(3)
 
 # ############################################################################
 # ########## Classes ###############
@@ -114,6 +130,17 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
         self.fw_archive_folder.lineEdit().setPlaceholderText(str(default_folder()))
         self.fw_archive_folder.fileChanged.connect(self.on_archive_folder_changed)
 
+        # projects
+        header = self.tree_projects.header()
+        header.setStretchLastSection(False)
+        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(COLUMN_FOLDER, QHeaderView.ResizeMode.Stretch)
+        self.tree_projects.setTextElideMode(Qt.TextElideMode.ElideMiddle)
+        self.btn_projects_add.clicked.connect(self.add_folder)
+        self.btn_projects_remove.clicked.connect(self.remove_folder)
+        self.opt_projects.toggled.connect(self.update_projects)
+        self.tree_projects.itemSelectionChanged.connect(self.update_projects)
+
         # load previously saved settings
         self.load_settings()
 
@@ -140,6 +167,7 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
         # dump new settings into QgsSettings
         self.plg_settings.save_from_object(settings)
         self.apply_archive()
+        self.apply_projects()
         self.settings_applied.emit()
 
         if __debug__:
@@ -162,6 +190,9 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
         # confidentiality
         self.opt_mask_secrets.setChecked(settings.mask_secrets)
 
+        # projects, common to all the profiles
+        self.load_projects()
+
         # archive, common to all the profiles
         archive = read_archive_settings()
         self.fw_archive_folder.blockSignals(True)
@@ -175,6 +206,116 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
         # global
         self.opt_debug.setChecked(settings.debug_mode)
         self.lbl_version_saved_value.setText(settings.version)
+
+    # -- Projects ------------------------------------------------------------
+
+    def load_projects(self) -> None:
+        """Load where the projects are searched into the form."""
+        settings = read_project_settings()
+        results = read_folder_results()
+        self.opt_projects.setChecked(settings.enabled)
+        self.opt_projects_recent.setChecked(settings.recent)
+        self.txt_projects_ignored.setText(", ".join(settings.ignored))
+        self.tree_projects.clear()
+        for folder in settings.folders:
+            result = results.get(folder.path)
+            text = ""
+            if result is not None:
+                text = (
+                    self.tr("{} project(s)").format(result.count)
+                    if result.available
+                    else self.tr("Folder not available")
+                )
+            self.show_folder(folder, text)
+        self.update_projects()
+
+    def show_folder(self, folder: ProjectFolder, result: str = "") -> QTreeWidgetItem:
+        """Add a line to the list of folders.
+
+        :param folder: folder of projects
+        :type folder: ProjectFolder
+        :param result: what the last search found, empty if there was none
+        :type result: str
+        """
+        checked, unchecked = Qt.CheckState.Checked, Qt.CheckState.Unchecked
+        item = QTreeWidgetItem([folder.path, "", result])
+        item.setCheckState(COLUMN_FOLDER, checked if folder.enabled else unchecked)
+        item.setCheckState(
+            COLUMN_SUBFOLDERS, checked if folder.subfolders else unchecked
+        )
+        item.setToolTip(COLUMN_FOLDER, folder.path)
+        self.tree_projects.addTopLevelItem(item)
+        return item
+
+    def add_folder(self) -> None:
+        """Ask for a folder, and add it to the list."""
+        path = QFileDialog.getExistingDirectory(self, self.tr("Folder of projects"))
+        if not path:
+            return
+        known = [folder.path for folder in self.projects_form().folders]
+        if path in known:
+            item = self.tree_projects.topLevelItem(known.index(path))
+        else:
+            item = self.show_folder(ProjectFolder(path))
+        self.tree_projects.setCurrentItem(item)
+
+    def remove_folder(self) -> None:
+        """Remove the selected folder from the list. Nothing is deleted on the disk."""
+        for item in self.tree_projects.selectedItems():
+            self.tree_projects.takeTopLevelItem(
+                self.tree_projects.indexOfTopLevelItem(item)
+            )
+
+    def update_projects(self) -> None:
+        """Enable what can be used."""
+        enabled = self.opt_projects.isChecked()
+        for widget in (
+            self.opt_projects_recent,
+            self.tree_projects,
+            self.btn_projects_add,
+            self.lbl_projects_ignored,
+            self.txt_projects_ignored,
+        ):
+            widget.setEnabled(enabled)
+        self.btn_projects_remove.setEnabled(
+            enabled and bool(self.tree_projects.selectedItems())
+        )
+
+    def projects_form(self) -> ProjectSettings:
+        """Settings of the projects, as chosen by the user."""
+        checked = Qt.CheckState.Checked
+        count = self.tree_projects.topLevelItemCount()
+        items = map(self.tree_projects.topLevelItem, range(count))
+        ignored = self.txt_projects_ignored.text().split(",")
+        return ProjectSettings(
+            enabled=self.opt_projects.isChecked(),
+            recent=self.opt_projects_recent.isChecked(),
+            folders=tuple(
+                ProjectFolder(
+                    item.text(COLUMN_FOLDER),
+                    item.checkState(COLUMN_FOLDER) == checked,
+                    item.checkState(COLUMN_SUBFOLDERS) == checked,
+                )
+                for item in items
+            ),
+            ignored=tuple(name.strip() for name in ignored if name.strip()),
+        )
+
+    def apply_projects(self) -> None:
+        """Save where the projects are searched."""
+        settings = self.projects_form()
+        if settings == read_project_settings():
+            return
+        try:
+            write_project_settings(settings)
+        except OSError as err:
+            QMessageBox.warning(
+                self,
+                self.tr("Services used in the projects"),
+                self.tr("The settings of the projects were not saved: {}").format(err),
+            )
+
+    # -- Archive -------------------------------------------------------------
 
     def archive_settings(self) -> ArchiveSettings:
         """Settings of the archive, as typed by the user."""
@@ -256,8 +397,8 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
     def on_reset_settings(self) -> None:
         """Reset settings to default values (set in preferences.py module).
 
-        The ones of the archive are common to all the profiles: they are left as they are,
-        because the archive would move.
+        The ones of the archive and of the projects are common to all the profiles: they
+        are left as they are, because the archive would move and the folders be lost.
         """
         default_settings: PlgSettingsStructure = PlgSettingsStructure()
 

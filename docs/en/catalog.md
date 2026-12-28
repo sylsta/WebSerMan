@@ -21,7 +21,8 @@ Each service appears once: the connections of the same type to the same address,
 | Filters | Displays or hides the lists of filters below. The number of active filters is displayed on the button, and their values in its tooltip. The filters are not kept when QGIS is closed. |
 | Reset | Displayed if a search or a filter is active: clears all of them. |
 | Type, Profile | Keep the services of one type, or of one profile. **Active profile** is the one that QGIS is using. |
-| Source | Displayed if the [search in the plugins](#services-of-the-plugins) is enabled: keeps the services of the connections, of the plugins, or the URLs of the plugins to check. |
+| Source | Displayed if the search in the [plugins](#services-of-the-plugins) or in the [projects](#services-used-in-the-projects) is enabled: keeps the services of the connections, of the plugins, the URLs of the plugins to check, or the services that are only in projects. |
+| Projects | Displayed if the [search in the projects](#services-used-in-the-projects) is enabled: keeps the services used in projects, perhaps used, or in none of the projects read. |
 | State | Keeps the services available, in error, not tested... Active once services have been tested. The services being tested stay in the list until the end of the test. |
 | Group by | Groups the list by server, type, profile, or plugin if the search in the plugins is enabled. **None** displays a single list, without groups. |
 | Column titles | A click sorts the services by this column, in each group, another click reverses the order. The edge of a title changes the width of its column, and **Service** takes the remaining space. The tooltip of a service displays its full name and its URL. |
@@ -83,6 +84,8 @@ A window lists each connection with its profile: uncheck the ones to keep, then 
 
 If one of these profiles is open in another QGIS window, close that window first. The profiles of the other users of the computer are never changed.
 
+If the [search in the projects](#services-used-in-the-projects) is enabled, the window names the projects that use the services. A project keeps its own copy of the address: deleting the connection does not change it.
+
 The deleted connections are also added to the [archive](#archive), which can put them back one by one. To restore a whole profile, close QGIS, then replace its settings file with the copy. The file `origins.txt` of the backup gives its location.
 
 !!! warning
@@ -136,6 +139,23 @@ All the plugins of the scanned profiles are read, even the disabled ones. Their 
 !!! note
     The search recognizes the usual forms of addresses: `SERVICE=WMS`, `/wfs`, `{z}/{x}/{y}`, `/rest/services`... It does not see the addresses downloaded by a plugin when it runs, nor most of the ones built by its code. Comments, documentation, tests and files over 5 MB are ignored.
 
+## Services used in the projects
+
+To know which projects use each service, enable **Find the projects that use the services** in the [settings](settings.md#services-used-in-the-projects). It is disabled by default.
+
+![Services used in the projects, with the projects of the selected service](img/projects.png){ width="620" }
+
+The projects read are the recent ones of each of your QGIS profiles, up to 20 per profile by default in QGIS, and the ones of the folders that you choose. To add a folder, use the settings, or **Add a folder of projects...** in the arrow of **Refresh**. The `.qgs` and `.qgz` files are only read: they are neither opened in QGIS nor changed. The search is done in the background, **Stop** interrupts it, and the projects that did not change are not read again.
+
+- The **Projects** column gives the number of projects that use the service. **1 ?** means perhaps used: a project uses the same server and the same path, but with another key, another `map` parameter, or `http` instead of `https`. A dash is displayed for the catalogs (STAC, OGC CSW, OGC API - Records), because a project does not tell which catalog its layers come from.
+- The details of a service list the projects, with the layers concerned. A **double-click** on a project opens it, after QGIS asked to save the current one if needed.
+- A service that is in a project but in no connection is also displayed, with a count of 0. It can be tested, exported and added to your profile, but not deleted.
+- If a folder is not available, such as a disk that is not plugged in, the last known content of its projects is kept, with its date.
+- Nothing is added to the [archive](#archive) when a project is deleted or a folder removed from the settings.
+
+!!! warning
+    "In none of the projects read" does not mean "unused": the service may be used in a project that was not read. The projects saved in PostgreSQL or in a GeoPackage are not read, nor the layers of a project embedded in another one, nor the files that Nextcloud, OneDrive or iCloud did not download on the computer. The tooltip of the last line of the panel gives the number of projects read and ignored.
+
 ## Archive
 
 The services that disappear are kept in the **Archive** tab: the ones of a deleted profile, of a deleted or updated plugin, or of a deleted connection. The title of the tab gives their number.
@@ -144,7 +164,7 @@ The services that disappear are kept in the **Archive** tab: the ones of a delet
 
 Each scan is compared with the previous one. What appears and disappears between two scans is therefore never seen: **Refresh** the catalog from time to time. The services deleted with WebSerMan are archived at once.
 
-A service that the catalog still contains, in another profile for example, is hidden: **Also display the services still in the catalog** displays it. A profile that could not be read, or an option that you disabled, archives nothing. Neither are the profiles of the other users of the computer, nor the URLs to check of the plugins.
+A service that the catalog still contains, in another profile for example, is hidden: **Also display the services still in the catalog** displays it. A profile that could not be read, or an option that you disabled, archives nothing. Neither are the profiles of the other users of the computer, the URLs to check of the plugins, nor the services that are only in projects.
 
 | Action | Purpose |
 | :--- | :--- |
@@ -174,7 +194,7 @@ By default, the archive is in the folder `QGIS/WebSerMan`, beside the folders `Q
 The result of the scan is saved in the folder of the active profile (**Settings > User Profiles > Open Active Profile Folder**), in the file `WebSerMan/scan.xml`. It is kept when the plugin is updated or uninstalled.
 
 !!! warning
-    This file contains the complete URLs, with their passwords and keys. On Linux and macOS, only your account can read it. On Windows, it has the access rights of the profile folder. Do not share it.
+    This file contains the complete URLs, with their passwords and keys, including the ones of the projects read. On Linux and macOS, only your account can read it. On Windows, it has the access rights of the profile folder. Do not share it.
 
 ## Services listed
 

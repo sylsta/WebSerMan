@@ -159,6 +159,9 @@ def find_source(entry: CatalogEntry) -> tuple[str, dict[str, Any]] | None:
         for path in settings_files(connection):
             if options := read_options(path, service):
                 return connection.name, options
+    # layers of the projects: they also have the zoom levels, the user name...
+    if uses := [use for use in entry.uses if use.certain]:
+        return entry.names[0], uses[0].layer.options | {"url": uses[0].layer.url}
     if not entry.sources:
         return None
     # service of a plugin: nothing else than its URL is known

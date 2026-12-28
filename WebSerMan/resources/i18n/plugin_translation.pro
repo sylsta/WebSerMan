@@ -19,6 +19,11 @@ SOURCES =	../../WebSerMan_main.py \
 	../../core/plugin_scanner.py \
 	../../core/plugin_task.py \
 	../../core/profile_scanner.py \
+	../../core/project_reader.py \
+	../../core/project_scanner.py \
+	../../core/project_settings.py \
+	../../core/project_task.py \
+	../../core/project_usage.py \
 	../../core/secrets.py \
 	../../core/xml_file.py \
 	../../gui/dlg_delete.py \

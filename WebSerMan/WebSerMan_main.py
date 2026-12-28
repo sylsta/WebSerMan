@@ -84,6 +84,7 @@ class WebSerManPlugin:
         self.dock_catalog.opened.connect(self.dock_catalog.load_if_needed)
         self.dock_catalog.settings_requested.connect(self.open_settings)
         self.dock_catalog.layer_requested.connect(self.add_layer)
+        self.dock_catalog.project_requested.connect(self.open_project)
         # refreshes the browser and the data source manager
         self.dock_catalog.connections_changed.connect(self.iface.reloadConnections)
         self.options_factory.settings_applied.connect(
@@ -178,6 +179,24 @@ class WebSerManPlugin:
             self.iface.addRasterLayer(uri, name, "wms")
         else:
             self.iface.addVectorTileLayer(uri, name)
+
+    def open_project(self, path: str) -> None:
+        """Open a project, in place of the current one.
+
+        :param path: .qgs or .qgz file
+        :type path: str
+        """
+        if not Path(path).is_file():
+            self.log(
+                message=self.tr("This project is not available: {}").format(path),
+                log_level=Qgis.MessageLevel.Warning,
+                push=True,
+            )
+            return
+        # QGIS does not ask to save the current project when a plugin opens another one: a
+        # new project is created first, which does it. False if the user cancels.
+        if self.iface.newProject(True):
+            self.iface.addProject(path)
 
     def unload(self) -> None:
         """Clean up everything set by initGui() and the constructor. Called by QGIS when

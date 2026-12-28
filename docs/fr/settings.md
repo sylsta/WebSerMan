@@ -10,11 +10,24 @@ Ouvrez les paramètres avec le menu **Extensions > WebSerMan > Paramètres**. Il
 | Chercher aussi les services dans les extensions installées | Ajoute les [services des extensions](catalog.md#services-des-extensions) au catalogue. Désactivé par défaut. |
 | Mode lecture/écriture : permettre de supprimer des connexions des profils et de les remettre | Ajoute le bouton [Supprimer...](catalog.md#supprimer) au catalogue, et le bouton **Remettre en place** aux [archives](catalog.md#archives). Désactivé par défaut : les profils sont alors en lecture seule, sauf pour les services que vous ajoutez au vôtre. |
 | Masquer les mots de passe et clés contenus dans les URL | Remplace par `***` ce qui ressemble à un mot de passe ou à une clé : identifiants placés avant le nom du serveur, paramètres comme `apikey` ou `token`, et dossiers du chemin qui ressemblent à une clé. Des identifiants qui ne sont pas secrets peuvent aussi être masqués. Activé par défaut. |
+| Services utilisés dans les projets | [Projets à lire](#services-utilises-dans-les-projets), pour savoir lesquels utilisent chaque service. Désactivé par défaut. |
 | Archives des services disparus | Dossier, nom d'utilisateur et mots de passe des [archives](#archives). |
 | Aide | Ouvre cette documentation. |
 | Signaler un problème | Ouvre un formulaire de rapport de bug, prérempli avec les versions du système, de QGIS et de l'extension. |
 | Mode débogage | Écrit des messages détaillés dans le journal de QGIS. Désactivé par défaut. |
-| Rétablir les paramètres par défaut | Restaure les valeurs par défaut, sauf celles des archives. |
+| Rétablir les paramètres par défaut | Restaure les valeurs par défaut, sauf celles des projets et des archives. |
+
+## Services utilisés dans les projets
+
+Ces paramètres sont communs à tous les profils QGIS de l'ordinateur. Ils restent sur cet ordinateur, même si le dossier des archives est partagé. Voir [Services utilisés dans les projets](catalog.md#services-utilises-dans-les-projets).
+
+| Élément | Rôle |
+| :--- | :--- |
+| Rechercher les projets qui utilisent les services | Active la recherche. Désactivé par défaut. |
+| Lire les projets récents de chaque profil QGIS | Ajoute les projets de la liste des projets récents de QGIS. |
+| Dossiers | Dossiers où les projets sont cherchés. Décochez un dossier pour l'ignorer sans le retirer de la liste, ou sa case **Sous-dossiers** pour ne lire que ses propres fichiers. **Dernier scan** donne le nombre de projets trouvés, ou signale un dossier indisponible. |
+| Ajouter..., Retirer | Modifient la liste. Aucun fichier n'est supprimé. |
+| Dossiers ignorés | Noms des sous-dossiers qui ne sont pas lus, séparés par des virgules. `*` remplace n'importe quel texte : `.*` désigne tous les dossiers cachés, `old*` tous ceux dont le nom commence par « old ». |
 
 ## Archives
 

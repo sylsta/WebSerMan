@@ -21,7 +21,8 @@ Chaque service apparaît une seule fois : les connexions du même type vers la m
 | Filtres | Affiche ou masque les listes de filtres ci-dessous. Le nombre de filtres actifs est affiché sur le bouton, et leurs valeurs dans son infobulle. Les filtres ne sont pas conservés à la fermeture de QGIS. |
 | Réinitialiser | Affiché si une recherche ou un filtre est actif : les efface tous. |
 | Type, Profil | Gardent les services d'un type ou d'un profil. **Profil actif** est celui que QGIS utilise en ce moment. |
-| Source | Affiché si la [recherche dans les extensions](#services-des-extensions) est activée : garde les services des connexions, ceux des extensions, ou les URL des extensions à vérifier. |
+| Source | Affiché si la recherche dans les [extensions](#services-des-extensions) ou dans les [projets](#services-utilises-dans-les-projets) est activée : garde les services des connexions, ceux des extensions, les URL des extensions à vérifier, ou les services présents seulement dans des projets. |
+| Projets | Affiché si la [recherche dans les projets](#services-utilises-dans-les-projets) est activée : garde les services utilisés dans des projets, peut-être utilisés, ou présents dans aucun des projets lus. |
 | État | Garde les services disponibles, en erreur, non testés... Actif une fois que des services ont été testés. Les services en cours de test restent dans la liste jusqu'à la fin du test. |
 | Grouper par | Groupe la liste par serveur, type, profil, ou extension si la recherche dans les extensions est activée. **Aucun** affiche une seule liste, sans groupes. |
 | Titres des colonnes | Un clic trie les services selon cette colonne, dans chaque groupe, un autre clic inverse l'ordre. Le bord d'un titre change la largeur de sa colonne, et **Service** prend la place restante. L'infobulle d'un service affiche son nom complet et son URL. |
@@ -83,6 +84,8 @@ Une fenêtre liste chaque connexion avec son profil : décochez celles à garder
 
 Si l'un de ces profils est ouvert dans une autre fenêtre QGIS, fermez d'abord cette fenêtre. Les profils des autres utilisateurs de l'ordinateur ne sont jamais modifiés.
 
+Si la [recherche dans les projets](#services-utilises-dans-les-projets) est activée, la fenêtre nomme les projets qui utilisent les services. Un projet garde sa propre copie de l'adresse : supprimer la connexion ne le modifie pas.
+
 Les connexions supprimées sont aussi ajoutées aux [archives](#archives), qui permettent de les remettre une par une. Pour restaurer un profil entier, fermez QGIS, puis remplacez son fichier de réglages par la copie. Le fichier `origins.txt` de la sauvegarde indique son emplacement.
 
 !!! warning "Attention"
@@ -136,6 +139,23 @@ Toutes les extensions des profils scannés sont lues, même celles qui sont dés
 !!! note
     La recherche reconnaît les formes habituelles d'adresses : `SERVICE=WMS`, `/wfs`, `{z}/{x}/{y}`, `/rest/services`... Elle ne voit ni les adresses téléchargées par une extension à l'exécution, ni la plupart de celles construites par son code. Les commentaires, la documentation, les tests et les fichiers de plus de 5 Mo sont ignorés.
 
+## Services utilisés dans les projets
+
+Pour savoir quels projets utilisent chaque service, activez **Rechercher les projets qui utilisent les services** dans les [paramètres](settings.md#services-utilises-dans-les-projets). L'option est désactivée par défaut.
+
+![Services utilisés dans les projets, avec les projets du service sélectionné](img/projects.png){ width="620" }
+
+Les projets lus sont les projets récents de chacun de vos profils QGIS, 20 par profil au plus par défaut dans QGIS, et ceux des dossiers que vous choisissez. Pour ajouter un dossier, utilisez les paramètres, ou **Ajouter un dossier de projets...** dans la flèche d'**Actualiser**. Les fichiers `.qgs` et `.qgz` sont seulement lus : ils ne sont ni ouverts dans QGIS, ni modifiés. La recherche se fait en arrière-plan, **Arrêter** l'interrompt, et les projets inchangés ne sont pas relus.
+
+- La colonne **Projets** donne le nombre de projets qui utilisent le service. **1 ?** signifie peut-être utilisé : un projet utilise le même serveur et le même chemin, mais avec une autre clé, un autre paramètre `map`, ou `http` au lieu de `https`. Un tiret est affiché pour les catalogues (STAC, OGC CSW, OGC API - Records), car un projet ne dit pas de quel catalogue viennent ses couches.
+- Le détail d'un service liste les projets, avec les couches concernées. Un **double-clic** sur un projet l'ouvre, après que QGIS a proposé d'enregistrer le projet en cours si nécessaire.
+- Un service présent dans un projet mais dans aucune connexion est affiché aussi, avec un nombre de 0. Il peut être testé, exporté et ajouté à votre profil, mais pas supprimé.
+- Si un dossier est indisponible, par exemple sur un disque débranché, le dernier contenu connu de ses projets est conservé, avec sa date.
+- Rien n'est ajouté aux [archives](#archives) quand un projet est supprimé ou qu'un dossier est retiré des paramètres.
+
+!!! warning "Attention"
+    « Dans aucun des projets lus » ne veut pas dire « inutilisé » : le service peut servir dans un projet qui n'a pas été lu. Les projets enregistrés dans PostgreSQL ou dans un GeoPackage ne sont pas lus, ni les couches d'un projet intégrées dans un autre, ni les fichiers que Nextcloud, OneDrive ou iCloud n'ont pas téléchargés sur l'ordinateur. L'infobulle de la dernière ligne du panneau donne le nombre de projets lus et ignorés.
+
 ## Archives
 
 Les services qui disparaissent sont conservés dans l'onglet **Archives** : ceux d'un profil supprimé, d'une extension supprimée ou mise à jour, ou d'une connexion supprimée. Le titre de l'onglet donne leur nombre.
@@ -144,7 +164,7 @@ Les services qui disparaissent sont conservés dans l'onglet **Archives** : ceux
 
 Chaque scan est comparé au précédent. Ce qui apparaît et disparaît entre deux scans n'est donc jamais vu : **actualisez** le catalogue de temps en temps. Les services supprimés avec WebSerMan sont archivés tout de suite.
 
-Un service que le catalogue contient encore, dans un autre profil par exemple, est masqué : **Afficher aussi les services encore au catalogue** l'affiche. Un profil qui n'a pas pu être lu, ou une option que vous avez désactivée, n'archive rien. Les profils des autres utilisateurs de l'ordinateur et les URL à vérifier des extensions ne sont pas archivés non plus.
+Un service que le catalogue contient encore, dans un autre profil par exemple, est masqué : **Afficher aussi les services encore au catalogue** l'affiche. Un profil qui n'a pas pu être lu, ou une option que vous avez désactivée, n'archive rien. Les profils des autres utilisateurs de l'ordinateur, les URL à vérifier des extensions et les services présents seulement dans des projets ne sont pas archivés non plus.
 
 | Action | Rôle |
 | :--- | :--- |
@@ -174,7 +194,7 @@ Par défaut, les archives sont dans le dossier `QGIS/WebSerMan`, à côté des d
 Le résultat du scan est enregistré dans le dossier du profil actif (**Préférences > Profils utilisateurs > Ouvrir le dossier du profil actif**), dans le fichier `WebSerMan/scan.xml`. Il est conservé quand l'extension est mise à jour ou désinstallée.
 
 !!! warning "Attention"
-    Ce fichier contient les URL complètes, avec leurs mots de passe et clés. Sous Linux et macOS, seul votre compte peut le lire. Sous Windows, il a les droits d'accès du dossier du profil. Ne le partagez pas.
+    Ce fichier contient les URL complètes, avec leurs mots de passe et clés, y compris celles des projets lus. Sous Linux et macOS, seul votre compte peut le lire. Sous Windows, il a les droits d'accès du dossier du profil. Ne le partagez pas.
 
 ## Services listés
 

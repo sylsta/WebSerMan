@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Folder of the archive in the settings: it can be shared between several computers or people, without the passwords and keys by default
 - Search for the web services contained in the installed plugins (setting, disabled by default), without running their code
 - Actions on the checked services: export, copy to the active profile, and deletion from the profiles in read/write mode (setting), after a backup
+- Services used in the projects: number and list of the projects that use each service, among the recent projects and the folders chosen (setting, disabled by default)
 - The last scan is saved in the folder of the active profile
 - Passwords and keys contained in the URLs are hidden by default (setting)
 - Setting to also scan the profiles of the other users of the computer

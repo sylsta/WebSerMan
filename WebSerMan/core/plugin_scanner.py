@@ -25,9 +25,13 @@ from urllib.parse import unquote, urlsplit
 
 # project
 from WebSerMan.__about__ import DIR_PLUGIN_ROOT
-from WebSerMan.core.catalog import PluginSource
-from WebSerMan.core.profile_scanner import (
+from WebSerMan.core.catalog import (
+    ARCGIS_URL,
+    REQUEST_PARAMETERS,
     SERVICE_LABELS,
+    PluginSource,
+)
+from WebSerMan.core.profile_scanner import (
     SETTINGS_FOLDERS,
     ScannedProfile,
     open_settings,
@@ -99,22 +103,6 @@ OGC_CODES: dict[str, str] = {
 # ".../wms", ".../WMSServer", ".../WMTSCapabilities.xml"
 OGC_FOLDER: re.Pattern = re.compile(
     r"^(wms|wmts|wfs|wcs|csw)(server|capabilities\.xml)?$"
-)
-# Parameters of a request, which are not in the URL of a connection. The others, such as
-# "map" or a key, belong to it.
-REQUEST_PARAMETERS: frozenset[str] = frozenset(
-    ("service", "request", "version", "layers", "layer", "styles", "style", "crs")
-    + ("srs", "bbox", "width", "height", "format", "transparent", "tilematrixset")
-    + ("tilematrix", "tilerow", "tilecol", "typename", "typenames", "outputformat")
-    + ("srsname", "count", "maxfeatures", "startindex", "resulttype", "coverage")
-    + ("coverageid", "exceptions", "info_format", "query_layers", "feature_count")
-    + ("i", "j", "x", "y", "dpi", "map_resolution", "format_options", "cql_filter")
-    + ("filter", "propertyname", "featureid", "sld", "sld_body", "legend_options")
-    + ("elementsetname", "constraint", "constraintlanguage", "namespaces")
-)
-ARCGIS: re.Pattern = re.compile(
-    r"^(?P<url>.*/rest/services(?:/.*?/(?:Map|Feature|Image)Server)?)(?=/|$)",
-    re.IGNORECASE,
 )
 
 # keys that contain the name of a service, beside its URL
@@ -230,7 +218,7 @@ def identify(url: str) -> tuple[str, str, bool] | None:
         return None
     elif ogc := _identify_ogc(url, parts):
         found = ogc
-    elif match := ARCGIS.match(parts.path):
+    elif match := ARCGIS_URL.match(parts.path):
         arcgis_url = parts._replace(path=match["url"], query="").geturl()
         if not re.search(r"server$", match["url"], re.IGNORECASE):
             # folder of a server
