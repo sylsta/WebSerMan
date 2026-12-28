@@ -20,6 +20,7 @@ Each service appears once: the connections of the same type to the same address,
 | Type, Profile | Keep the services of one type, or of one profile. |
 | Group by | Groups the list by server, type or profile. |
 | Column titles | A click sorts the services of each group by this column, another click reverses the order. |
+| Count | Number of connections to the service, in all the profiles, even if the list is filtered. |
 | Boxes | Check services. They stay checked when the list is filtered, sorted or grouped differently, until QGIS is closed. They have no effect yet. |
 | Details | Displays the URL of the selected service, and the profiles where it is, with its name in each one. |
 | Test | Tests the services displayed in the list, see [state of the services](#state-of-the-services). |

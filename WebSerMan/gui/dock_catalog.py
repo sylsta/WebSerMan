@@ -40,7 +40,7 @@ from WebSerMan.gui.service_tester import ServiceTester
 from WebSerMan.toolbelt import PlgLogger, PlgOptionsManager
 
 # columns of the list
-COLUMN_NAME, COLUMN_TYPE, COLUMN_STATE, COLUMN_PROFILES = range(4)
+COLUMN_NAME, COLUMN_TYPE, COLUMN_STATE, COLUMN_COUNT, COLUMN_PROFILES = range(5)
 
 # ############################################################################
 # ########## Classes ###############
@@ -56,7 +56,13 @@ class ServiceItem(QTreeWidgetItem):
 
     def __lt__(self, other: QTreeWidgetItem) -> bool:
         """Compare the texts of the sorted column, then the names if they are equal."""
-        for column in (self.treeWidget().sortColumn(), COLUMN_NAME):
+        sort_column = self.treeWidget().sortColumn()
+        if sort_column == COLUMN_COUNT:
+            # as numbers: 9 is before 10
+            counts = [int(item.text(COLUMN_COUNT)) for item in (self, other)]
+            if counts[0] != counts[1]:
+                return counts[0] < counts[1]
+        for column in (sort_column, COLUMN_NAME):
             if order := self.collator.compare(self.text(column), other.text(column)):
                 return order < 0
         return False
@@ -144,9 +150,10 @@ class CatalogDock(QgsDockWidget):
         header = self.tree.header()
         header.setStretchLastSection(True)
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
-        header.resizeSection(COLUMN_NAME, 165)
-        header.resizeSection(COLUMN_TYPE, 75)
-        header.resizeSection(COLUMN_STATE, 120)
+        header.resizeSection(COLUMN_NAME, 145)
+        header.resizeSection(COLUMN_TYPE, 70)
+        header.resizeSection(COLUMN_STATE, 110)
+        header.resizeSection(COLUMN_COUNT, 65)
         # The sorting of QTreeWidget is not used: it would also move the groups, and the
         # services during a test.
         header.setSectionsClickable(True)
@@ -315,11 +322,13 @@ class CatalogDock(QgsDockWidget):
                         ", ".join(entry.names),
                         service_label(entry.service),
                         "",
+                        str(len(entry.connections)),
                         ", ".join(entry.profiles),
                     ]
                 )
                 item.setData(0, Qt.ItemDataRole.UserRole, entry)
                 item.setToolTip(COLUMN_NAME, escape(self.displayed_url(entry.url)))
+                item.setTextAlignment(COLUMN_COUNT, Qt.AlignmentFlag.AlignCenter)
                 self._show_checked(item, key in self.checked)
                 self.items.setdefault(key, []).append(item)
                 self.update_state(item)

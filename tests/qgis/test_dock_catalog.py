@@ -24,6 +24,7 @@ from qgis.testing import start_app, unittest
 from WebSerMan.core.availability import AUTHENTICATION, Availability
 from WebSerMan.core.profile_scanner import ScannedProfile, ScanResult, WebService
 from WebSerMan.gui.dock_catalog import (
+    COLUMN_COUNT,
     COLUMN_NAME,
     COLUMN_STATE,
     COLUMN_TYPE,
@@ -221,6 +222,27 @@ class TestCatalogDock(unittest.TestCase):
         # and kept by a new scan
         self.dock.scan()
         self.assertEqual(self.groups()[second], ["Ortho", "<b>Tiles</b>"])
+
+    def test_count(self) -> None:
+        """The connections of all the profiles are counted, and sorted as numbers."""
+        many = [WebService("XYZ", "Ten", "https://c.org/{z}")] * 10
+        few = [WebService("XYZ", "Nine", "https://c.org/9/{z}")] * 9
+        profile = ScannedProfile("QGIS3", Path("/p/default"), [*many, *few])
+        self.scan_profiles.return_value.profiles.append(profile)
+        self.dock.scan()
+        # whatever the filter
+        self.dock.cbb_profile.setCurrentIndex(
+            self.dock.cbb_profile.findData("QGIS4/default")
+        )
+        (item,) = self.dock.items["WMS/WMTS", "https://a.org/wms?key=abc"]
+        self.assertEqual(item.text(COLUMN_COUNT), "2")
+
+        self.dock.cbb_profile.setCurrentIndex(0)
+        header = self.dock.tree.header()
+        header.setSortIndicator(COLUMN_COUNT, Qt.SortOrder.AscendingOrder)
+        self.assertEqual(self.groups()["c.org (2)"], ["Nine", "Ten"])
+        header.setSortIndicator(COLUMN_COUNT, Qt.SortOrder.DescendingOrder)
+        self.assertEqual(self.groups()["c.org (2)"], ["Ten", "Nine"])
 
     def test_check(self) -> None:
         """The checked services stay checked, whatever is displayed."""

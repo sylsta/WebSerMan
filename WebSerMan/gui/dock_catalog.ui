@@ -250,6 +250,14 @@
            </column>
            <column>
             <property name="text">
+             <string>Count</string>
+            </property>
+            <property name="toolTip">
+             <string>Number of connections to the service, in all the profiles</string>
+            </property>
+           </column>
+           <column>
+            <property name="text">
              <string>Profiles</string>
             </property>
            </column>

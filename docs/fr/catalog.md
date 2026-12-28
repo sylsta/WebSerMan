@@ -20,6 +20,7 @@ Chaque service apparaît une seule fois : les connexions du même type vers la m
 | Type, Profil | Gardent les services d'un type ou d'un profil. |
 | Grouper par | Groupe la liste par serveur, type ou profil. |
 | Titres des colonnes | Un clic trie les services de chaque groupe selon cette colonne, un autre clic inverse l'ordre. |
+| Nombre | Nombre de connexions vers le service, dans tous les profils, même si la liste est filtrée. |
 | Cases | Cochent des services. Ils restent cochés quand la liste est filtrée, triée ou groupée autrement, jusqu'à la fermeture de QGIS. Elles n'ont pas encore d'effet. |
 | Détail | Affiche l'URL du service sélectionné et les profils où il se trouve, avec son nom dans chacun. |
 | Tester | Teste les services affichés dans la liste, voir [état des services](#etat-des-services). |
