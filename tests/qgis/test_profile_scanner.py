@@ -21,7 +21,7 @@ from qgis.testing import start_app, unittest
 
 # project
 from WebSerMan.core.profile_scanner import (
-    OgcService,
+    WebService,
     list_data_folders,
     read_services,
     scan_profiles,
@@ -55,7 +55,7 @@ class TestProfileScanner(unittest.TestCase):
         return path
 
     def test_service_types(self) -> None:
-        """OGC services are found, other connections and settings are ignored."""
+        """All the types of web services are found, other settings are ignored."""
         path = self.root / "QGIS3.ini"
         settings = QSettings(str(path), QSettings.Format.IniFormat)
         ows = "connections/ows/items"
@@ -72,6 +72,9 @@ class TestProfileScanner(unittest.TestCase):
             "MetaSearch/timeout": 10,
             "connections/xyz/items/osm/url": "https://tile.org/{z}/{x}/{y}.png",
             "qgis/connections-xyz/osm/url": "https://tile.org/{z}/{x}/{y}.png",
+            "connections/vector-tile/items/vt/url": "https://v.org/{z}/{x}/{y}.pbf",
+            "connections/arcgisfeatureserver/items/esri/url": "https://g.org/rest",
+            "connections/cloud/items/bucket/path": "data",
         }.items():
             settings.setValue(key, value)
         settings.sync()
@@ -79,12 +82,15 @@ class TestProfileScanner(unittest.TestCase):
         self.assertEqual(
             read_services(path),
             [
-                OgcService("OGC API - Records", "rec", "https://f.org/records"),
-                OgcService("OGC CSW 2.0.2", "cat", "https://e.org/csw"),
-                OgcService("SensorThings", "sta", "https://d.org/v1.1"),
-                OgcService("WCS", "cov", "https://c.org/wcs"),
-                OgcService("WFS/OGC API Features", "a\\b [c]", "https://b.org/wfs"),
-                OgcService("WMS/WMTS", "Géo & co", "https://a.org/wms?x=1,2&y=é"),
+                WebService("ArcGIS REST", "esri", "https://g.org/rest"),
+                WebService("OGC API - Records", "rec", "https://f.org/records"),
+                WebService("OGC CSW 2.0.2", "cat", "https://e.org/csw"),
+                WebService("SensorThings", "sta", "https://d.org/v1.1"),
+                WebService("Vector tiles", "vt", "https://v.org/{z}/{x}/{y}.pbf"),
+                WebService("WCS", "cov", "https://c.org/wcs"),
+                WebService("WFS/OGC API Features", "a\\b [c]", "https://b.org/wfs"),
+                WebService("WMS/WMTS", "Géo & co", "https://a.org/wms?x=1,2&y=é"),
+                WebService("XYZ", "osm", "https://tile.org/{z}/{x}/{y}.png"),
             ],
         )
 
@@ -94,6 +100,9 @@ class TestProfileScanner(unittest.TestCase):
             "raw/QGIS3.ini",
             "[qgis]\n"
             "connections-wms\\old%20one\\url=https://a.org/wms\n"
+            "connections-arcgisfeatureserver\\old\\url=https://g.org/rest\n"
+            "connections-vector-tile\\old\\url=https://v.org\n"
+            "connections-xyz\\old\\url=https://tile.org\n"
             "[connections]\n"
             "ows\\items\\wms\\connections\\items\\old%20one\\url=https://a.org/wms\n"
             "ows\\items\\wfs\\connections\\items\\utf8\\url=https://b.org/é\n"
@@ -102,9 +111,12 @@ class TestProfileScanner(unittest.TestCase):
         self.assertEqual(
             read_services(path),
             [
-                OgcService("WFS/OGC API Features", "utf8", "https://b.org/é"),
-                OgcService("WFS/OGC API Features", "z", "https://b.org/?l=a,b"),
-                OgcService("WMS/WMTS", "old one", "https://a.org/wms"),
+                WebService("ArcGIS REST", "old", "https://g.org/rest"),
+                WebService("Vector tiles", "old", "https://v.org"),
+                WebService("WFS/OGC API Features", "utf8", "https://b.org/é"),
+                WebService("WFS/OGC API Features", "z", "https://b.org/?l=a,b"),
+                WebService("WMS/WMTS", "old one", "https://a.org/wms"),
+                WebService("XYZ", "old", "https://tile.org"),
             ],
         )
 
@@ -167,15 +179,24 @@ class TestProfileScanner(unittest.TestCase):
         ows = connections.childNode("ows").childNode("connections")
         for service in ("wms", "wfs", "wcs"):
             ows.childSetting("url").setValue("https://a.org", [service, "test"])
-        connections.childNode("sensorthings").childSetting("url").setValue(
-            "https://a.org", "test"
-        )
+        for service in ("sensorthings", "xyz", "vector-tile", "arcgisfeatureserver"):
+            connections.childNode(service).childSetting("url").setValue(
+                "https://a.org", "test"
+            )
         QgsSettings().sync()
 
         services = read_services(Path(QgsSettings().fileName()))
         self.assertEqual(
             [service.service for service in services if service.name == "test"],
-            ["SensorThings", "WCS", "WFS/OGC API Features", "WMS/WMTS"],
+            [
+                "ArcGIS REST",
+                "SensorThings",
+                "Vector tiles",
+                "WCS",
+                "WFS/OGC API Features",
+                "WMS/WMTS",
+                "XYZ",
+            ],
         )
 
 

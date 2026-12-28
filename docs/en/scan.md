@@ -1,6 +1,6 @@
 # Scan the profiles
 
-Use the menu **Plugins > WebSerMan > Scan Profiles**. The QGIS Python console opens and lists, for each profile, the type, name and URL of the OGC web services saved in it.
+Use the menu **Plugins > WebSerMan > Scan Profiles**. The QGIS Python console opens and lists, for each profile, the type, name and URL of the web services saved in it.
 
 The scan covers all the QGIS 3 and QGIS 4 profiles of the current user of the computer, not only the active profile. If QGIS was started with another profiles folder, this folder is scanned too. Profiles are only read, never changed.
 
@@ -15,5 +15,6 @@ The profiles of the other users of the computer can be scanned too: see the [set
 | WCS | WCS connections |
 | SensorThings | SensorThings connections |
 | OGC CSW, OGC API - Records | Catalogs of the MetaSearch plugin |
-
-Other connections (XYZ tiles, vector tiles, ArcGIS REST...) are not OGC web services: they are not listed.
+| XYZ | XYZ Tiles connections |
+| Vector tiles | Vector Tiles connections |
+| ArcGIS REST | ArcGIS REST Servers connections |

@@ -1,6 +1,6 @@
 #! python3  # noqa: E265
 
-"""Search for OGC web services in the settings of the QGIS profiles.
+"""Search for web services in the settings of the QGIS profiles.
 
 This module only reads files: it never changes a profile, and displays nothing.
 
@@ -40,28 +40,37 @@ IGNORED_HOMES: tuple[str, ...] = (
     "lost+found",
 )
 
-# Services stored by QGIS under a lowercase code, with the label displayed to the user.
-# WMTS layers are read through WMS connections, OGC API - Features through WFS ones.
-OWS_LABELS: dict[str, str] = {
+# Connection types stored by QGIS under a lowercase code, with the label displayed to the
+# user. WMTS layers are read through WMS connections, OGC API - Features through WFS ones.
+SERVICE_LABELS: dict[str, str] = {
     "wms": "WMS/WMTS",
     "wfs": "WFS/OGC API Features",
     "wcs": "WCS",
+    "sensorthings": "SensorThings",
+    "xyz": "XYZ",
+    "vector-tile": "Vector tiles",
+    "arcgisfeatureserver": "ArcGIS REST",
 }
 
 # Settings keys that contain the URL of a connection. The connection name may itself
 # contain "/", hence ".+".
-OWS_KEYS: tuple[re.Pattern, ...] = (
-    # since QGIS 3.30 (class QgsOwsConnection)
+CONNECTION_KEYS: tuple[re.Pattern, ...] = (
+    # WMS, WFS and WCS since QGIS 3.30 (class QgsOwsConnection)
     re.compile(
         r"^connections/ows/items/(?P<service>wms|wfs|wcs)"
         r"/connections/items/(?P<name>.+)/url$"
     ),
+    # other types since QGIS 3.30
+    re.compile(
+        r"^connections/(?P<service>sensorthings|xyz|vector-tile|arcgisfeatureserver)"
+        r"/items/(?P<name>.+)/url$"
+    ),
     # before QGIS 3.30: still there if the profile was not opened since. QGIS moves
     # these keys to the ones above at startup (class QgsSettingsRegistryCore)
-    re.compile(r"^qgis/connections-(?P<service>wms|wfs|wcs)/(?P<name>.+)/url$"),
-)
-SENSORTHINGS_KEY: re.Pattern = re.compile(
-    r"^connections/sensorthings/items/(?P<name>.+)/url$"
+    re.compile(
+        r"^qgis/connections-(?P<service>wms|wfs|wcs|xyz|vector-tile|arcgisfeatureserver)"
+        r"/(?P<name>.+)/url$"
+    ),
 )
 # catalogs of the MetaSearch core plugin
 METASEARCH_KEY: re.Pattern = re.compile(r"^MetaSearch/(?P<name>.+)/url$")
@@ -72,8 +81,8 @@ METASEARCH_KEY: re.Pattern = re.compile(r"^MetaSearch/(?P<name>.+)/url$")
 
 
 @dataclass(frozen=True, order=True)
-class OgcService:
-    """Connection to an OGC web service, as saved in a QGIS profile."""
+class WebService:
+    """Connection to a web service, as saved in a QGIS profile."""
 
     service: str  # label of the service type, such as "WMS/WMTS"
     name: str  # name given to the connection by the user
@@ -86,7 +95,7 @@ class ScannedProfile:
 
     application: str  # "QGIS3" or "QGIS4"
     path: Path
-    services: list[OgcService] = field(default_factory=list)
+    services: list[WebService] = field(default_factory=list)
     # settings files that could not be read
     unreadable_files: list[Path] = field(default_factory=list)
 
@@ -173,14 +182,14 @@ def list_profile_roots(folders: list[Path]) -> list[tuple[str, Path]]:
     return roots
 
 
-def read_services(settings_file: Path) -> list[OgcService] | None:
-    """Read the OGC web services saved in a QGIS settings file.
+def read_services(settings_file: Path) -> list[WebService] | None:
+    """Read the web services saved in a QGIS settings file.
 
     :param settings_file: .ini file of a QGIS profile
     :type settings_file: Path
 
     :return: services sorted by type then name, or None if the file can't be read
-    :rtype: list[OgcService] | None
+    :rtype: list[WebService] | None
     """
     # QSettings is used, and not configparser, because the INI format of Qt has its own
     # escaping rules, for the connection names in particular.
@@ -194,17 +203,15 @@ def read_services(settings_file: Path) -> list[OgcService] | None:
         return None
 
     # a set, because a connection can exist under both the old and the new keys
-    services: set[OgcService] = set()
+    services: set[WebService] = set()
     for key in keys:
         service: str | None = None
-        for pattern in OWS_KEYS:
+        for pattern in CONNECTION_KEYS:
             if match := pattern.match(key):
-                service = OWS_LABELS[match["service"]]
+                service = SERVICE_LABELS[match["service"]]
                 break
         else:
-            if match := SENSORTHINGS_KEY.match(key):
-                service = "SensorThings"
-            elif match := METASEARCH_KEY.match(key):
+            if match := METASEARCH_KEY.match(key):
                 # "OGC CSW 2.0.2" or "OGC API - Records"
                 service = settings.value(
                     f"MetaSearch/{match['name']}/catalog-type", "OGC CSW 2.0.2"
@@ -217,7 +224,7 @@ def read_services(settings_file: Path) -> list[OgcService] | None:
             # Qt splits unquoted values at commas: happens with hand-written files
             url = ",".join(url)
         if url:
-            services.add(OgcService(service, match["name"], url))
+            services.add(WebService(service, match["name"], url))
 
     return sorted(services)
 

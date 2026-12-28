@@ -141,7 +141,7 @@ class WebSerManPlugin:
         return QCoreApplication.translate(self.__class__.__name__, message)
 
     def scan_profiles(self) -> None:
-        """List in the QGIS Python console the URLs of the OGC web services found in the
+        """List in the QGIS Python console the URLs of the web services found in the
         QGIS profiles of the user and, if enabled in the settings, of the other users.
         """
         # QGIS redirects print() to the console only once the console has been opened. The
@@ -154,14 +154,17 @@ class WebSerManPlugin:
         result = scan_profiles(
             other_users=PlgOptionsManager.get_plg_settings().scan_other_users
         )
+        # the other types are proper names, the same in every language
+        translated_types = {"Vector tiles": self.tr("Vector tiles")}
         for profile in result.profiles:
             print(f"\n[{profile.application}] {profile.name} ({profile.path})")
             for settings_file in profile.unreadable_files:
                 print("  " + self.tr("Unreadable file: {}").format(settings_file))
             for service in profile.services:
-                print(f"  {service.service} | {service.name} | {service.url}")
+                service_type = translated_types.get(service.service, service.service)
+                print(f"  {service_type} | {service.name} | {service.url}")
             if not profile.services and not profile.unreadable_files:
-                print("  " + self.tr("No OGC web service"))
+                print("  " + self.tr("No web service"))
 
         if result.denied_paths:
             print("\n" + self.tr("Access denied, not scanned:"))
@@ -170,7 +173,7 @@ class WebSerManPlugin:
 
         print(
             "\n"
-            + self.tr("Profiles: {} - OGC web services: {}").format(
+            + self.tr("Profiles: {} - Web services: {}").format(
                 len(result.profiles),
                 sum(len(profile.services) for profile in result.profiles),
             )

@@ -24,24 +24,29 @@
         <translation>Scanner les profils</translation>
     </message>
     <message>
-        <location filename="../../WebSerMan_main.py" line="160"/>
+        <location filename="../../WebSerMan_main.py" line="162"/>
         <source>Unreadable file: {}</source>
         <translation>Fichier illisible : {}</translation>
     </message>
     <message>
-        <location filename="../../WebSerMan_main.py" line="164"/>
-        <source>No OGC web service</source>
-        <translation>Aucun service web OGC</translation>
-    </message>
-    <message>
-        <location filename="../../WebSerMan_main.py" line="167"/>
+        <location filename="../../WebSerMan_main.py" line="170"/>
         <source>Access denied, not scanned:</source>
         <translation>Accès refusé, non scanné :</translation>
     </message>
     <message>
-        <location filename="../../WebSerMan_main.py" line="171"/>
-        <source>Profiles: {} - OGC web services: {}</source>
-        <translation>Profils : {} - Services web OGC : {}</translation>
+        <location filename="../../WebSerMan_main.py" line="158"/>
+        <source>Vector tiles</source>
+        <translation>Tuiles vectorielles</translation>
+    </message>
+    <message>
+        <location filename="../../WebSerMan_main.py" line="167"/>
+        <source>No web service</source>
+        <translation>Aucun service web</translation>
+    </message>
+    <message>
+        <location filename="../../WebSerMan_main.py" line="174"/>
+        <source>Profiles: {} - Web services: {}</source>
+        <translation>Profils : {} - Services web : {}</translation>
     </message>
 </context>
 <context>
