@@ -19,8 +19,8 @@ from qgis.PyQt.QtWidgets import QMainWindow, QMenu, QWidget
 from qgis.testing import start_app, unittest
 
 # project
-from webserman import classFactory
-from webserman.gui.dlg_settings import ConfigOptionsPage
+from WebSerMan import classFactory
+from WebSerMan.gui.dlg_settings import ConfigOptionsPage
 
 # ############################################################################
 # ########## Classes #############

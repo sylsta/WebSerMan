@@ -18,8 +18,8 @@ from unittest.mock import patch
 from qgis.testing import unittest
 
 # project
-from webserman.__about__ import __version__
-from webserman.toolbelt.preferences import (
+from WebSerMan.__about__ import __version__
+from WebSerMan.toolbelt.preferences import (
     PREFIX_ENV_VARIABLE,
     PlgOptionsManager,
     PlgSettingsStructure,

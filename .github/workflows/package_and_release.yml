@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 env:
-  PROJECT_FOLDER: webserman
+  PROJECT_FOLDER: WebSerMan
   PYTHON_VERSION: "3.12"
 
 jobs:

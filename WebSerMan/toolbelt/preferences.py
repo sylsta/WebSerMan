@@ -10,9 +10,9 @@ from typing import Any
 from qgis.core import Qgis, QgsSettings
 
 # package
-import webserman.toolbelt.log_handler as log_hdlr
-from webserman.__about__ import __title__, __version__
-from webserman.toolbelt.env_var_parser import EnvVarParser
+import WebSerMan.toolbelt.log_handler as log_hdlr
+from WebSerMan.__about__ import __title__, __version__
+from WebSerMan.toolbelt.env_var_parser import EnvVarParser
 
 # -- GLOBALS --
 PREFIX_ENV_VARIABLE = "QGIS_WEBSERMAN_"

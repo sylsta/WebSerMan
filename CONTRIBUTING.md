@@ -44,7 +44,7 @@ pre-commit install
 Use a dedicated QGIS profile, with the repository folder as plugin path:
 
 ```sh
-QGIS_PLUGINPATH="$PWD" qgis --profile webserman
+QGIS_PLUGINPATH="$PWD" qgis --profile WebSerMan
 ```
 
 Then enable WebSerMan in the plugin manager.
@@ -66,11 +66,11 @@ Requirements on Ubuntu: `sudo apt install pyqt5-dev-tools qttools5-dev-tools`.
 # list the files to translate
 python scripts/generate_translation_profile.py
 # update the .ts files
-pylupdate5 -noobsolete webserman/resources/i18n/plugin_translation.pro
+pylupdate5 -noobsolete WebSerMan/resources/i18n/plugin_translation.pro
 # translate by hand, with Qt Linguist or a text editor
-linguist webserman/resources/i18n/webserman_fr.ts
+linguist WebSerMan/resources/i18n/webserman_fr.ts
 # compile
-lrelease webserman/resources/i18n/webserman_fr.ts
+lrelease WebSerMan/resources/i18n/webserman_fr.ts
 ```
 
 The `.ts` and `.qm` files are both tracked by git. To add a language, create an empty `webserman_xx.ts` first.

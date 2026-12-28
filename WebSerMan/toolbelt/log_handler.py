@@ -12,8 +12,8 @@ from qgis.PyQt.QtWidgets import QPushButton, QWidget
 from qgis.utils import iface
 
 # project package
-import webserman.toolbelt.preferences as plg_prefs_hdlr
-from webserman.__about__ import __title__
+import WebSerMan.toolbelt.preferences as plg_prefs_hdlr
+from WebSerMan.__about__ import __title__
 
 # ############################################################################
 # ########## Classes ###############

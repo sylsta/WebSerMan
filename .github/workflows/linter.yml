@@ -14,7 +14,7 @@ on:
       - .github/workflows/linter.yml
 
 env:
-  PROJECT_FOLDER: "webserman"
+  PROJECT_FOLDER: "WebSerMan"
   PYTHON_VERSION: "3.10"
 
 

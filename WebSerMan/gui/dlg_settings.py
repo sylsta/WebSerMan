@@ -20,15 +20,15 @@ from qgis.PyQt.QtGui import QDesktopServices, QIcon
 from qgis.PyQt.QtWidgets import QWidget
 
 # project
-from webserman.__about__ import (
+from WebSerMan.__about__ import (
     __icon_path__,
     __title__,
     __uri_homepage__,
     __uri_tracker__,
     __version__,
 )
-from webserman.toolbelt import PlgLogger, PlgOptionsManager
-from webserman.toolbelt.preferences import PlgSettingsStructure
+from WebSerMan.toolbelt import PlgLogger, PlgOptionsManager
+from WebSerMan.toolbelt.preferences import PlgSettingsStructure
 
 if TYPE_CHECKING:
     from collections.abc import Callable

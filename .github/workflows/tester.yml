@@ -10,7 +10,7 @@ on:
       - .github/workflows/tester.yml
       - requirements/testing.txt
       - setup.cfg
-      - webserman/metadata.txt
+      - ../../WebSerMan/metadata.txt
 
   pull_request:
     branches: [main, dev]

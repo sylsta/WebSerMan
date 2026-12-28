@@ -14,14 +14,14 @@ from qgis.PyQt.QtGui import QDesktopServices, QIcon
 from qgis.PyQt.QtWidgets import QAction
 
 # project
-from webserman.__about__ import (
+from WebSerMan.__about__ import (
     DIR_PLUGIN_ROOT,
     __icon_path__,
     __title__,
     __uri_homepage__,
 )
-from webserman.gui.dlg_settings import PlgOptionsFactory
-from webserman.toolbelt import PlgLogger
+from WebSerMan.gui.dlg_settings import PlgOptionsFactory
+from WebSerMan.toolbelt import PlgLogger
 
 # ############################################################################
 # ########## Classes ###############

@@ -1,7 +1,7 @@
 import os
 import unittest
 
-from webserman.toolbelt.env_var_parser import EnvVarParser
+from WebSerMan.toolbelt.env_var_parser import EnvVarParser
 
 
 class TestEnvVarParser(unittest.TestCase):

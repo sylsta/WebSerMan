@@ -18,7 +18,7 @@ from pathlib import Path
 from packaging.version import parse
 
 # project
-from webserman import __about__
+from WebSerMan import __about__
 
 # ############################################################################
 # ########## Classes #############
