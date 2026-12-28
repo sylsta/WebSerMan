@@ -21,11 +21,11 @@
 
 | Path | Content |
 | :--- | :--- |
-| `webserman/` | The plugin, as installed in QGIS |
-| `webserman/WebSerMan_main.py` | Main class: menus, translation, load and unload |
-| `webserman/gui/` | Dialogs and forms |
-| `webserman/toolbelt/` | Log and settings helpers |
-| `webserman/resources/` | Icon and translations |
+| `WebSerMan/` | The plugin, as installed in QGIS |
+| `WebSerMan/WebSerMan_main.py` | Main class: menus, translation, load and unload |
+| `WebSerMan/gui/` | Dialogs and forms |
+| `WebSerMan/toolbelt/` | Log and settings helpers |
+| `WebSerMan/resources/` | Icon and translations |
 | `tests/unit/` | Tests that do not need QGIS |
 | `tests/qgis/` | Tests that need QGIS |
 | `docs/en/`, `docs/fr/` | User documentation |

@@ -3,7 +3,7 @@
 ## Publish a version
 
 1. In `CHANGELOG.md`, rename the `Unreleased` section to `X.Y.Z - YYYY-MM-DD`.
-2. In `webserman/metadata.txt`, set `version=X.Y.Z` and copy the changes of this version into `changelog`.
+2. In `WebSerMan/metadata.txt`, set `version=X.Y.Z` and copy the changes of this version into `changelog`.
 3. Commit on `main`, then tag this commit with the version number, without prefix, and push both:
 
     ```sh
