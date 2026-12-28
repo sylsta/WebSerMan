@@ -132,6 +132,30 @@ class TestCatalogDock(unittest.TestCase):
         self.dock.txt_search.setText("nothing")
         self.assertEqual(self.groups(), {})
 
+    def test_active_profile(self) -> None:
+        """The active profile can be chosen without knowing its name."""
+        combobox = self.dock.cbb_profile
+        texts = [combobox.itemText(i) for i in range(combobox.count())]
+        self.assertEqual(
+            texts, ["All profiles", "Active profile", "QGIS3/default", "QGIS4/default"]
+        )
+        # no service in this one
+        combobox.setCurrentIndex(1)
+        self.assertEqual(self.groups(), {})
+
+        profile = ScannedProfile(
+            "QGIS4",
+            Path(QgsApplication.qgisSettingsDirPath()),
+            [WebService("XYZ", "Mine", "https://c.org/{z}")],
+        )
+        self.scan_profiles.return_value.profiles.append(profile)
+        self.dock.scan()
+        # kept by the scan, like the other filters
+        self.assertEqual(combobox.currentText(), "Active profile")
+        self.assertEqual(self.groups(), {"c.org (1)": ["Mine"]})
+        self.dock.cbb_group.setCurrentIndex(self.dock.cbb_group.findData("profile"))
+        self.assertEqual(self.groups(), {f"{profile.label} (1)": ["Mine"]})
+
     def test_detail_and_copy(self) -> None:
         """The profiles are listed, the names are not interpreted as HTML."""
         self.assertFalse(self.dock.action_copy.isEnabled())

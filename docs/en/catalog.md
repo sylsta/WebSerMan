@@ -18,7 +18,7 @@ Each service appears once: the connections of the same type to the same address,
 | :--- | :--- |
 | Refresh | Reads the profiles again, then tests the services displayed in the list, see [state of the services](#state-of-the-services). Its arrow gives access to each part alone: **Read the profiles only**, without using the network, or **Test only**. |
 | Search | Keeps the services whose name, server or URL contains the text. |
-| Type, Profile | Keep the services of one type, or of one profile. |
+| Type, Profile | Keep the services of one type, or of one profile. **Active profile** is the one that QGIS is using. |
 | Group by | Groups the list by server, type or profile. **None** displays a single list, without groups. |
 | Column titles | A click sorts the services by this column, in each group, another click reverses the order. |
 | Count | Number of connections to the service, in all the profiles, even if the list is filtered. |

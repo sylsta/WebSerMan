@@ -53,6 +53,10 @@ from WebSerMan.toolbelt import PlgLogger, PlgOptionsManager
 # columns of the list
 COLUMN_NAME, COLUMN_TYPE, COLUMN_STATE, COLUMN_COUNT, COLUMN_PROFILES = range(5)
 
+# data of the item of the profile filter that follows the active profile. Not a possible
+# label of profile: they contain a "/".
+ACTIVE_PROFILE: str = "active"
+
 # ############################################################################
 # ########## Classes ###############
 # ##################################
@@ -291,20 +295,29 @@ class CatalogDock(QgsDockWidget):
             self.cbb_profile,
             self.tr("All profiles"),
             {profile: profile for entry in entries for profile in entry.profiles},
+            {ACTIVE_PROFILE: self.tr("Active profile")},
         )
         self.update_tree()
 
     @staticmethod
-    def _fill_filter(combobox, all_label: str, values: dict[str, str]) -> None:
+    def _fill_filter(
+        combobox,
+        all_label: str,
+        values: dict[str, str],
+        first_values: dict[str, str] | None = None,
+    ) -> None:
         """Fill the list of a filter, without triggering it.
 
         :param all_label: text of the first item, which disables the filter
         :param values: data and text of the other items
+        :param first_values: data and text of the items displayed before them
         """
         current = combobox.currentData()
         combobox.blockSignals(True)
         combobox.clear()
         combobox.addItem(all_label, None)
+        for data, text in (first_values or {}).items():
+            combobox.addItem(text, data)
         for data, text in sorted(values.items(), key=lambda item: item[1].casefold()):
             combobox.addItem(text, data)
         combobox.setCurrentIndex(max(combobox.findData(current), 0))
@@ -327,7 +340,7 @@ class CatalogDock(QgsDockWidget):
             entry
             for entry in self.catalog.entries
             if (service is None or entry.service == service)
-            and (profile is None or profile in entry.profiles)
+            and self._profiles(entry, profile)
             and matches(entry, search, self.displayed_url(entry.url))
         ]
 
@@ -459,6 +472,29 @@ class CatalogDock(QgsDockWidget):
             if (entry.service, entry.url) in self.checked
         ]
 
+    @staticmethod
+    def _profiles(entry: CatalogEntry, profile: str | None) -> list[str]:
+        """Labels of the profiles that contain a service, among the ones displayed.
+
+        :param entry: service
+        :type entry: CatalogEntry
+        :param profile: data of the profile filter
+        :type profile: str | None
+        """
+        if profile is None:
+            return entry.profiles
+        if profile != ACTIVE_PROFILE:
+            return [profile] if profile in entry.profiles else []
+        # Compared by folder: if QGIS uses a custom folder of profiles, another profile
+        # may have the same label as the active one.
+        active = Path(QgsApplication.qgisSettingsDirPath()).resolve()
+        labels = [
+            connection.profile
+            for connection in entry.connections
+            if connection.profile_path.resolve() == active
+        ]
+        return labels[:1]
+
     def _groups(self, entry: CatalogEntry, profile: str | None) -> list[str]:
         """Titles of the groups that contain a service.
 
@@ -471,7 +507,7 @@ class CatalogDock(QgsDockWidget):
         if grouping == "type":
             return [service_label(entry.service)]
         if grouping == "profile":
-            return entry.profiles if profile is None else [profile]
+            return self._profiles(entry, profile)
         return [entry.server or self.tr("Local files")]
 
     def _same_service(self, entry: CatalogEntry, other: CatalogEntry | None) -> bool:

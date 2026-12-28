@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Number of connections to each service, in the list
 - Services sorted by a click on the column titles, with a box to check each one
 - Grouping of the services can be disabled
+- Filter on the active profile
 - Actions on the checked services: export, copy to the active profile, and deletion from the profiles in read/write mode (setting), after a backup
 - The last scan is saved in the folder of the active profile
 - Passwords and keys contained in the URLs are hidden by default (setting)
