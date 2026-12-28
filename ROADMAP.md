@@ -7,14 +7,13 @@ What remains to be done, without dates. What is done is in the [CHANGELOG](CHANG
 Decided:
 
 - [ ] Check the plugin on Windows and macOS: it has only been tested on Linux
+- [ ] Try the archive in a real folder synchronized by Nextcloud, between two computers: it has only been tested with simulated ones
 - [ ] Create the `dev` branch, for the version that follows the one of `main`
 
 To confirm:
 
-- [ ] Try the archive in a real folder synchronized by Nextcloud, between two computers: it has only been tested with simulated ones
 - [ ] Check the test of the services with real servers: it has only been tested with simulated ones
 - [ ] Try the search in the plugins on the most used ones of plugins.qgis.org, such as QuickMapServices
-- [ ] Choose the compatibility badge of the README: QGIS 3.0, or 3.44 which is the real minimum version
 
 ## Later
 

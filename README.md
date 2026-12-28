@@ -2,6 +2,7 @@
 
 [![Documentation](https://readthedocs.org/projects/webserman/badge/?version=latest)](https://webserman.readthedocs.io/)
 [![plugins.qgis.org](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fplugins.qgis.org%2Fplugins%2Fplugins.xml%3Fqgis%3D3.44&query=%2F%2Fpyqgis_plugin%5B%40name%3D%27WebSerMan%27%5D%2F%40version&label=plugins.qgis.org)](https://plugins.qgis.org/plugins/webserman/)
+[![QGIS 3.44 → 4.99](https://img.shields.io/badge/QGIS-3.44%20%E2%86%92%204.99-589632?logo=qgis&logoColor=white)](https://qgis.org/)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL%20v3%2B-blue.svg)](LICENSE)
 [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://github.com/pre-commit/pre-commit)
 
