@@ -107,6 +107,9 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
         # scan
         settings.scan_other_users = self.opt_scan_other_users.isChecked()
 
+        # changes in the profiles
+        settings.allow_deletion = self.opt_allow_deletion.isChecked()
+
         # confidentiality
         settings.mask_secrets = self.opt_mask_secrets.isChecked()
 
@@ -130,6 +133,9 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
 
         # scan
         self.opt_scan_other_users.setChecked(settings.scan_other_users)
+
+        # changes in the profiles
+        self.opt_allow_deletion.setChecked(settings.allow_deletion)
 
         # confidentiality
         self.opt_mask_secrets.setChecked(settings.mask_secrets)

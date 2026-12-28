@@ -28,6 +28,7 @@ from qgis.utils import iface, plugins
 
 # project
 from WebSerMan.core.availability import Availability
+from WebSerMan.toolbelt import PlgOptionsManager
 
 # ############################################################################
 # ########## Globals ###############
@@ -36,6 +37,10 @@ from WebSerMan.core.availability import Availability
 ORDER: dict = json.loads(os.environ.get("WEBSERMAN_SCREENSHOTS", "{}"))
 # height of the title drawn above a window: the one of the system is not in the picture
 TITLE_HEIGHT: int = 30
+# file of the last scan displayed by the confirmation of a deletion
+EXAMPLE_FILE: Path = Path(
+    "/home/camille/.local/share/QGIS/QGIS3/profiles/default/WebSerMan/scan.xml"
+)
 # pictures, in the order of the methods
 SHOTS: list[tuple[str, Callable]] = []
 
@@ -271,6 +276,12 @@ class Studio:
                 state = Availability("timeout")
             self.dock.on_tested((service.service, service.url), state)
 
+    def check(self, name: str) -> None:
+        """Check a service of the list."""
+        for items in self.dock.items.values():
+            if name in items[0].text(0):
+                items[0].setCheckState(0, Qt.CheckState.Checked)
+
     def select(self, name: str) -> None:
         """Select a service of the list."""
         for i in range(self.dock.tree.topLevelItemCount()):
@@ -346,10 +357,35 @@ class Studio:
         self.select(text("Serveur du projet", "Project server"))
         self.save_panel()
 
+    @shot("delete")
+    def delete(self) -> None:
+        """Confirmation of a deletion, which is then cancelled."""
+        self.open_panel()
+        PlgOptionsManager.set_value_from_key("allow_deletion", True)
+        self.dock.on_settings_changed()
+        for name in ("Géoplateforme WMTS", "OpenStreetMap"):
+            self.check(name)
+        # not the folder of the throw-away profile
+        with patch.object(self.dock, "file_path", return_value=EXAMPLE_FILE):
+            self.save_window(self.dock.delete_checked, (760, 400))
+
+    @shot("checked")
+    def checked(self) -> None:
+        """Panel in read/write mode, with checked services."""
+        self.open_panel()
+        PlgOptionsManager.set_value_from_key("allow_deletion", True)
+        self.dock.on_settings_changed()
+        for name in ("Géoplateforme WMTS", "OpenStreetMap"):
+            self.check(name)
+        self.save_panel()
+        self.dock.uncheck_all()
+        PlgOptionsManager.set_value_from_key("allow_deletion", False)
+        self.dock.on_settings_changed()
+
     @shot("settings")
     def settings(self) -> None:
         """Page of the plugin in the QGIS options."""
-        self.save_window(self.plugin.open_settings, (860, 560))
+        self.save_window(self.plugin.open_settings, (860, 640))
 
     # -- Run -----------------------------------------------------------------
 

@@ -26,11 +26,22 @@ from qgis.PyQt.QtWidgets import (
 # project
 from WebSerMan.__about__ import __title__
 from WebSerMan.core.availability import Availability
-from WebSerMan.core.catalog import CatalogEntry, build_catalog, matches
+from WebSerMan.core.catalog import (
+    CatalogEntry,
+    Connection,
+    build_catalog,
+    matches,
+)
 from WebSerMan.core.catalog_file import Catalog, read_catalog, write_catalog
+from WebSerMan.core.connections import (
+    BackupError,
+    add_connections,
+    delete_connections,
+)
 from WebSerMan.core.export import to_csv, to_markdown
 from WebSerMan.core.profile_scanner import scan_profiles
 from WebSerMan.core.secrets import mask_secrets
+from WebSerMan.gui.dlg_delete import DeleteDialog
 from WebSerMan.gui.labels import (
     availability_icon,
     availability_label,
@@ -71,11 +82,14 @@ class ServiceItem(QTreeWidgetItem):
 class CatalogDock(QgsDockWidget):
     """Dockable panel: list of the unique services, search, detail and export.
 
-    It only reads the profiles, and saves the last scan to its own file.
+    It saves the last scan to its own file. The profiles are only read, except when the
+    user asks to add or delete the services that they checked.
     """
 
     # the user asks for the settings of the plugin
     settings_requested = pyqtSignal()
+    # connections of the active profile were added or deleted
+    connections_changed = pyqtSignal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         """Constructor. The last scan is read when the panel is opened, not here.
@@ -137,6 +151,16 @@ class CatalogDock(QgsDockWidget):
         self.btn_export.setMenu(export_menu)
         self.btn_export.setEnabled(False)
         self.btn_export.setIcon(QgsApplication.getThemeIcon("mActionFileSaveAs.svg"))
+
+        # services checked
+        self.btn_add.setIcon(QgsApplication.getThemeIcon("symbologyAdd.svg"))
+        self.btn_add.clicked.connect(self.add_to_profile)
+        self.btn_delete.setIcon(
+            QgsApplication.getThemeIcon("mActionDeleteSelected.svg")
+        )
+        self.btn_delete.clicked.connect(self.delete_checked)
+        self.btn_uncheck.setIcon(QgsApplication.getThemeIcon("mActionDeselectAll.svg"))
+        self.btn_uncheck.clicked.connect(self.uncheck_all)
 
         # -- Filters. The data of an item is what is compared, its text is translated.
         self.cbb_group.addItem(self.tr("Server"), "server")
@@ -244,10 +268,12 @@ class CatalogDock(QgsDockWidget):
         self.pages.setCurrentWidget(self.page_catalog)
         self.btn_export.setEnabled(True)
         self.btn_test.setEnabled(True)
+        self.btn_delete.setVisible(PlgOptionsManager.get_plg_settings().allow_deletion)
 
         # keep the choice of the user, if still possible
         entries = self.catalog.entries
         self.checked &= {(entry.service, entry.url) for entry in entries}
+        self.update_checked()
         self._fill_filter(
             self.cbb_type,
             self.tr("All types"),
@@ -383,6 +409,31 @@ class CatalogDock(QgsDockWidget):
         for other in self.items.get(key, []):
             self._show_checked(other, checked)
         self.tree.blockSignals(False)
+        self.update_checked()
+
+    def uncheck_all(self) -> None:
+        """Uncheck all the services, even the ones hidden by the filters."""
+        self.checked.clear()
+        self.tree.blockSignals(True)
+        for items in self.items.values():
+            for item in items:
+                self._show_checked(item, False)
+        self.tree.blockSignals(False)
+        self.update_checked()
+
+    def update_checked(self) -> None:
+        """Display the number of services checked, and what can be done with them."""
+        self.lbl_checked.setText(self.tr("Checked: {}").format(len(self.checked)))
+        for button in (self.btn_add, self.btn_delete, self.btn_uncheck):
+            button.setEnabled(bool(self.checked))
+
+    def checked_entries(self) -> list[CatalogEntry]:
+        """Get the services checked, even the ones hidden by the filters."""
+        return [
+            entry
+            for entry in self.catalog.entries
+            if (entry.service, entry.url) in self.checked
+        ]
 
     def _groups(self, entry: CatalogEntry, profile: str | None) -> list[str]:
         """Titles of the groups that contain a service.
@@ -557,6 +608,117 @@ class CatalogDock(QgsDockWidget):
         if entry is not None:
             QgsApplication.clipboard().setText(self.displayed_url(entry.url))
 
+    # -- Changes in the profiles ---------------------------------------------
+
+    def add_to_profile(self) -> None:
+        """Copy the checked services to the active profile."""
+        result = add_connections(self.checked_entries())
+        texts = [self.tr("Added to the active profile: {}.").format(len(result.added))]
+        if result.existing:
+            texts.append(
+                self.tr("Already in this profile: {}.").format(len(result.existing))
+            )
+        if result.missing:
+            texts.append(
+                self.tr("Not found any more in the profiles: {}.").format(
+                    self._names(result.missing)
+                )
+            )
+        if result.without_authentication:
+            texts.append(
+                self.tr(
+                    "Added without their authentication, which can't be copied from "
+                    "another profile: {}. Edit these connections to choose one."
+                ).format(self._names(result.without_authentication))
+            )
+        problem = bool(result.missing or result.without_authentication)
+        self._report(texts, problem)
+        if result.added:
+            self.connections_changed.emit()
+        self.scan()
+
+    def delete_checked(self) -> None:
+        """Delete connections to the checked services, after confirmation and backup."""
+        # the setting may be forced by an environment variable: checked again here
+        settings = PlgOptionsManager.get_plg_settings()
+        targets = [
+            (entry.service, connection)
+            for entry in self.checked_entries()
+            for connection in entry.connections
+        ]
+        if not settings.allow_deletion or not targets:
+            return
+        folder = self.file_path().parent / "backups"
+        dialog = DeleteDialog(targets, self.displayed_url, folder, self)
+        confirmed = dialog.exec()
+        targets = dialog.targets()
+        dialog.deleteLater()
+        if not confirmed or not targets:
+            return
+        self.apply_deletion(targets, folder)
+
+    def apply_deletion(
+        self, targets: list[tuple[str, Connection]], folder: Path
+    ) -> None:
+        """Delete connections, then report what was done.
+
+        :param targets: type of service and connection
+        :type targets: list[tuple[str, Connection]]
+        :param folder: folder of the backups
+        :type folder: Path
+        """
+        if not self.file_path().exists():
+            self.save()
+        try:
+            result = delete_connections(targets, self.file_path(), folder)
+        except BackupError as err:
+            self.log(
+                message=escape(
+                    self.tr(
+                        "Nothing was deleted, because the backup failed: {}"
+                    ).format(err)
+                ),
+                log_level=Qgis.MessageLevel.Critical,
+                push=True,
+                duration=0,
+            )
+            return
+        texts = [self.tr("Connections deleted: {}.").format(result.deleted)]
+        if result.missing:
+            texts.append(
+                self.tr("Not found any more in the profiles: {}.").format(
+                    self._names([connection.name for connection in result.missing])
+                )
+            )
+        texts.extend(
+            self.tr("{} was not changed: {}.").format(path, error)
+            for path, error in result.failures
+        )
+        if result.backup is not None:
+            texts.append(self.tr("Backup: {}").format(result.backup))
+        self._report(texts, bool(result.missing or result.failures))
+        self.connections_changed.emit()
+        self.scan()
+
+    @staticmethod
+    def _names(names: list[str]) -> str:
+        """List some names in a message."""
+        return ", ".join(names[:5]) + (", ..." if len(names) > 5 else "")
+
+    def _report(self, texts: list[str], problem: bool) -> None:
+        """Display the result of a change in the message bar of QGIS.
+
+        :param problem: the message then stays until the user closes it
+        """
+        level = Qgis.MessageLevel
+        # the names come from settings files: they must not be interpreted as HTML
+        self.log(
+            message=escape(" ".join(texts), quote=False),
+            log_level=level.Warning if problem else level.Success,
+            push=True,
+            duration=0 if problem else 10,
+        )
+
     # -- Export --------------------------------------------------------------
 
     def export_header(self) -> list[str]:
@@ -571,7 +733,7 @@ class CatalogDock(QgsDockWidget):
         ]
 
     def export_rows(self) -> list[list[str]]:
-        """Exported values: the services displayed in the list."""
+        """Exported values: the services checked, or displayed if none is checked."""
         return [
             [
                 ", ".join(entry.names),
@@ -581,11 +743,11 @@ class CatalogDock(QgsDockWidget):
                 ", ".join(entry.profiles),
                 self.state_text((entry.service, entry.url)),
             ]
-            for entry in self.displayed_entries
+            for entry in self.checked_entries() or self.displayed_entries
         ]
 
     def export_csv(self) -> None:
-        """Export the displayed services to a CSV file."""
+        """Export the services to a CSV file."""
         # the separator expected by the spreadsheets depends on the country
         delimiter = ";" if QLocale().decimalPoint() == "," else ","
         self._export(
@@ -597,7 +759,7 @@ class CatalogDock(QgsDockWidget):
         )
 
     def export_markdown(self) -> None:
-        """Export the displayed services to a Markdown file."""
+        """Export the services to a Markdown file."""
         self._export(
             self.tr("Markdown files (*.md)"),
             ".md",

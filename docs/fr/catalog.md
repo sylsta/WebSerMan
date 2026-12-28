@@ -21,11 +21,11 @@ Chaque service apparaît une seule fois : les connexions du même type vers la m
 | Grouper par | Groupe la liste par serveur, type ou profil. |
 | Titres des colonnes | Un clic trie les services de chaque groupe selon cette colonne, un autre clic inverse l'ordre. |
 | Nombre | Nombre de connexions vers le service, dans tous les profils, même si la liste est filtrée. |
-| Cases | Cochent des services. Ils restent cochés quand la liste est filtrée, triée ou groupée autrement, jusqu'à la fermeture de QGIS. Elles n'ont pas encore d'effet. |
+| Cases | Cochent des services, pour les [actions sur les services cochés](#services-coches). Ils restent cochés quand la liste est filtrée, triée ou groupée autrement, jusqu'à la fermeture de QGIS. |
 | Détail | Affiche l'URL du service sélectionné et les profils où il se trouve, avec son nom dans chacun. |
 | Tester | Teste les services affichés dans la liste, voir [état des services](#etat-des-services). |
 | Copier l'URL | Copie l'URL telle qu'affichée. |
-| Exporter | Enregistre les services affichés dans la liste, filtres compris, dans un fichier CSV ou Markdown. |
+| Exporter | Enregistre les services cochés dans un fichier CSV ou Markdown, ou tous ceux affichés dans la liste si aucun n'est coché. |
 | Paramètres (clé) | Ouvre les [paramètres](settings.md). |
 
 ![Service dont le mot de passe et la clé sont masqués dans l'URL](img/secrets.png){ width="480" }
@@ -52,9 +52,37 @@ Chaque service apparaît une seule fois : les connexions du même type vers la m
 !!! note
     Le test utilise les URL complètes, avec leurs mots de passe et clés, mais pas l'authentification enregistrée par QGIS à côté de l'URL : un service protégé qui fonctionne dans QGIS peut être affiché « Accès refusé ».
 
+## Services cochés
+
+![Panneau avec deux services cochés, en mode lecture/écriture](img/checked.png){ width="480" }
+
+Les actions portent sur tous les services cochés, même ceux masqués par les filtres. Le dernier bouton les décoche tous.
+
+### Ajouter à mon profil
+
+**Ajouter à mon profil** copie les connexions dans le profil actif, avec leurs options, leur identifiant et leur mot de passe. Celles qu'il contient déjà sont ignorées, et aucune n'est remplacée : « Plan » devient « Plan (2) » si le nom est déjà pris.
+
+!!! note
+    Une authentification enregistrée par QGIS (configuration d'authentification) se trouve dans une base chiffrée propre à chaque profil : elle ne peut pas être copiée. La connexion est alors ajoutée sans elle, et un message liste les connexions à compléter.
+
+### Supprimer
+
+Les profils sont en lecture seule par défaut. Pour afficher le bouton **Supprimer...**, activez le mode lecture/écriture dans les [paramètres](settings.md).
+
+![Confirmation d'une suppression](img/delete.png){ width="700" }
+
+Une fenêtre liste chaque connexion avec son profil : décochez celles à garder, puis confirmez. Avant toute suppression, le fichier de réglages de chaque profil concerné et le fichier du dernier scan sont copiés dans un dossier daté, dans `WebSerMan/backups` dans le dossier du profil actif. Si la sauvegarde échoue, rien n'est supprimé.
+
+Si l'un de ces profils est ouvert dans une autre fenêtre QGIS, fermez d'abord cette fenêtre. Les profils des autres utilisateurs de l'ordinateur ne sont jamais modifiés.
+
+Pour restaurer un profil, fermez QGIS, puis remplacez son fichier de réglages par la copie. Le fichier `origins.txt` de la sauvegarde indique son emplacement.
+
+!!! warning "Attention"
+    Les sauvegardes contiennent des mots de passe et des clés, comme les fichiers d'origine. L'extension ne les supprime jamais : supprimez celles qui ne servent plus.
+
 ## Profils scannés
 
-Le scan porte sur tous les profils QGIS 3 et QGIS 4 de l'utilisateur courant de l'ordinateur, pas seulement sur le profil actif. Si QGIS a été lancé avec un autre dossier de profils, ce dossier est scanné aussi. Les connexions des profils sont seulement lues, jamais modifiées.
+Le scan porte sur tous les profils QGIS 3 et QGIS 4 de l'utilisateur courant de l'ordinateur, pas seulement sur le profil actif. Si QGIS a été lancé avec un autre dossier de profils, ce dossier est scanné aussi. Le scan ne fait que lire les profils.
 
 Les profils des autres utilisateurs de l'ordinateur peuvent aussi être scannés : voir les [paramètres](settings.md). Le bas du panneau signale les dossiers que votre compte n'a pas le droit de lire.
 

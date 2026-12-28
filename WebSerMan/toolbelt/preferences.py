@@ -59,6 +59,9 @@ class PlgSettingsStructure:
     # plugin displays or exports them
     mask_secrets: bool = True
 
+    # read-only by default: allow deleting connections from the profiles
+    allow_deletion: bool = False
+
 
 class PlgOptionsManager:
     @staticmethod

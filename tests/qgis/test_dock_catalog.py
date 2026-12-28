@@ -22,7 +22,10 @@ from qgis.testing import start_app, unittest
 
 # project
 from WebSerMan.core.availability import AUTHENTICATION, Availability
+from WebSerMan.core.catalog import Connection
+from WebSerMan.core.connections import AddResult, BackupError, DeleteResult
 from WebSerMan.core.profile_scanner import ScannedProfile, ScanResult, WebService
+from WebSerMan.gui.dlg_delete import DeleteDialog
 from WebSerMan.gui.dock_catalog import (
     COLUMN_COUNT,
     COLUMN_NAME,
@@ -276,6 +279,94 @@ class TestCatalogDock(unittest.TestCase):
         self.scan_profiles.return_value = ScanResult(profiles=[], denied_paths=[])
         self.dock.scan()
         self.assertEqual(self.dock.checked, set())
+
+    def check(self, *names: str) -> None:
+        """Check services of the list."""
+        for items in self.dock.items.values():
+            if items[0].text(COLUMN_NAME) in names:
+                items[0].setCheckState(COLUMN_NAME, Qt.CheckState.Checked)
+
+    def test_checked_actions(self) -> None:
+        """The export follows the boxes, which can be unchecked all at once."""
+        buttons = (self.dock.btn_add, self.dock.btn_delete, self.dock.btn_uncheck)
+        self.assertEqual([b.isEnabled() for b in buttons], [False] * 3)
+        self.assertEqual(len(self.dock.export_rows()), 2)
+        self.check("Ortho")
+        self.assertEqual([b.isEnabled() for b in buttons], [True] * 3)
+        self.assertEqual(self.dock.lbl_checked.text(), "Checked: 1")
+        # even if it is hidden by the search
+        self.dock.txt_search.setText("tiles")
+        self.assertEqual([row[0] for row in self.dock.export_rows()], ["Ortho"])
+        self.dock.btn_uncheck.click()
+        self.assertEqual([row[0] for row in self.dock.export_rows()], ["<b>Tiles</b>"])
+        self.assertEqual([b.isEnabled() for b in buttons], [False] * 3)
+
+    def test_add_to_profile(self) -> None:
+        """The checked services are added, then the profiles are scanned again."""
+        self.check("Ortho")
+        changes: list[bool] = []
+        self.dock.connections_changed.connect(lambda: changes.append(True))
+        self.scan_profiles.reset_mock()
+        result = AddResult(added=["Ortho"], without_authentication=["Ortho"])
+        with (
+            patch("WebSerMan.gui.dock_catalog.add_connections") as add,
+            patch.object(self.dock, "log") as log,
+        ):
+            add.return_value = result
+            self.dock.btn_add.click()
+        self.assertEqual([e.names for e in add.call_args.args[0]], [["Ortho"]])
+        self.assertIn("without their authentication", log.call_args.kwargs["message"])
+        self.assertEqual(changes, [True])
+        self.scan_profiles.assert_called_once()
+
+    def test_delete(self) -> None:
+        """Nothing is deleted without the setting, the confirmation and the backup."""
+        module = "WebSerMan.gui.dock_catalog"
+        self.check("Ortho")
+        with patch(f"{module}.delete_connections") as delete:
+            # read-only by default
+            self.assertTrue(self.dock.btn_delete.isHidden())
+            self.dock.delete_checked()
+            self.settings.allow_deletion = True
+            self.dock.on_settings_changed()
+            self.assertFalse(self.dock.btn_delete.isHidden())
+
+            with patch.object(DeleteDialog, "exec", return_value=0):
+                self.dock.btn_delete.click()
+            delete.assert_not_called()
+
+            delete.return_value = DeleteResult(deleted=2)
+            with patch.object(DeleteDialog, "exec", return_value=1):
+                self.dock.btn_delete.click()
+                profiles = [c.profile for _, c in delete.call_args.args[0]]
+                self.assertEqual(profiles, ["QGIS3/default", "QGIS4/default"])
+
+                delete.side_effect = BackupError("disk full")
+                with patch.object(self.dock, "log") as log:
+                    self.dock.btn_delete.click()
+            self.assertIn("disk full", log.call_args.kwargs["message"])
+
+    def test_delete_dialog(self) -> None:
+        """Connections can be unchecked, the ones of the other users are excluded."""
+        home = Path.home()
+        other = home.parent / "bob" / "default"
+        targets = [
+            ("XYZ", Connection("a", "https://a.org?key=abc", "QGIS3/x", home / "x")),
+            ("XYZ", Connection("b", "https://a.org", "QGIS3/default (bob)", other)),
+        ]
+        with patch(
+            "WebSerMan.gui.dlg_delete.profile_user",
+            side_effect=lambda path: "bob" if path == other else "",
+        ):
+            dialog = DeleteDialog(targets, self.dock.displayed_url, Path("/b"))
+        self.addCleanup(dialog.deleteLater)
+        self.assertEqual(dialog.targets(), targets[:1])
+        self.assertEqual(dialog.btn_delete.text(), "Delete (1)")
+        self.assertFalse(dialog.btn_delete.isDefault())
+        self.assertNotIn("abc", dialog.tree.topLevelItem(0).text(3))
+        dialog.tree.topLevelItem(0).setCheckState(0, Qt.CheckState.Unchecked)
+        self.assertEqual(dialog.targets(), [])
+        self.assertFalse(dialog.btn_delete.isEnabled())
 
     def test_unread_folders(self) -> None:
         """What could not be read is reported."""

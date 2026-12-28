@@ -74,7 +74,7 @@
       <item>
        <widget class="QToolButton" name="btn_export">
         <property name="toolTip">
-         <string>Export the services displayed in the list</string>
+         <string>Export the checked services, or all the ones displayed in the list if none is checked</string>
         </property>
         <property name="text">
          <string>Export</string>
@@ -212,6 +212,68 @@
           </item>
           <item row="2" column="1">
            <widget class="QComboBox" name="cbb_group"/>
+          </item>
+         </layout>
+        </item>
+        <item>
+         <layout class="QHBoxLayout" name="checked_layout">
+          <item>
+           <widget class="QLabel" name="lbl_checked"/>
+          </item>
+          <item>
+           <widget class="QToolButton" name="btn_add">
+            <property name="toolTip">
+             <string>Copy the checked services to the active profile, except the ones that it already contains</string>
+            </property>
+            <property name="text">
+             <string>Add to my profile</string>
+            </property>
+            <property name="toolButtonStyle">
+             <enum>Qt::ToolButtonTextBesideIcon</enum>
+            </property>
+            <property name="autoRaise">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QToolButton" name="btn_delete">
+            <property name="toolTip">
+             <string>Delete the connections to the checked services from the profiles, after confirmation</string>
+            </property>
+            <property name="text">
+             <string>Delete...</string>
+            </property>
+            <property name="toolButtonStyle">
+             <enum>Qt::ToolButtonTextBesideIcon</enum>
+            </property>
+            <property name="autoRaise">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <spacer name="checked_spacer">
+            <property name="orientation">
+             <enum>Qt::Horizontal</enum>
+            </property>
+            <property name="sizeHint" stdset="0">
+             <size>
+              <width>10</width>
+              <height>10</height>
+             </size>
+            </property>
+           </spacer>
+          </item>
+          <item>
+           <widget class="QToolButton" name="btn_uncheck">
+            <property name="toolTip">
+             <string>Uncheck all the services, even the ones hidden by the filters</string>
+            </property>
+            <property name="autoRaise">
+             <bool>true</bool>
+            </property>
+           </widget>
           </item>
          </layout>
         </item>

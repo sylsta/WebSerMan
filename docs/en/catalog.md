@@ -21,11 +21,11 @@ Each service appears once: the connections of the same type to the same address,
 | Group by | Groups the list by server, type or profile. |
 | Column titles | A click sorts the services of each group by this column, another click reverses the order. |
 | Count | Number of connections to the service, in all the profiles, even if the list is filtered. |
-| Boxes | Check services. They stay checked when the list is filtered, sorted or grouped differently, until QGIS is closed. They have no effect yet. |
+| Boxes | Check services, for the [actions on the checked services](#checked-services). They stay checked when the list is filtered, sorted or grouped differently, until QGIS is closed. |
 | Details | Displays the URL of the selected service, and the profiles where it is, with its name in each one. |
 | Test | Tests the services displayed in the list, see [state of the services](#state-of-the-services). |
 | Copy URL | Copies the URL as displayed. |
-| Export | Saves the services displayed in the list, with the filters applied, to a CSV or Markdown file. |
+| Export | Saves the checked services to a CSV or Markdown file, or all the ones displayed in the list if none is checked. |
 | Settings (wrench) | Opens the [settings](settings.md). |
 
 ![Service whose URL has a hidden password and key](img/secrets.png){ width="480" }
@@ -52,9 +52,37 @@ Each service appears once: the connections of the same type to the same address,
 !!! note
     The test uses the complete URLs, with their passwords and keys, but not the authentication saved by QGIS beside the URL: a protected service that works in QGIS may be displayed as "Access denied".
 
+## Checked services
+
+![Panel with two checked services, in read/write mode](img/checked.png){ width="480" }
+
+The actions apply to all the checked services, even the ones hidden by the filters. The last button unchecks them all.
+
+### Add to my profile
+
+**Add to my profile** copies the connections to the active profile, with their options, user name and password. The ones that it already contains are ignored, and none is replaced: "Plan" becomes "Plan (2)" if the name is already used.
+
+!!! note
+    An authentication saved by QGIS (authentication configuration) is in an encrypted database of each profile: it can't be copied. The connection is then added without it, and a message lists the connections to complete.
+
+### Delete
+
+The profiles are read-only by default. To display the **Delete...** button, enable the read/write mode in the [settings](settings.md).
+
+![Confirmation of a deletion](img/delete.png){ width="700" }
+
+A window lists each connection with its profile: uncheck the ones to keep, then confirm. Before any deletion, the settings file of each profile concerned and the file of the last scan are copied to a dated folder, in `WebSerMan/backups` in the folder of the active profile. If the backup fails, nothing is deleted.
+
+If one of these profiles is open in another QGIS window, close that window first. The profiles of the other users of the computer are never changed.
+
+To restore a profile, close QGIS, then replace its settings file with the copy. The file `origins.txt` of the backup gives its location.
+
+!!! warning
+    The backups contain passwords and keys, like the original files. The plugin never deletes them: delete the ones you no longer need.
+
 ## Scanned profiles
 
-The scan covers all the QGIS 3 and QGIS 4 profiles of the current user of the computer, not only the active profile. If QGIS was started with another profiles folder, this folder is scanned too. The connections of the profiles are only read, never changed.
+The scan covers all the QGIS 3 and QGIS 4 profiles of the current user of the computer, not only the active profile. If QGIS was started with another profiles folder, this folder is scanned too. The scan only reads the profiles.
 
 The profiles of the other users of the computer can be scanned too: see the [settings](settings.md). The bottom of the panel reports the folders that your account is not allowed to read.
 

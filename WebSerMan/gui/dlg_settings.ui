@@ -80,6 +80,25 @@
                 </widget>
             </item>
             <item>
+                <widget class="QGroupBox" name="grp_changes">
+                    <property name="title">
+                        <string>Changes in the profiles</string>
+                    </property>
+                    <layout class="QVBoxLayout" name="verticalLayout_changes">
+                        <item>
+                            <widget class="QCheckBox" name="opt_allow_deletion">
+                                <property name="toolTip">
+                                    <string>Adds a button to the catalog. The files are backed up and a confirmation is asked before each deletion.</string>
+                                </property>
+                                <property name="text">
+                                    <string>Read/write mode: allow deleting connections from the profiles</string>
+                                </property>
+                            </widget>
+                        </item>
+                    </layout>
+                </widget>
+            </item>
+            <item>
                 <widget class="QGroupBox" name="grp_confidentiality">
                     <property name="title">
                         <string>Confidentiality</string>

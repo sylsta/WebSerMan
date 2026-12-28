@@ -81,6 +81,8 @@ class WebSerManPlugin:
         self.dock_catalog.setUserVisible(False)
         self.dock_catalog.opened.connect(self.dock_catalog.load_if_needed)
         self.dock_catalog.settings_requested.connect(self.open_settings)
+        # refreshes the browser and the data source manager
+        self.dock_catalog.connections_changed.connect(self.iface.reloadConnections)
         self.options_factory.settings_applied.connect(
             self.dock_catalog.on_settings_changed
         )

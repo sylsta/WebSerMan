@@ -14,6 +14,7 @@ Where QGIS stores what is searched here:
 
 # standard
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -114,15 +115,7 @@ class ScannedProfile:
 
         Also empty if the profile is not in a home folder.
         """
-        home = Path.home()
-        if (
-            self.path.is_relative_to(home)
-            or not self.path.is_relative_to(home.parent)
-            # home folder at the root of the disk (/root): it has no siblings
-            or home.parent == Path(home.anchor)
-        ):
-            return ""
-        return self.path.relative_to(home.parent).parts[0]
+        return profile_user(self.path)
 
     @property
     def label(self) -> str:
@@ -143,6 +136,25 @@ class ScanResult:
 # ############################################################################
 # ########## Functions #############
 # ##################################
+
+
+def profile_user(path: Path) -> str:
+    """Name of the home folder that contains a profile, empty for the current user.
+
+    Also empty if the profile is not in a home folder.
+
+    :param path: folder of the profile
+    :type path: Path
+    """
+    home = Path.home()
+    if (
+        path.is_relative_to(home)
+        or not path.is_relative_to(home.parent)
+        # home folder at the root of the disk (/root): it has no siblings
+        or home.parent == Path(home.anchor)
+    ):
+        return ""
+    return path.relative_to(home.parent).parts[0]
 
 
 def list_data_folders(other_users: bool = False) -> list[Path]:
@@ -208,14 +220,14 @@ def list_profile_roots(folders: list[Path]) -> list[tuple[str, Path]]:
     return roots
 
 
-def read_services(settings_file: Path) -> list[WebService] | None:
-    """Read the web services saved in a QGIS settings file.
+def open_settings(settings_file: Path) -> QSettings:
+    """Open a QGIS settings file, to read it.
 
     :param settings_file: .ini file of a QGIS profile
     :type settings_file: Path
 
-    :return: services sorted by type then name, or None if the file can't be read
-    :rtype: list[WebService] | None
+    :return: its settings. Check their status(): Qt does not raise any error.
+    :rtype: QSettings
     """
     # QSettings is used, and not configparser, because the INI format of Qt has its own
     # escaping rules, for the connection names in particular.
@@ -224,13 +236,20 @@ def read_services(settings_file: Path) -> list[WebService] | None:
         # Qt5 only: Qt6 always writes and reads UTF-8. Files written by Qt5 stay readable
         # since they contain only ASCII characters.
         settings.setIniCodec("UTF-8")
-    keys = settings.allKeys()
-    if settings.status() != QSettings.Status.NoError:
-        return None
+    return settings
 
-    # a set, because a connection can exist under both the old and the new keys
-    services: set[WebService] = set()
-    for key in keys:
+
+def iterate_services(settings: QSettings) -> Iterator[tuple[str, WebService]]:
+    """List the web services saved in the settings of a profile.
+
+    :param settings: settings of a profile
+    :type settings: QSettings
+
+    :return: key of the URL, and service. A connection can exist under both the old and \
+    the new keys: it is then listed twice.
+    :rtype: Iterator[tuple[str, WebService]]
+    """
+    for key in settings.allKeys():
         service: str | None = None
         for pattern in CONNECTION_KEYS:
             if match := pattern.match(key):
@@ -250,8 +269,23 @@ def read_services(settings_file: Path) -> list[WebService] | None:
             # Qt splits unquoted values at commas: happens with hand-written files
             url = ",".join(url)
         if url:
-            services.add(WebService(service, match["name"], url))
+            yield key, WebService(service, match["name"], url)
 
+
+def read_services(settings_file: Path) -> list[WebService] | None:
+    """Read the web services saved in a QGIS settings file.
+
+    :param settings_file: .ini file of a QGIS profile
+    :type settings_file: Path
+
+    :return: services sorted by type then name, or None if the file can't be read
+    :rtype: list[WebService] | None
+    """
+    settings = open_settings(settings_file)
+    # a set, because of the old and new keys
+    services = {service for _, service in iterate_services(settings)}
+    if settings.status() != QSettings.Status.NoError:
+        return None
     return sorted(services)
 
 
