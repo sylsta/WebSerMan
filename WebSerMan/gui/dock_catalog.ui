@@ -34,6 +34,25 @@
        </widget>
       </item>
       <item>
+       <widget class="QToolButton" name="btn_test">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
+        <property name="toolTip">
+         <string>Send a request to each service displayed in the list, to know if it replies</string>
+        </property>
+        <property name="text">
+         <string>Test</string>
+        </property>
+        <property name="toolButtonStyle">
+         <enum>Qt::ToolButtonTextBesideIcon</enum>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
        <widget class="QToolButton" name="btn_copy">
         <property name="enabled">
          <bool>false</bool>
@@ -222,6 +241,11 @@
            <column>
             <property name="text">
              <string>Type</string>
+            </property>
+           </column>
+           <column>
+            <property name="text">
+             <string>State</string>
             </property>
            </column>
            <column>

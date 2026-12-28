@@ -13,6 +13,7 @@ from qgis.core import Qgis, QgsApplication
 from qgis.gui import QgsDockWidget
 from qgis.PyQt import uic
 from qgis.PyQt.QtCore import QDateTime, QLocale, Qt, pyqtSignal
+from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import (
     QAction,
     QFileDialog,
@@ -24,13 +25,22 @@ from qgis.PyQt.QtWidgets import (
 
 # project
 from WebSerMan.__about__ import __title__
+from WebSerMan.core.availability import Availability
 from WebSerMan.core.catalog import CatalogEntry, build_catalog, matches
 from WebSerMan.core.catalog_file import Catalog, read_catalog, write_catalog
 from WebSerMan.core.export import to_csv, to_markdown
 from WebSerMan.core.profile_scanner import scan_profiles
 from WebSerMan.core.secrets import mask_secrets
-from WebSerMan.gui.labels import service_label
+from WebSerMan.gui.labels import (
+    availability_icon,
+    availability_label,
+    service_label,
+)
+from WebSerMan.gui.service_tester import ServiceTester
 from WebSerMan.toolbelt import PlgLogger, PlgOptionsManager
+
+# columns of the list
+COLUMN_NAME, COLUMN_TYPE, COLUMN_STATE, COLUMN_PROFILES = range(4)
 
 # ############################################################################
 # ########## Classes ###############
@@ -60,11 +70,25 @@ class CatalogDock(QgsDockWidget):
         self.catalog: Catalog | None = None
         self.displayed_entries: list[CatalogEntry] = []
         self.mask_secrets: bool = True
+        # state of the tested services and time of the test, until QGIS is closed. The key
+        # is the type and the complete URL.
+        self.states: dict[tuple[str, str], tuple[Availability, QDateTime]] = {}
+        # services waiting for the result of their test
+        self.pending: set[tuple[str, str]] = set()
+        # items of the list by service: several if the list is grouped by profile
+        self.items: dict[tuple[str, str], list[QTreeWidgetItem]] = {}
 
         # -- Actions
         self.btn_scan.setIcon(QgsApplication.getThemeIcon("mActionRefresh.svg"))
         self.btn_scan.clicked.connect(self.scan)
         self.btn_first_scan.clicked.connect(self.scan)
+
+        self.tester = ServiceTester(self)
+        self.tester.tested.connect(self.on_tested)
+        self.tester.finished.connect(self.on_test_finished)
+        self.btn_test.clicked.connect(self.toggle_test)
+        self.test_texts = (self.btn_test.text(), self.btn_test.toolTip())
+        self.btn_test.setIcon(QgsApplication.getThemeIcon("mActionPlay.svg"))
 
         self.btn_settings.setIcon(QgsApplication.getThemeIcon("mActionOptions.svg"))
         self.btn_settings.clicked.connect(self.settings_requested)
@@ -102,7 +126,9 @@ class CatalogDock(QgsDockWidget):
         header = self.tree.header()
         header.setStretchLastSection(True)
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
-        header.resizeSection(0, 200)
+        header.resizeSection(COLUMN_NAME, 145)
+        header.resizeSection(COLUMN_TYPE, 75)
+        header.resizeSection(COLUMN_STATE, 120)
         self.tree.currentItemChanged.connect(self.update_detail)
         self.splitter.setStretchFactor(0, 2)
         self.splitter.setStretchFactor(1, 1)
@@ -185,6 +211,7 @@ class CatalogDock(QgsDockWidget):
         """Display the catalog, after a scan or a change of settings."""
         self.pages.setCurrentWidget(self.page_catalog)
         self.btn_export.setEnabled(True)
+        self.btn_test.setEnabled(True)
 
         # keep the choice of the user, if still possible
         entries = self.catalog.entries
@@ -246,6 +273,7 @@ class CatalogDock(QgsDockWidget):
         selected_item: QTreeWidgetItem | None = None
         self.tree.blockSignals(True)
         self.tree.clear()
+        self.items.clear()
         for group in sorted(groups, key=str.casefold):
             group_item = QTreeWidgetItem([f"{group} ({len(groups[group])})"])
             font = group_item.font(0)
@@ -259,12 +287,15 @@ class CatalogDock(QgsDockWidget):
                     [
                         ", ".join(entry.names),
                         service_label(entry.service),
+                        "",
                         ", ".join(entry.profiles),
                     ]
                 )
                 item.setData(0, Qt.ItemDataRole.UserRole, entry)
-                item.setToolTip(0, escape(self.displayed_url(entry.url)))
-                item.setToolTip(2, escape("\n".join(entry.profiles)))
+                item.setToolTip(COLUMN_NAME, escape(self.displayed_url(entry.url)))
+                self.items.setdefault((entry.service, entry.url), []).append(item)
+                self.update_state(item)
+                item.setToolTip(COLUMN_PROFILES, escape("\n".join(entry.profiles)))
                 group_item.addChild(item)
                 if selected_item is None and self._same_service(entry, selected):
                     selected_item = item
@@ -332,6 +363,75 @@ class CatalogDock(QgsDockWidget):
         self.lbl_count.setText("\n".join(texts))
         self.lbl_count.setToolTip(escape("\n".join(unread)).replace("\n", "<br>"))
 
+    # -- Availability --------------------------------------------------------
+
+    def toggle_test(self) -> None:
+        """Test the services displayed in the list, or stop the test in progress."""
+        if self.tester.is_running:
+            self.tester.stop()
+            return
+        keys = [(entry.service, entry.url) for entry in self.displayed_entries]
+        if not keys:
+            return
+        for key in keys:
+            self.states.pop(key, None)
+        self.pending = set(keys)
+        self.btn_test.setText(self.tr("Stop"))
+        self.btn_test.setToolTip(self.tr("Stop the test"))
+        self.btn_test.setIcon(QgsApplication.getThemeIcon("mActionStop.svg"))
+        self.update_states()
+        self.tester.start(keys)
+
+    def on_tested(self, key: tuple[str, str], state: Availability) -> None:
+        """Display the state of a service.
+
+        :param key: type and complete URL of the service
+        :type key: tuple[str, str]
+        :param state: result of the test
+        :type state: Availability
+        """
+        self.states[key] = (state, QDateTime.currentDateTime())
+        self.pending.discard(key)
+        for item in self.items.get(key, []):
+            self.update_state(item)
+        entry = self.current_entry()
+        if entry is not None and (entry.service, entry.url) == key:
+            self.update_detail()
+
+    def on_test_finished(self) -> None:
+        """Get ready for another test."""
+        # not empty if the test was stopped
+        self.pending.clear()
+        self.update_states()
+        text, tooltip = self.test_texts
+        self.btn_test.setText(text)
+        self.btn_test.setToolTip(tooltip)
+        self.btn_test.setIcon(QgsApplication.getThemeIcon("mActionPlay.svg"))
+
+    def state_text(self, key: tuple[str, str]) -> str:
+        """Describe the state of a service, empty if it was not tested."""
+        return availability_label(self.states[key][0]) if key in self.states else ""
+
+    def update_states(self) -> None:
+        """Display the state of all the services of the list."""
+        for items in self.items.values():
+            for item in items:
+                self.update_state(item)
+        self.update_detail()
+
+    def update_state(self, item: QTreeWidgetItem) -> None:
+        """Display the state of a service of the list."""
+        entry = item.data(COLUMN_NAME, Qt.ItemDataRole.UserRole)
+        key = (entry.service, entry.url)
+        text, icon = self.state_text(key), QIcon()
+        if key in self.pending:
+            text = self.tr("Testing...")
+        elif key in self.states and (name := availability_icon(self.states[key][0])):
+            icon = QgsApplication.getThemeIcon(name)
+        item.setText(COLUMN_STATE, text)
+        item.setToolTip(COLUMN_STATE, text)
+        item.setIcon(COLUMN_STATE, icon)
+
     # -- Detail --------------------------------------------------------------
 
     def update_detail(self) -> None:
@@ -353,6 +453,13 @@ class CatalogDock(QgsDockWidget):
             f"{escape(server_title)}: {escape(entry.server or '-')}",
             f"URL: {escape(url)}",
         ]
+        if tested := self.states.get((entry.service, entry.url)):
+            state, date = tested
+            time = QLocale().toString(date.time(), QLocale.FormatType.ShortFormat)
+            tested_text = self.tr("State: {} (tested at {})").format(
+                availability_label(state), time
+            )
+            lines.append(escape(tested_text))
         items = []
         for connection in entry.connections:
             text = f"{connection.profile}: {connection.name}"
@@ -381,6 +488,7 @@ class CatalogDock(QgsDockWidget):
             self.tr("Server"),
             "URL",
             self.tr("Profiles"),
+            self.tr("State"),
         ]
 
     def export_rows(self) -> list[list[str]]:
@@ -392,6 +500,7 @@ class CatalogDock(QgsDockWidget):
                 entry.server,
                 self.displayed_url(entry.url),
                 ", ".join(entry.profiles),
+                self.state_text((entry.service, entry.url)),
             ]
             for entry in self.displayed_entries
         ]

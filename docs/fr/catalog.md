@@ -20,6 +20,7 @@ Chaque service apparaît une seule fois : les connexions du même type vers la m
 | Type, Profil | Gardent les services d'un type ou d'un profil. |
 | Grouper par | Groupe la liste par serveur, type ou profil. |
 | Détail | Affiche l'URL du service sélectionné et les profils où il se trouve, avec son nom dans chacun. |
+| Tester | Teste les services affichés dans la liste, voir [état des services](#etat-des-services). |
 | Copier l'URL | Copie l'URL telle qu'affichée. |
 | Exporter | Enregistre les services affichés dans la liste, filtres compris, dans un fichier CSV ou Markdown. |
 | Paramètres (clé) | Ouvre les [paramètres](settings.md). |
@@ -28,6 +29,25 @@ Chaque service apparaît une seule fois : les connexions du même type vers la m
 
 !!! note
     Les mots de passe et clés sont remplacés par `***` dans le panneau, dans l'URL copiée et dans les exports, mais pas dans le [fichier du dernier scan](#fichier-du-dernier-scan). Pour obtenir les URL complètes, désactivez cette option dans les [paramètres](settings.md).
+
+## État des services
+
+**Tester** envoie une requête à chaque service affiché dans la liste, filtres compris. La colonne **État** se remplit au fil des réponses des serveurs, et QGIS reste utilisable pendant ce temps. **Arrêter** interrompt le test. Rien n'est testé sans ce bouton, et les états sont oubliés à la fermeture de QGIS.
+
+| État | Signification |
+| :--- | :--- |
+| Disponible | Le service répond comme prévu. |
+| Accès refusé | Le serveur répond, mais demande un identifiant, un mot de passe ou une clé, ou refuse celui de l'URL. |
+| Tuile introuvable | Le serveur répond, mais n'a pas la tuile testée, au niveau de zoom 1. C'est normal pour un service qui ne couvre qu'une région. |
+| Réponse inattendue | Le serveur répond autre chose que le service, par exemple une page web. |
+| Erreur | Le serveur ou le service signale une erreur, avec son code : 404 si l'adresse n'existe plus. |
+| Serveur introuvable, Connexion refusée, Erreur réseau | Le serveur n'est pas joignable. Vérifiez aussi votre propre connexion. |
+| Pas de réponse | Le serveur est resté silencieux pendant 15 secondes. |
+| Certificat invalide | La connexion sécurisée au serveur a échoué. |
+| Non testable | Fichier local. |
+
+!!! note
+    Le test utilise les URL complètes, avec leurs mots de passe et clés, mais pas l'authentification enregistrée par QGIS à côté de l'URL : un service protégé qui fonctionne dans QGIS peut être affiché « Accès refusé ».
 
 ## Profils scannés
 

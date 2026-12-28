@@ -5,6 +5,7 @@ FORMS =	../../gui/dlg_settings.ui \
 	../../gui/dock_catalog.ui
 
 SOURCES =	../../WebSerMan_main.py \
+	../../core/availability.py \
 	../../core/catalog.py \
 	../../core/catalog_file.py \
 	../../core/export.py \
@@ -14,6 +15,7 @@ SOURCES =	../../WebSerMan_main.py \
 	../../gui/dock_catalog.py \
 	../../gui/labels.py \
 	../../gui/online_help.py \
+	../../gui/service_tester.py \
 	../../toolbelt/env_var_parser.py \
 	../../toolbelt/log_handler.py \
 	../../toolbelt/preferences.py

@@ -19,8 +19,9 @@ from qgis.core import QgsApplication
 from qgis.testing import start_app, unittest
 
 # project
+from WebSerMan.core.availability import AUTHENTICATION, Availability
 from WebSerMan.core.profile_scanner import ScannedProfile, ScanResult, WebService
-from WebSerMan.gui.dock_catalog import CatalogDock
+from WebSerMan.gui.dock_catalog import COLUMN_STATE, CatalogDock
 from WebSerMan.toolbelt.preferences import PlgSettingsStructure
 
 # ############################################################################
@@ -148,6 +149,31 @@ class TestCatalogDock(unittest.TestCase):
         self.assertIn("key=abc", str(self.dock.export_rows()))
         # the selection is kept
         self.assertIn("key=abc", self.dock.txt_detail.toPlainText())
+
+    def test_states(self) -> None:
+        """The states are displayed as they come, and kept after a new scan."""
+        self.dock.cbb_group.setCurrentIndex(self.dock.cbb_group.findData("profile"))
+        self.dock.txt_search.setText("ortho")
+        self.select("Ortho")
+
+        def states() -> list[str]:
+            items = [item for items in self.dock.items.values() for item in items]
+            return [item.text(COLUMN_STATE) for item in items]
+
+        with patch.object(self.dock.tester, "start") as start:
+            self.dock.btn_test.click()
+        key = ("WMS/WMTS", "https://a.org/wms?key=abc")
+        # only the services displayed, with their complete URL
+        start.assert_called_once_with([key])
+        self.assertEqual(states(), ["Testing...", "Testing..."])
+
+        self.dock.on_tested(key, Availability(AUTHENTICATION, 401))
+        self.dock.on_test_finished()
+        self.assertEqual(states(), ["Access denied (401)"] * 2)
+        self.assertIn("Access denied (401)", self.dock.txt_detail.toPlainText())
+        self.dock.scan()
+        self.assertEqual(states(), ["Access denied (401)"] * 2)
+        self.assertEqual(self.dock.export_rows()[0][-1], "Access denied (401)")
 
     def test_unread_folders(self) -> None:
         """What could not be read is reported."""

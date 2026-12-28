@@ -26,6 +26,9 @@ from qgis.PyQt.QtGui import QColor, QImage, QPainter, QPalette
 from qgis.PyQt.QtWidgets import QApplication, QWidget
 from qgis.utils import iface, plugins
 
+# project
+from WebSerMan.core.availability import Availability
+
 # ############################################################################
 # ########## Globals ###############
 # ##################################
@@ -256,6 +259,18 @@ class Studio:
                 combobox.setCurrentIndex(0)
         pump()
 
+    def invent_states(self) -> None:
+        """Display states of the services, without any request."""
+        for service in self.dock.displayed_entries:
+            state = Availability("available", 200)
+            if service.server == "wms.example.org":
+                state = Availability("authentication", 401)
+            elif service.server == "csw.example.org":
+                state = Availability("error", 404)
+            elif service.server == "tiles.example.org":
+                state = Availability("timeout")
+            self.dock.on_tested((service.service, service.url), state)
+
     def select(self, name: str) -> None:
         """Select a service of the list."""
         for i in range(self.dock.tree.topLevelItemCount()):
@@ -311,6 +326,7 @@ class Studio:
     def catalog(self) -> None:
         """QGIS with the panel, grouped by server."""
         self.open_panel()
+        self.invent_states()
         self.select("Géoplateforme WMS")
         self.save(self.photograph_main())
 
