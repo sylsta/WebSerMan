@@ -25,7 +25,7 @@ Chaque service apparaît une seule fois : les connexions du même type vers la m
 | Cases | Cochent des services, pour les [actions sur les services cochés](#services-coches). La case d'un groupe coche tous ses services. Ils restent cochés quand la liste est filtrée, triée ou groupée autrement, jusqu'à la fermeture de QGIS. |
 | Détail | Affiche l'URL du service sélectionné et les profils où il se trouve, avec son nom dans chacun. |
 | Copier l'URL | Copie l'URL telle qu'affichée. |
-| Exporter | Enregistre les services cochés dans un fichier CSV ou Markdown, ou tous ceux affichés dans la liste si aucun n'est coché. |
+| Exporter | Enregistre les services cochés dans un fichier CSV ou Markdown, ou dans les [fichiers XML de QGIS](#importer-les-services-dans-un-autre-qgis), ou tous ceux affichés dans la liste si aucun n'est coché. |
 | Paramètres (clé) | Ouvre les [paramètres](settings.md). |
 
 ![Service dont le mot de passe et la clé sont masqués dans l'URL](img/secrets.png){ width="480" }
@@ -79,6 +79,16 @@ Pour restaurer un profil, fermez QGIS, puis remplacez son fichier de réglages p
 
 !!! warning "Attention"
     Les sauvegardes contiennent des mots de passe et des clés, comme les fichiers d'origine. L'extension ne les supprime jamais : supprimez celles qui ne servent plus.
+
+## Importer les services dans un autre QGIS
+
+**Exporter > XML pour QGIS...** enregistre un fichier par type de service dans un dossier : `wms.xml`, `xyz.xml`, `vector-tile.xml`...
+
+Dans l'autre QGIS, ouvrez le gestionnaire des sources de données (`Ctrl+L`), choisissez le type de service, puis le bouton **Charger** et le fichier. `metasearch.xml` se charge dans l'onglet **Services** de l'extension MetaSearch.
+
+- Les mots de passe et clés suivent le [paramètre](settings.md) qui les masque. S'ils sont masqués, ils sont retirés des fichiers, et un message liste les connexions à compléter après l'import. S'ils sont affichés, les fichiers les contiennent : ne les diffusez pas.
+- Les authentifications QGIS restent dans leur profil : le message liste les connexions concernées.
+- QGIS perd le nom d'utilisateur et le mot de passe des connexions WMS et WCS pendant l'import : il faut les saisir de nouveau, même si le fichier les contient.
 
 ## Menu contextuel
 

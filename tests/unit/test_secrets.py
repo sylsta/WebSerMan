@@ -12,7 +12,7 @@ Usage from the repo root folder:
 import unittest
 
 # project
-from WebSerMan.core.secrets import mask_secrets
+from WebSerMan.core.secrets import mask_secrets, remove_secrets
 
 # ############################################################################
 # ########## Classes #############
@@ -46,6 +46,16 @@ class TestMaskSecrets(unittest.TestCase):
         }.items():
             with self.subTest(url=url):
                 self.assertEqual(mask_secrets(url), expected)
+
+    def test_removal(self) -> None:
+        """Nothing replaces the secrets, and the rest does not change."""
+        for url, expected in (
+            ("https://bob:pw@a.org/wms", "https://bob@a.org/wms"),
+            ("https://token@a.org/wms", "https://a.org/wms"),
+            ("https://a.org/wms?map_key=x&b=1", "https://a.org/wms?map_key=&b=1"),
+            ("https://a.org/{z}?a=1", "https://a.org/{z}?a=1"),
+        ):
+            self.assertEqual(remove_secrets(url), expected)
 
     def test_ordinary_urls(self) -> None:
         """URLs without secret are unchanged."""

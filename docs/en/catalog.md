@@ -25,7 +25,7 @@ Each service appears once: the connections of the same type to the same address,
 | Boxes | Check services, for the [actions on the checked services](#checked-services). The box of a group checks all its services. They stay checked when the list is filtered, sorted or grouped differently, until QGIS is closed. |
 | Details | Displays the URL of the selected service, and the profiles where it is, with its name in each one. |
 | Copy URL | Copies the URL as displayed. |
-| Export | Saves the checked services to a CSV or Markdown file, or all the ones displayed in the list if none is checked. |
+| Export | Saves the checked services to a CSV or Markdown file, or to the [XML files of QGIS](#import-the-services-in-another-qgis), or all the ones displayed in the list if none is checked. |
 | Settings (wrench) | Opens the [settings](settings.md). |
 
 ![Service whose URL has a hidden password and key](img/secrets.png){ width="480" }
@@ -79,6 +79,16 @@ To restore a profile, close QGIS, then replace its settings file with the copy. 
 
 !!! warning
     The backups contain passwords and keys, like the original files. The plugin never deletes them: delete the ones you no longer need.
+
+## Import the services in another QGIS
+
+**Export > XML for QGIS...** writes one file per type of service in a folder: `wms.xml`, `xyz.xml`, `vector-tile.xml`...
+
+In the other QGIS, open the data source manager (`Ctrl+L`), choose the type of service, then the **Load** button and the file. `metasearch.xml` is loaded in the **Services** tab of the MetaSearch plugin.
+
+- Passwords and keys follow the [setting](settings.md) that hides them. If they are hidden, they are removed from the files, and a message lists the connections to complete after the import. If they are displayed, the files contain them: do not share these files.
+- The QGIS authentications stay in their profile: the message lists the connections concerned.
+- QGIS loses the user name and password of the WMS and WCS connections during the import: they have to be typed again, even if the file contains them.
 
 ## Context menu
 

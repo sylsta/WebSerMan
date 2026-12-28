@@ -19,6 +19,7 @@ from qgis.PyQt.QtWidgets import (
     QFileDialog,
     QHeaderView,
     QMenu,
+    QMessageBox,
     QTreeWidgetItem,
     QWidget,
 )
@@ -41,6 +42,7 @@ from WebSerMan.core.connections import (
     layer_uri,
 )
 from WebSerMan.core.export import to_csv, to_markdown
+from WebSerMan.core.export_xml import to_qgis_xml
 from WebSerMan.core.profile_scanner import scan_profiles
 from WebSerMan.core.secrets import mask_secrets
 from WebSerMan.gui.dlg_delete import DeleteDialog
@@ -984,6 +986,9 @@ class CatalogDock(QgsDockWidget):
         menu.addAction(self.tr("Markdown...")).triggered.connect(
             lambda: self.export_markdown(get_entries())
         )
+        menu.addAction(self.tr("XML for QGIS...")).triggered.connect(
+            lambda: self.export_xml(get_entries())
+        )
 
     def entries_to_export(self) -> list[CatalogEntry]:
         """Services exported by the button: checked, or displayed if none is checked."""
@@ -1029,6 +1034,51 @@ class CatalogDock(QgsDockWidget):
             ),
             "utf-8",
         )
+
+    def export_xml(self, entries: list[CatalogEntry]) -> None:
+        """Export the services to files that QGIS can import, one per type of service."""
+        chosen = QFileDialog.getExistingDirectory(
+            self, self.tr("Folder of the XML files")
+        )
+        if not chosen:
+            return
+        folder = Path(chosen)
+        result = to_qgis_xml(entries, keep_secrets=not self.mask_secrets)
+        existing = [name for name in result.files if (folder / name).exists()]
+        if existing:
+            button = QMessageBox.question(
+                self,
+                self.tr("Export the catalog"),
+                self.tr("Replace these files? {}").format(", ".join(existing)),
+            )
+            if button != QMessageBox.StandardButton.Yes:
+                return
+        try:
+            for name, content in result.files.items():
+                (folder / name).write_text(content, encoding="utf-8")
+        except OSError as err:
+            self.log(
+                message=self.tr("The export failed: {}").format(err),
+                log_level=Qgis.MessageLevel.Critical,
+                push=True,
+            )
+            return
+        texts = [
+            self.tr("Files written to {}: {}.").format(folder, ", ".join(result.files))
+        ]
+        if result.without_secrets:
+            texts.append(
+                self.tr(
+                    "Passwords, keys or headers to type after the import: {}."
+                ).format(self._names(result.without_secrets))
+            )
+        if result.without_authentication:
+            texts.append(
+                self.tr(
+                    "QGIS authentication to configure after the import: {}."
+                ).format(self._names(result.without_authentication))
+            )
+        self._report(texts, len(texts) > 1)
 
     def _export(
         self, file_filter: str, suffix: str, content: Callable[[], str], encoding: str

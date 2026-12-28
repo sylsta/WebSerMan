@@ -54,33 +54,43 @@ PATH_KEY: re.Pattern = re.compile(
 # ##################################
 
 
-def _mask_user_info(match: re.Match) -> str:
+def is_secret_name(name: str) -> bool:
+    """Tell if a parameter is a password or a key, according to its name."""
+    name = re.sub(r"[-_.]", "", name.lower())
+    return name in SECRET_NAMES or SECRET_NAME.search(name) is not None
+
+
+def _mask_user_info(match: re.Match, mask: str) -> str:
     """Keep the user name, unless it is alone: it is then often a token."""
     if match["password"] is None:
-        return f"{MASK}@"
-    return f"{match['user']}:{MASK}@"
+        return f"{mask}@" if mask else ""
+    return f"{match['user']}:{mask}@" if mask else f"{match['user']}@"
 
 
-def _mask_parameters(url: str) -> str:
+def _mask_parameters(url: str, mask: str) -> str:
     """Hide the value of the parameters whose name is the one of a secret."""
     masked = ""
     position = 0
     for match in PARAMETER.finditer(url):
-        name = re.sub(r"[-_.]", "", match["name"].lower())
-        if match.start() < position or not (
-            name in SECRET_NAMES or SECRET_NAME.search(name)
-        ):
+        if match.start() < position or not is_secret_name(match["name"]):
             continue
         pattern = VALUE if match["equal"] == "=" else ENCODED_VALUE
         value = pattern.match(url, match.end())
         if value[0]:
-            masked += url[position : match.end()] + MASK
+            masked += url[position : match.end()] + mask
             position = value.end()
     return masked + url[position:]
 
 
+def _replace_secrets(url: str, mask: str) -> str:
+    """Replace the passwords and keys contained in a URL by a text."""
+    url = USER_INFO.sub(lambda match: _mask_user_info(match, mask), url)
+    url = _mask_parameters(url, mask)
+    return PATH_KEY.sub(mask, url)
+
+
 def mask_secrets(url: str) -> str:
-    """Replace the passwords and keys contained in a URL.
+    """Hide the passwords and keys contained in a URL.
 
     :param url: URL of a web service
     :type url: str
@@ -88,6 +98,18 @@ def mask_secrets(url: str) -> str:
     :return: same URL, with "***" instead of what looks like a password or a key
     :rtype: str
     """
-    url = USER_INFO.sub(_mask_user_info, url)
-    url = _mask_parameters(url)
-    return PATH_KEY.sub(MASK, url)
+    return _replace_secrets(url, MASK)
+
+
+def remove_secrets(url: str) -> str:
+    """Remove the passwords and keys contained in a URL.
+
+    The names of the parameters are kept, to show what has to be typed again.
+
+    :param url: URL of a web service
+    :type url: str
+
+    :return: same URL, without what looks like a password or a key
+    :rtype: str
+    """
+    return _replace_secrets(url, "")

@@ -18,6 +18,7 @@ from unittest.mock import patch
 from qgis.core import QgsApplication
 from qgis.PyQt.QtCore import QPoint, Qt
 from qgis.PyQt.QtTest import QTest
+from qgis.PyQt.QtWidgets import QMessageBox
 from qgis.testing import start_app, unittest
 
 # project
@@ -441,6 +442,26 @@ class TestCatalogDock(unittest.TestCase):
         with patch.object(self.dock.tester, "start") as start:
             actions["Test the group"].trigger()
         self.assertEqual(len(start.call_args.args[0]), 1)
+
+    def test_export_xml(self) -> None:
+        """One file per type, without the secrets unless they are displayed."""
+        entries = self.dock.catalog.entries
+        dialog = "WebSerMan.gui.dock_catalog.QFileDialog.getExistingDirectory"
+        question = "WebSerMan.gui.dock_catalog.QMessageBox.question"
+        button = QMessageBox.StandardButton
+        with TemporaryDirectory() as folder, patch(dialog, return_value=folder):
+            self.dock.export_xml(entries)
+            wms = Path(folder) / "wms.xml"
+            self.assertTrue((Path(folder) / "xyz.xml").exists())
+            self.assertNotIn("***", wms.read_text(encoding="utf-8"))
+            # nothing is replaced without confirmation
+            wms.write_text("old", encoding="utf-8")
+            with patch(question, return_value=button.No):
+                self.dock.export_xml(entries)
+            self.assertEqual(wms.read_text(encoding="utf-8"), "old")
+            with patch(question, return_value=button.Yes):
+                self.dock.export_xml(entries)
+            self.assertIn("qgsWMSConnections", wms.read_text(encoding="utf-8"))
 
     def test_add_to_profile(self) -> None:
         """The checked services are added, then the profiles are scanned again."""
