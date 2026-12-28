@@ -367,7 +367,10 @@ class Studio:
             self.check(name)
         # not the folder of the throw-away profile
         with patch.object(self.dock, "file_path", return_value=EXAMPLE_FILE):
-            self.save_window(self.dock.delete_checked, (760, 400))
+            self.save_window(
+                lambda: self.dock.delete_entries(self.dock.checked_entries()),
+                (760, 400),
+            )
 
     @shot("checked")
     def checked(self) -> None:
@@ -381,6 +384,29 @@ class Studio:
         self.dock.uncheck_all()
         PlgOptionsManager.set_value_from_key("allow_deletion", False)
         self.dock.on_settings_changed()
+
+    @shot("context-menu")
+    def context_menu(self) -> None:
+        """Menu of a service, drawn over the panel."""
+        self.open_panel()
+        self.select("OpenStreetMap")
+        item = self.dock.tree.currentItem()
+        entry = self.dock.current_entry()
+        menu = self.dock.service_menu(entry)
+        menu.ensurePolished()
+        menu.resize(menu.sizeHint())
+        pump(0.2)
+        image = self.photograph(self.dock)
+        viewport = self.dock.tree.viewport()
+        line = self.dock.tree.visualItemRect(item)
+        position = viewport.mapTo(self.dock, QPoint(180, line.center().y()))
+        painter = QPainter(image)
+        painter.drawImage(position, self.photograph(menu))
+        painter.setPen(QColor(0, 0, 0, 90))
+        painter.drawRect(QRect(position, menu.size()))
+        painter.end()
+        menu.deleteLater()
+        self.save(image)
 
     @shot("settings")
     def settings(self) -> None:

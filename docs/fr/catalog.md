@@ -80,6 +80,22 @@ Pour restaurer un profil, fermez QGIS, puis remplacez son fichier de réglages p
 !!! warning "Attention"
     Les sauvegardes contiennent des mots de passe et des clés, comme les fichiers d'origine. L'extension ne les supprime jamais : supprimez celles qui ne servent plus.
 
+## Menu contextuel
+
+Un clic droit agit sur la ligne cliquée, quels que soient les services cochés.
+
+| Ligne | Actions |
+| :--- | :--- |
+| Service | Copier l'URL, tester, ajouter au projet, ajouter à mon profil, exporter, supprimer (en mode lecture/écriture). |
+| Groupe | Cocher ou décocher tous ses services, les tester. |
+
+**Ajouter au projet** est disponible pour les services XYZ et de tuiles vectorielles. Les autres types contiennent plusieurs couches : ajoutez le service à votre profil, puis choisissez une couche dans l'explorateur de QGIS.
+
+!!! warning "Attention"
+    Le projet contient alors l'URL complète, avec ses mots de passe et clés, comme pour toute couche ajoutée par QGIS.
+
+![Menu contextuel d'un service](img/context-menu.png){ width="480" }
+
 ## Profils scannés
 
 Le scan porte sur tous les profils QGIS 3 et QGIS 4 de l'utilisateur courant de l'ordinateur, pas seulement sur le profil actif. Si QGIS a été lancé avec un autre dossier de profils, ce dossier est scanné aussi. Le scan ne fait que lire les profils.

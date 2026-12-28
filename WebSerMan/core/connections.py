@@ -19,7 +19,12 @@ from pathlib import Path
 from typing import Any
 
 # PyQGIS
-from qgis.core import QgsApplication, QgsSettings
+from qgis.core import (
+    QgsApplication,
+    QgsDataSourceUri,
+    QgsHttpHeaders,
+    QgsSettings,
+)
 from qgis.PyQt.QtCore import QCoreApplication, QLockFile, QSettings
 
 # project
@@ -204,6 +209,28 @@ def read_options(path: Path, service: WebService) -> dict[str, Any] | None:
     return options
 
 
+def find_source(entry: CatalogEntry) -> tuple[Connection, dict[str, Any]] | None:
+    """Find the connection to copy or to open, among the ones of a service.
+
+    The one of the active profile comes first: its authentication can be used.
+
+    :param entry: service of the catalog
+    :type entry: CatalogEntry
+
+    :return: connection and its options, None if it is not in the profiles any more
+    :rtype: tuple[Connection, dict[str, Any]] | None
+    """
+    active = Path(QgsApplication.qgisSettingsDirPath()).resolve()
+    for connection in sorted(
+        entry.connections, key=lambda item: item.profile_path.resolve() != active
+    ):
+        service = WebService(entry.service, connection.name, connection.url)
+        for path in settings_files(connection):
+            if options := read_options(path, service):
+                return connection, options
+    return None
+
+
 def folder_key(service: WebService) -> str:
     """Key under which the current versions of QGIS save the options of a connection."""
     for code, label in SERVICE_LABELS.items():
@@ -216,6 +243,61 @@ def folder_key(service: WebService) -> str:
             return f"{parent}/items/{service.name}/"
     # catalogs of the MetaSearch plugin: their type is one of the options
     return f"MetaSearch/{service.name}/"
+
+
+# -- Layer -------------------------------------------------------------------
+
+
+def can_be_layer(entry: CatalogEntry) -> bool:
+    """Tell if a service is itself a layer, without having to choose one in a list."""
+    return entry.service in (SERVICE_LABELS["xyz"], SERVICE_LABELS["vector-tile"])
+
+
+def layer_uri(entry: CatalogEntry) -> tuple[str, str] | None:
+    """Prepare the opening of an XYZ or vector tiles service.
+
+    See QgsXyzConnection::encodedUri() and
+    QgsVectorTileProviderConnection::encodedLayerUri().
+
+    :param entry: service of the catalog, see can_be_layer()
+    :type entry: CatalogEntry
+
+    :return: name and URI of the layer, None if the connection is not in the profiles any \
+    more
+    :rtype: tuple[str, str] | None
+    """
+    active_file()
+    source = find_source(entry)
+    if source is None:
+        return None
+    connection, options = source
+    uri = QgsDataSourceUri()
+    mbtiles = Path(connection.url).suffix.lower().startswith(".mbtiles")
+    uri.setParam("type", "mbtiles" if mbtiles else "xyz")
+    uri.setParam("url", connection.url)
+    for option, parameter, default in (
+        ("zmin", "zmin", "-1"),
+        ("zmax", "zmax", "-1"),
+        ("tile-pixel-ratio", "tilePixelRatio", "0"),
+        ("interpretation", "interpretation", ""),
+        ("styleUrl", "styleUrl", ""),
+    ):
+        value = str(options.get(option) or "")
+        if value and value != default:
+            uri.setParam(parameter, value)
+    if options.get("service-type") == "arcgis":
+        uri.setParam("serviceType", "arcgis")
+    # an authentication of another profile does not exist in this one
+    if options.get("authcfg") in QgsApplication.authManager().configIds():
+        uri.setAuthConfigId(options["authcfg"])
+    if options.get("username"):
+        uri.setUsername(options["username"])
+    if options.get("password"):
+        uri.setPassword(options["password"])
+    headers = options.get("http-header")
+    if isinstance(headers, dict):
+        uri.setHttpHeaders(QgsHttpHeaders(headers))
+    return connection.name, bytes(uri.encodedUri()).decode()
 
 
 # -- Addition ----------------------------------------------------------------
@@ -246,17 +328,12 @@ def add_connections(entries: Iterable[CatalogEntry]) -> AddResult:
         if url in urls:
             result.existing.append(name)
             continue
-        options: dict[str, Any] | None = None
-        for connection in entry.connections:
-            source = WebService(entry.service, connection.name, connection.url)
-            for path in settings_files(connection):
-                options = options or read_options(path, source)
-            if options:
-                name = connection.name
-                break
-        if not options:
+        source = find_source(entry)
+        if source is None:
             result.missing.append(name)
             continue
+        connection, options = source
+        name = connection.name
 
         number, base = 1, name
         while folder_key(WebService(entry.service, name, "")).casefold() in folders:

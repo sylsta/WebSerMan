@@ -18,6 +18,7 @@ from WebSerMan.__about__ import (
     __icon_path__,
     __title__,
 )
+from WebSerMan.core.profile_scanner import SERVICE_LABELS
 from WebSerMan.gui.dlg_settings import PlgOptionsFactory
 from WebSerMan.gui.dock_catalog import CatalogDock
 from WebSerMan.gui.online_help import open_help
@@ -81,6 +82,7 @@ class WebSerManPlugin:
         self.dock_catalog.setUserVisible(False)
         self.dock_catalog.opened.connect(self.dock_catalog.load_if_needed)
         self.dock_catalog.settings_requested.connect(self.open_settings)
+        self.dock_catalog.layer_requested.connect(self.add_layer)
         # refreshes the browser and the data source manager
         self.dock_catalog.connections_changed.connect(self.iface.reloadConnections)
         self.options_factory.settings_applied.connect(
@@ -156,6 +158,22 @@ class WebSerManPlugin:
         """Open the QGIS options at the page of the plugin."""
         # the page name must match the objectName set in gui/dlg_settings.py
         self.iface.showOptionsDialog(currentPage=f"mOptionsPage{__title__}")
+
+    def add_layer(self, service: str, uri: str, name: str) -> None:
+        """Add a layer to the project, as the QGIS browser does.
+
+        :param service: type of service
+        :type service: str
+        :param uri: data source, for the provider of this type
+        :type uri: str
+        :param name: name of the layer
+        :type name: str
+        """
+        # QGIS itself reports an invalid layer
+        if service == SERVICE_LABELS["xyz"]:
+            self.iface.addRasterLayer(uri, name, "wms")
+        else:
+            self.iface.addVectorTileLayer(uri, name)
 
     def unload(self) -> None:
         """Clean up everything set by initGui() and the constructor. Called by QGIS when

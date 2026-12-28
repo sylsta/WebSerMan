@@ -85,6 +85,10 @@ class TestCatalogDock(unittest.TestCase):
             if value is result:
                 self.scan_profiles = mock
 
+    def export(self) -> list[list[str]]:
+        """Values exported by the button."""
+        return self.dock.export_rows(self.dock.entries_to_export())
+
     def groups(self) -> dict[str, list[str]]:
         """Content of the list: names of the services by group."""
         items = map(
@@ -173,7 +177,7 @@ class TestCatalogDock(unittest.TestCase):
         self.select("Ortho")
         self.dock.action_copy.trigger()
         self.assertEqual(QgsApplication.clipboard().text(), "https://a.org/wms?key=***")
-        self.assertNotIn("abc", str(self.dock.export_rows()))
+        self.assertNotIn("abc", str(self.export()))
         self.dock.txt_search.setText("abc")
         self.assertEqual(self.dock.displayed_entries, [])
 
@@ -181,7 +185,7 @@ class TestCatalogDock(unittest.TestCase):
         self.select("Ortho")
         self.settings.mask_secrets = False
         self.dock.on_settings_changed()
-        self.assertIn("key=abc", str(self.dock.export_rows()))
+        self.assertIn("key=abc", str(self.export()))
         # the selection is kept
         self.assertIn("key=abc", self.dock.txt_detail.toPlainText())
 
@@ -208,7 +212,7 @@ class TestCatalogDock(unittest.TestCase):
         self.assertIn("Access denied (401)", self.dock.txt_detail.toPlainText())
         self.dock.scan()
         self.assertEqual(states(), ["Access denied (401)"] * 2)
-        self.assertEqual(self.dock.export_rows()[0][-1], "Access denied (401)")
+        self.assertEqual(self.export()[0][-1], "Access denied (401)")
 
     def click_header(self, column: int) -> None:
         """Click on the title of a column, as the user does."""
@@ -326,15 +330,15 @@ class TestCatalogDock(unittest.TestCase):
         """The export follows the boxes, which can be unchecked all at once."""
         buttons = (self.dock.btn_add, self.dock.btn_delete, self.dock.btn_uncheck)
         self.assertEqual([b.isEnabled() for b in buttons], [False] * 3)
-        self.assertEqual(len(self.dock.export_rows()), 2)
+        self.assertEqual(len(self.export()), 2)
         self.check("Ortho")
         self.assertEqual([b.isEnabled() for b in buttons], [True] * 3)
         self.assertEqual(self.dock.lbl_checked.text(), "Checked: 1")
         # even if it is hidden by the search
         self.dock.txt_search.setText("tiles")
-        self.assertEqual([row[0] for row in self.dock.export_rows()], ["Ortho"])
+        self.assertEqual([row[0] for row in self.export()], ["Ortho"])
         self.dock.btn_uncheck.click()
-        self.assertEqual([row[0] for row in self.dock.export_rows()], ["<b>Tiles</b>"])
+        self.assertEqual([row[0] for row in self.export()], ["<b>Tiles</b>"])
         self.assertEqual([b.isEnabled() for b in buttons], [False] * 3)
 
     def test_group_boxes(self) -> None:
@@ -381,10 +385,62 @@ class TestCatalogDock(unittest.TestCase):
             return 0
 
         with patch.object(DeleteDialog, "exec", cancel):
-            self.dock.delete_checked()
+            self.dock.delete_entries(self.dock.checked_entries())
         self.assertEqual(self.italics, {"Ortho": True, "<b>Tiles</b>": False})
         self.dock.btn_uncheck.click()
         self.assertEqual(self.dock.checked, set())
+
+    def test_service_menu(self) -> None:
+        """The menu acts on the line clicked, not on the checked ones."""
+        ortho, tiles = self.dock.catalog.entries
+        self.check("Ortho")
+
+        def actions(entry) -> dict:
+            menu = self.dock.service_menu(entry)
+            self.addCleanup(menu.deleteLater)
+            return {item.text(): item for item in menu.actions() if item.text()}
+
+        self.assertEqual(
+            list(actions(ortho)), ["Copy URL", "Test", "Add to my profile", "Export"]
+        )
+        # a layer has to be chosen in a WMS, not in an XYZ
+        self.settings.allow_deletion = True
+        menu = actions(tiles)
+        self.assertIn("Add to the project", menu)
+        self.assertIn("Delete...", menu)
+
+        menu["Copy URL"].trigger()
+        self.assertEqual(QgsApplication.clipboard().text(), tiles.url)
+        with patch.object(self.dock.tester, "start") as start:
+            menu["Test"].trigger()
+        start.assert_called_once_with([(tiles.service, tiles.url)])
+        self.dock.on_test_finished()
+        module = "WebSerMan.gui.dock_catalog"
+        with patch(f"{module}.add_connections", return_value=AddResult()) as add:
+            menu["Add to my profile"].trigger()
+        add.assert_called_once_with([tiles])
+
+        layers: list[tuple] = []
+        self.dock.layer_requested.connect(lambda *args: layers.append(args))
+        with patch(f"{module}.layer_uri", return_value=("name", "uri")):
+            menu["Add to the project"].trigger()
+        self.assertEqual(layers, [("XYZ", "uri", "name")])
+        with patch.object(self.dock, "export_csv") as export_csv:
+            menu["Export"].menu().actions()[0].trigger()
+        export_csv.assert_called_once_with([tiles])
+
+    def test_group_menu(self) -> None:
+        """The menu of a group checks and tests its services."""
+        menu = self.dock.group_menu(self.dock.catalog.entries[:1])
+        self.addCleanup(menu.deleteLater)
+        actions = {item.text(): item for item in menu.actions()}
+        actions["Check all"].trigger()
+        self.assertEqual([e.names for e in self.dock.checked_entries()], [["Ortho"]])
+        actions["Uncheck all"].trigger()
+        self.assertEqual(self.dock.checked, set())
+        with patch.object(self.dock.tester, "start") as start:
+            actions["Test the group"].trigger()
+        self.assertEqual(len(start.call_args.args[0]), 1)
 
     def test_add_to_profile(self) -> None:
         """The checked services are added, then the profiles are scanned again."""
@@ -411,7 +467,7 @@ class TestCatalogDock(unittest.TestCase):
         with patch(f"{module}.delete_connections") as delete:
             # read-only by default
             self.assertTrue(self.dock.btn_delete.isHidden())
-            self.dock.delete_checked()
+            self.dock.delete_entries(self.dock.checked_entries())
             self.settings.allow_deletion = True
             self.dock.on_settings_changed()
             self.assertFalse(self.dock.btn_delete.isHidden())
@@ -527,7 +583,7 @@ class TestCatalogDock(unittest.TestCase):
         dock = CatalogDock()
         dock.load_if_needed()
         self.scan_profiles.assert_not_called()
-        self.assertEqual(dock.export_rows(), self.dock.export_rows())
+        self.assertEqual(dock.export_rows(dock.entries_to_export()), self.export())
         self.assertEqual(dock.lbl_count.text(), self.dock.lbl_count.text())
         self.assertEqual(dock.lbl_count.toolTip(), self.dock.lbl_count.toolTip())
 
@@ -543,10 +599,10 @@ class TestCatalogDock(unittest.TestCase):
         self.assertIn("key=abc", self.file.read_text(encoding="utf-8"))
         dock = CatalogDock()
         dock.load_if_needed()
-        self.assertNotIn("abc", str(dock.export_rows()))
+        self.assertNotIn("abc", str(dock.export_rows(dock.entries_to_export())))
         self.settings.mask_secrets = False
         dock.on_settings_changed()
-        self.assertIn("key=abc", str(dock.export_rows()))
+        self.assertIn("key=abc", str(dock.export_rows(dock.entries_to_export())))
 
     def test_settings_without_effect(self) -> None:
         """Other QGIS options applied: no new scan."""

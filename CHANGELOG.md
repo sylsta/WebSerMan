@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Grouping of the services can be disabled
 - Filter on the active profile
 - Boxes on the groups, button to check all the services displayed, and number of checked services hidden by the filters
+- Context menu on the services and the groups, to add an XYZ or vector tiles service to the project for example
 - Actions on the checked services: export, copy to the active profile, and deletion from the profiles in read/write mode (setting), after a backup
 - The last scan is saved in the folder of the active profile
 - Passwords and keys contained in the URLs are hidden by default (setting)

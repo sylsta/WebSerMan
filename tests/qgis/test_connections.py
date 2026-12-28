@@ -17,7 +17,12 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 # PyQGIS
-from qgis.core import QgsSettings
+from qgis.core import (
+    QgsDataSourceUri,
+    QgsRasterLayer,
+    QgsSettings,
+    QgsVectorTileLayer,
+)
 from qgis.PyQt.QtCore import QLockFile
 from qgis.testing import start_app, unittest
 
@@ -28,6 +33,7 @@ from WebSerMan.core.connections import (
     BackupError,
     add_connections,
     delete_connections,
+    layer_uri,
     remove_lines,
 )
 from WebSerMan.core.profile_scanner import read_services, scan_profile
@@ -237,6 +243,33 @@ class TestConnections(unittest.TestCase):
 
         result = add_connections(chosen)
         self.assertEqual((result.added, len(result.existing)), ([], 4))
+
+    def test_layer(self) -> None:
+        """The layers have the options of the connection."""
+        name, uri = layer_uri(self.entries()["osm"])
+        self.assertEqual(name, "osm")
+        source = QgsDataSourceUri()
+        source.setEncodedUri(uri)
+        self.assertEqual(source.param("url"), "https://b.org/{z}")
+        self.assertEqual(source.param("zmax"), "19")
+        self.assertFalse(source.hasParam("zmin"))
+        self.assertTrue(QgsRasterLayer(uri, name, "wms").isValid())
+
+        self.file.write_bytes(
+            b"[connections]\n"
+            b"vector-tile\\items\\vt\\url=https://v.org/{z}/{x}/{y}.pbf?key=ab\n"
+            b"vector-tile\\items\\vt\\username=me\n"
+            b"vector-tile\\items\\vt\\authcfg=zzz9999\n"
+        )
+        entry = self.entries()["vt"]
+        name, uri = layer_uri(entry)
+        source.setEncodedUri(uri)
+        self.assertEqual(source.param("url"), entry.url)
+        self.assertEqual((source.username(), source.authConfigId()), ("me", ""))
+        self.assertTrue(QgsVectorTileLayer(uri, name).isValid())
+
+        self.file.unlink()
+        self.assertIsNone(layer_uri(entry))
 
     def test_add_authentication(self) -> None:
         """An authentication is only kept if the active profile has it."""

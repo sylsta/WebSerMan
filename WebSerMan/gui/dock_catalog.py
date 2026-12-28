@@ -12,7 +12,7 @@ from pathlib import Path
 from qgis.core import Qgis, QgsApplication
 from qgis.gui import QgsDockWidget
 from qgis.PyQt import uic
-from qgis.PyQt.QtCore import QCollator, QDateTime, QLocale, Qt, pyqtSignal
+from qgis.PyQt.QtCore import QCollator, QDateTime, QLocale, QPoint, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import (
     QAction,
@@ -36,7 +36,9 @@ from WebSerMan.core.catalog_file import Catalog, read_catalog, write_catalog
 from WebSerMan.core.connections import (
     BackupError,
     add_connections,
+    can_be_layer,
     delete_connections,
+    layer_uri,
 )
 from WebSerMan.core.export import to_csv, to_markdown
 from WebSerMan.core.profile_scanner import scan_profiles
@@ -92,6 +94,8 @@ class CatalogDock(QgsDockWidget):
 
     # the user asks for the settings of the plugin
     settings_requested = pyqtSignal()
+    # layer to add to the project: type of service, URI and name
+    layer_requested = pyqtSignal(str, str, str)
     # connections of the active profile were added or deleted
     connections_changed = pyqtSignal()
 
@@ -142,7 +146,6 @@ class CatalogDock(QgsDockWidget):
         self.btn_settings.setIcon(QgsApplication.getThemeIcon("mActionOptions.svg"))
         self.btn_settings.clicked.connect(self.settings_requested)
 
-        # the same action is used by the button and the context menu of the list
         self.action_copy = QAction(
             QgsApplication.getThemeIcon("mActionEditCopy.svg"),
             self.btn_copy.text(),
@@ -150,26 +153,27 @@ class CatalogDock(QgsDockWidget):
         )
         self.action_copy.setToolTip(self.btn_copy.toolTip())
         self.action_copy.setEnabled(False)
-        self.action_copy.triggered.connect(self.copy_url)
+        self.action_copy.triggered.connect(lambda: self.copy_url(self.current_entry()))
         self.btn_copy.setDefaultAction(self.action_copy)
-        self.tree.addAction(self.action_copy)
+        self.tree.customContextMenuRequested.connect(self.open_context_menu)
 
         export_menu = QMenu(self.btn_export)
-        export_menu.addAction(self.tr("CSV...")).triggered.connect(self.export_csv)
-        export_menu.addAction(self.tr("Markdown...")).triggered.connect(
-            self.export_markdown
-        )
+        self.fill_export_menu(export_menu, self.entries_to_export)
         self.btn_export.setMenu(export_menu)
         self.btn_export.setEnabled(False)
         self.btn_export.setIcon(QgsApplication.getThemeIcon("mActionFileSaveAs.svg"))
 
         # services checked
         self.btn_add.setIcon(QgsApplication.getThemeIcon("symbologyAdd.svg"))
-        self.btn_add.clicked.connect(self.add_to_profile)
+        self.btn_add.clicked.connect(
+            lambda: self.add_to_profile(self.checked_entries())
+        )
         self.btn_delete.setIcon(
             QgsApplication.getThemeIcon("mActionDeleteSelected.svg")
         )
-        self.btn_delete.clicked.connect(self.delete_checked)
+        self.btn_delete.clicked.connect(
+            lambda: self.delete_entries(self.checked_entries())
+        )
         self.btn_check.setIcon(QgsApplication.getThemeIcon("mActionSelectAll.svg"))
         self.btn_check.clicked.connect(self.check_displayed)
         self.btn_uncheck.setIcon(QgsApplication.getThemeIcon("mActionDeselectAll.svg"))
@@ -603,6 +607,78 @@ class CatalogDock(QgsDockWidget):
         self.lbl_count.setText("\n".join(texts))
         self.lbl_count.setToolTip(escape("\n".join(unread)).replace("\n", "<br>"))
 
+    # -- Context menu --------------------------------------------------------
+
+    def open_context_menu(self, position: QPoint) -> None:
+        """Open the menu of the line clicked.
+
+        :param position: position of the mouse in the list
+        :type position: QPoint
+        """
+        item = self.tree.itemAt(position)
+        if item is None:
+            return
+        entry = item.data(COLUMN_NAME, Qt.ItemDataRole.UserRole)
+        menu = (
+            self.group_menu(self.group_entries(item))
+            if entry is None
+            else self.service_menu(entry)
+        )
+        menu.exec(self.tree.viewport().mapToGlobal(position))
+        menu.deleteLater()
+
+    def service_menu(self, entry: CatalogEntry) -> QMenu:
+        """Create the menu of a service. It ignores the boxes.
+
+        :param entry: service clicked
+        :type entry: CatalogEntry
+        """
+        icon = QgsApplication.getThemeIcon
+        menu = QMenu(self)
+        menu.addAction(
+            icon("mActionEditCopy.svg"), self.btn_copy.text()
+        ).triggered.connect(lambda: self.copy_url(entry))
+        test = menu.addAction(icon("mActionPlay.svg"), self.tr("Test"))
+        test.setEnabled(not self.tester.is_running)
+        test.triggered.connect(lambda: self.start_test([entry]))
+        menu.addSeparator()
+        if can_be_layer(entry):
+            menu.addAction(
+                icon("mActionAddLayer.svg"), self.tr("Add to the project")
+            ).triggered.connect(lambda: self.add_to_project(entry))
+        menu.addAction(self.btn_add.icon(), self.btn_add.text()).triggered.connect(
+            lambda: self.add_to_profile([entry])
+        )
+        export_menu = menu.addMenu(self.btn_export.icon(), self.btn_export.text())
+        self.fill_export_menu(export_menu, lambda: [entry])
+        if PlgOptionsManager.get_plg_settings().allow_deletion:
+            menu.addSeparator()
+            menu.addAction(
+                self.btn_delete.icon(), self.btn_delete.text()
+            ).triggered.connect(lambda: self.delete_entries([entry]))
+        return menu
+
+    def group_menu(self, entries: list[CatalogEntry]) -> QMenu:
+        """Create the menu of a group.
+
+        :param entries: services displayed in the group
+        :type entries: list[CatalogEntry]
+        """
+        menu = QMenu(self)
+        menu.addAction(self.btn_check.icon(), self.tr("Check all")).triggered.connect(
+            lambda: self.set_checked(entries, True)
+        )
+        menu.addAction(
+            self.btn_uncheck.icon(), self.tr("Uncheck all")
+        ).triggered.connect(lambda: self.set_checked(entries, False))
+        menu.addSeparator()
+        test = menu.addAction(
+            QgsApplication.getThemeIcon("mActionPlay.svg"), self.tr("Test the group")
+        )
+        test.setEnabled(not self.tester.is_running)
+        test.triggered.connect(lambda: self.start_test(entries))
+        return menu
+
     # -- Availability --------------------------------------------------------
 
     def refresh_or_stop(self) -> None:
@@ -733,17 +809,37 @@ class CatalogDock(QgsDockWidget):
             f"<p>{escape(found_title)}</p><ul>{''.join(items)}</ul>"
         )
 
-    def copy_url(self) -> None:
-        """Copy the URL of the selected service, as displayed."""
-        entry = self.current_entry()
+    def copy_url(self, entry: CatalogEntry | None) -> None:
+        """Copy the URL of a service, as displayed.
+
+        :param entry: service, None if a group is selected
+        :type entry: CatalogEntry | None
+        """
         if entry is not None:
             QgsApplication.clipboard().setText(self.displayed_url(entry.url))
 
     # -- Changes in the profiles ---------------------------------------------
 
-    def add_to_profile(self) -> None:
-        """Copy the checked services to the active profile."""
-        result = add_connections(self.checked_entries())
+    def add_to_project(self, entry: CatalogEntry) -> None:
+        """Add the layer of a service to the project.
+
+        :param entry: XYZ or vector tiles service
+        :type entry: CatalogEntry
+        """
+        if source := layer_uri(entry):
+            name, uri = source
+            self.layer_requested.emit(entry.service, uri, name)
+        else:
+            text = self.tr("Not found any more in the profiles: {}.")
+            self._report([text.format(entry.names[0])], True)
+
+    def add_to_profile(self, entries: list[CatalogEntry]) -> None:
+        """Copy services to the active profile.
+
+        :param entries: services to copy
+        :type entries: list[CatalogEntry]
+        """
+        result = add_connections(entries)
         texts = [self.tr("Added to the active profile: {}.").format(len(result.added))]
         if result.existing:
             texts.append(
@@ -768,13 +864,17 @@ class CatalogDock(QgsDockWidget):
             self.connections_changed.emit()
         self.scan()
 
-    def delete_checked(self) -> None:
-        """Delete connections to the checked services, after confirmation and backup."""
+    def delete_entries(self, entries: list[CatalogEntry]) -> None:
+        """Delete connections to services, after confirmation and backup.
+
+        :param entries: services to delete
+        :type entries: list[CatalogEntry]
+        """
         # the setting may be forced by an environment variable: checked again here
         settings = PlgOptionsManager.get_plg_settings()
         targets = [
             (entry.service, connection)
-            for entry in self.checked_entries()
+            for entry in entries
             for connection in entry.connections
         ]
         if not settings.allow_deletion or not targets:
@@ -868,8 +968,33 @@ class CatalogDock(QgsDockWidget):
             self.tr("State"),
         ]
 
-    def export_rows(self) -> list[list[str]]:
-        """Exported values: the services checked, or displayed if none is checked."""
+    def fill_export_menu(
+        self, menu: QMenu, get_entries: Callable[[], list[CatalogEntry]]
+    ) -> None:
+        """Add the formats to an export menu.
+
+        :param menu: menu of the button, or of a service
+        :type menu: QMenu
+        :param get_entries: function that lists the services when a format is chosen
+        :type get_entries: Callable[[], list[CatalogEntry]]
+        """
+        menu.addAction(self.tr("CSV...")).triggered.connect(
+            lambda: self.export_csv(get_entries())
+        )
+        menu.addAction(self.tr("Markdown...")).triggered.connect(
+            lambda: self.export_markdown(get_entries())
+        )
+
+    def entries_to_export(self) -> list[CatalogEntry]:
+        """Services exported by the button: checked, or displayed if none is checked."""
+        return self.checked_entries() or self.displayed_entries
+
+    def export_rows(self, entries: list[CatalogEntry]) -> list[list[str]]:
+        """Values to export.
+
+        :param entries: services to export
+        :type entries: list[CatalogEntry]
+        """
         return [
             [
                 ", ".join(entry.names),
@@ -879,28 +1004,28 @@ class CatalogDock(QgsDockWidget):
                 ", ".join(entry.profiles),
                 self.state_text((entry.service, entry.url)),
             ]
-            for entry in self.checked_entries() or self.displayed_entries
+            for entry in entries
         ]
 
-    def export_csv(self) -> None:
+    def export_csv(self, entries: list[CatalogEntry]) -> None:
         """Export the services to a CSV file."""
         # the separator expected by the spreadsheets depends on the country
         delimiter = ";" if QLocale().decimalPoint() == "," else ","
         self._export(
             self.tr("CSV files (*.csv)"),
             ".csv",
-            lambda: to_csv(self.export_header(), self.export_rows(), delimiter),
+            lambda: to_csv(self.export_header(), self.export_rows(entries), delimiter),
             # with a byte order mark, otherwise Excel does not recognize UTF-8
             "utf-8-sig",
         )
 
-    def export_markdown(self) -> None:
+    def export_markdown(self, entries: list[CatalogEntry]) -> None:
         """Export the services to a Markdown file."""
         self._export(
             self.tr("Markdown files (*.md)"),
             ".md",
             lambda: to_markdown(
-                self.windowTitle(), self.export_header(), self.export_rows()
+                self.windowTitle(), self.export_header(), self.export_rows(entries)
             ),
             "utf-8",
         )

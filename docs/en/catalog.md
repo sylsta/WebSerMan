@@ -80,6 +80,22 @@ To restore a profile, close QGIS, then replace its settings file with the copy. 
 !!! warning
     The backups contain passwords and keys, like the original files. The plugin never deletes them: delete the ones you no longer need.
 
+## Context menu
+
+A right click applies to the line clicked, whatever the checked services.
+
+| Line | Actions |
+| :--- | :--- |
+| Service | Copy the URL, test, add to the project, add to my profile, export, delete (in read/write mode). |
+| Group | Check or uncheck all its services, test them. |
+
+**Add to the project** is available for the XYZ and vector tiles services. The other types contain several layers: add the service to your profile, then choose a layer in the QGIS browser.
+
+!!! warning
+    The project then contains the complete URL, with its passwords and keys, as with any layer added by QGIS.
+
+![Context menu of a service](img/context-menu.png){ width="480" }
+
 ## Scanned profiles
 
 The scan covers all the QGIS 3 and QGIS 4 profiles of the current user of the computer, not only the active profile. If QGIS was started with another profiles folder, this folder is scanned too. The scan only reads the profiles.
