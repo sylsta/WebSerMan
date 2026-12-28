@@ -16,12 +16,19 @@ from unittest.mock import patch
 
 # PyQGIS
 from qgis.core import QgsApplication
+from qgis.PyQt.QtCore import QPoint, Qt
+from qgis.PyQt.QtTest import QTest
 from qgis.testing import start_app, unittest
 
 # project
 from WebSerMan.core.availability import AUTHENTICATION, Availability
 from WebSerMan.core.profile_scanner import ScannedProfile, ScanResult, WebService
-from WebSerMan.gui.dock_catalog import COLUMN_STATE, CatalogDock
+from WebSerMan.gui.dock_catalog import (
+    COLUMN_NAME,
+    COLUMN_STATE,
+    COLUMN_TYPE,
+    CatalogDock,
+)
 from WebSerMan.toolbelt.preferences import PlgSettingsStructure
 
 # ############################################################################
@@ -104,7 +111,7 @@ class TestCatalogDock(unittest.TestCase):
             self.groups(),
             {
                 "QGIS3/default (1)": ["Ortho"],
-                "QGIS4/default (2)": ["Ortho", "<b>Tiles</b>"],
+                "QGIS4/default (2)": ["<b>Tiles</b>", "Ortho"],
             },
         )
 
@@ -174,6 +181,79 @@ class TestCatalogDock(unittest.TestCase):
         self.dock.scan()
         self.assertEqual(states(), ["Access denied (401)"] * 2)
         self.assertEqual(self.dock.export_rows()[0][-1], "Access denied (401)")
+
+    def click_header(self, column: int) -> None:
+        """Click on the title of a column, as the user does."""
+        header = self.dock.tree.header()
+        position = QPoint(header.sectionViewportPosition(column) + 20, 5)
+        QTest.mouseClick(
+            header.viewport(), Qt.MouseButton.LeftButton, pos=position, delay=1
+        )
+
+    def test_sort(self) -> None:
+        """A click sorts the services in their group, another one reverses them."""
+        self.dock.resize(600, 600)
+        self.dock.show()
+        self.addCleanup(self.dock.close)
+        self.dock.cbb_group.setCurrentIndex(self.dock.cbb_group.findData("profile"))
+        first, second = "QGIS3/default (1)", "QGIS4/default (2)"
+        self.assertEqual(self.groups()[second], ["<b>Tiles</b>", "Ortho"])
+        self.dock.tree.topLevelItem(1).setExpanded(False)
+        self.select("Ortho")
+        self.dock.tree.topLevelItem(1).setExpanded(False)
+
+        self.click_header(COLUMN_TYPE)
+        self.assertEqual(self.groups()[second], ["Ortho", "<b>Tiles</b>"])
+        self.click_header(COLUMN_TYPE)
+        self.assertEqual(self.groups()[second], ["<b>Tiles</b>", "Ortho"])
+        # the groups, the selection and the closed groups do not change
+        self.assertEqual(list(self.groups()), [first, second])
+        self.assertEqual(self.dock.current_entry().names, ["Ortho"])
+        self.assertFalse(self.dock.tree.topLevelItem(1).isExpanded())
+
+        # sorted by state once the test is finished
+        self.click_header(COLUMN_STATE)
+        self.dock.on_tested(
+            ("XYZ", "https://b.org/{z}"), Availability(AUTHENTICATION, 401)
+        )
+        self.dock.on_test_finished()
+        self.assertEqual(self.groups()[second], ["Ortho", "<b>Tiles</b>"])
+        # and kept by a new scan
+        self.dock.scan()
+        self.assertEqual(self.groups()[second], ["Ortho", "<b>Tiles</b>"])
+
+    def test_check(self) -> None:
+        """The checked services stay checked, whatever is displayed."""
+        key = ("WMS/WMTS", "https://a.org/wms?key=abc")
+
+        def boxes() -> list[Qt.CheckState]:
+            return [item.checkState(COLUMN_NAME) for item in self.dock.items[key]]
+
+        self.assertEqual(boxes(), [Qt.CheckState.Unchecked])
+        self.dock.cbb_group.setCurrentIndex(self.dock.cbb_group.findData("profile"))
+        self.dock.items[key][0].setCheckState(COLUMN_NAME, Qt.CheckState.Checked)
+        # both lines of the shared service
+        self.assertEqual(boxes(), [Qt.CheckState.Checked] * 2)
+        self.assertEqual(self.dock.checked, {key})
+        # no box on the groups
+        group = self.dock.tree.topLevelItem(0)
+        self.assertIsNone(group.data(COLUMN_NAME, Qt.ItemDataRole.CheckStateRole))
+
+        self.dock.txt_search.setText("tiles")
+        self.assertEqual(self.dock.checked, {key})
+        self.dock.txt_search.clear()
+        self.dock.scan()
+        self.dock.cbb_group.setCurrentIndex(self.dock.cbb_group.findData("server"))
+        self.assertEqual(boxes(), [Qt.CheckState.Checked])
+
+        self.dock.items[key][0].setCheckState(COLUMN_NAME, Qt.CheckState.Unchecked)
+        self.assertEqual(self.dock.checked, set())
+
+        # a service that does not exist any more is forgotten
+        self.dock.items[key][0].setCheckState(COLUMN_NAME, Qt.CheckState.Checked)
+        self.scan_profiles.return_value = ScanResult(profiles=[], denied_paths=[])
+        self.dock.scan()
+        self.assertEqual(self.dock.checked, set())
 
     def test_unread_folders(self) -> None:
         """What could not be read is reported."""

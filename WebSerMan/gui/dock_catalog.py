@@ -12,7 +12,7 @@ from pathlib import Path
 from qgis.core import Qgis, QgsApplication
 from qgis.gui import QgsDockWidget
 from qgis.PyQt import uic
-from qgis.PyQt.QtCore import QDateTime, QLocale, Qt, pyqtSignal
+from qgis.PyQt.QtCore import QCollator, QDateTime, QLocale, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import (
     QAction,
@@ -47,6 +47,21 @@ COLUMN_NAME, COLUMN_TYPE, COLUMN_STATE, COLUMN_PROFILES = range(4)
 # ##################################
 
 
+class ServiceItem(QTreeWidgetItem):
+    """Line of a service in the list, sorted as the user reads it."""
+
+    # follows the language of QGIS: "École" is before "Forêt"
+    collator = QCollator()
+    collator.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+
+    def __lt__(self, other: QTreeWidgetItem) -> bool:
+        """Compare the texts of the sorted column, then the names if they are equal."""
+        for column in (self.treeWidget().sortColumn(), COLUMN_NAME):
+            if order := self.collator.compare(self.text(column), other.text(column)):
+                return order < 0
+        return False
+
+
 class CatalogDock(QgsDockWidget):
     """Dockable panel: list of the unique services, search, detail and export.
 
@@ -77,6 +92,9 @@ class CatalogDock(QgsDockWidget):
         self.pending: set[tuple[str, str]] = set()
         # items of the list by service: several if the list is grouped by profile
         self.items: dict[tuple[str, str], list[QTreeWidgetItem]] = {}
+
+        # services checked in the list, even if they are hidden by a filter
+        self.checked: set[tuple[str, str]] = set()
 
         # -- Actions
         self.btn_scan.setIcon(QgsApplication.getThemeIcon("mActionRefresh.svg"))
@@ -126,9 +144,16 @@ class CatalogDock(QgsDockWidget):
         header = self.tree.header()
         header.setStretchLastSection(True)
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
-        header.resizeSection(COLUMN_NAME, 145)
+        header.resizeSection(COLUMN_NAME, 165)
         header.resizeSection(COLUMN_TYPE, 75)
         header.resizeSection(COLUMN_STATE, 120)
+        # The sorting of QTreeWidget is not used: it would also move the groups, and the
+        # services during a test.
+        header.setSectionsClickable(True)
+        header.setSortIndicatorShown(True)
+        header.setSortIndicator(COLUMN_NAME, Qt.SortOrder.AscendingOrder)
+        header.sortIndicatorChanged.connect(self.sort_services)
+        self.tree.itemChanged.connect(self.on_item_changed)
         self.tree.currentItemChanged.connect(self.update_detail)
         self.splitter.setStretchFactor(0, 2)
         self.splitter.setStretchFactor(1, 1)
@@ -215,6 +240,7 @@ class CatalogDock(QgsDockWidget):
 
         # keep the choice of the user, if still possible
         entries = self.catalog.entries
+        self.checked &= {(entry.service, entry.url) for entry in entries}
         self._fill_filter(
             self.cbb_type,
             self.tr("All types"),
@@ -283,7 +309,8 @@ class CatalogDock(QgsDockWidget):
             self.tree.addTopLevelItem(group_item)
             group_item.setFirstColumnSpanned(True)
             for entry in groups[group]:
-                item = QTreeWidgetItem(
+                key = (entry.service, entry.url)
+                item = ServiceItem(
                     [
                         ", ".join(entry.names),
                         service_label(entry.service),
@@ -293,12 +320,14 @@ class CatalogDock(QgsDockWidget):
                 )
                 item.setData(0, Qt.ItemDataRole.UserRole, entry)
                 item.setToolTip(COLUMN_NAME, escape(self.displayed_url(entry.url)))
-                self.items.setdefault((entry.service, entry.url), []).append(item)
+                self._show_checked(item, key in self.checked)
+                self.items.setdefault(key, []).append(item)
                 self.update_state(item)
                 item.setToolTip(COLUMN_PROFILES, escape("\n".join(entry.profiles)))
                 group_item.addChild(item)
                 if selected_item is None and self._same_service(entry, selected):
                     selected_item = item
+        self.sort_services()
         self.tree.expandAll()
         self.tree.blockSignals(False)
 
@@ -306,6 +335,45 @@ class CatalogDock(QgsDockWidget):
         self.tree.setCurrentItem(selected_item)
         self.update_detail()
         self.update_count()
+
+    def sort_services(self) -> None:
+        """Sort the services of each group by the column clicked by the user.
+
+        The groups stay in alphabetical order.
+        """
+        order = self.tree.header().sortIndicatorOrder()
+        for i in range(self.tree.topLevelItemCount()):
+            self.tree.topLevelItem(i).sortChildren(self.tree.sortColumn(), order)
+
+    @staticmethod
+    def _show_checked(item: QTreeWidgetItem, checked: bool) -> None:
+        """Check or uncheck the box of a service."""
+        state = Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
+        item.setCheckState(COLUMN_NAME, state)
+
+    def on_item_changed(self, item: QTreeWidgetItem, column: int) -> None:
+        """Remember the services checked by the user.
+
+        :param item: line that has just changed
+        :type item: QTreeWidgetItem
+        :param column: column that has just changed
+        :type column: int
+        """
+        entry = item.data(COLUMN_NAME, Qt.ItemDataRole.UserRole)
+        # the signal is also emitted when the state of a service is displayed
+        if column != COLUMN_NAME or entry is None:
+            return
+        key = (entry.service, entry.url)
+        checked = item.checkState(COLUMN_NAME) == Qt.CheckState.Checked
+        if checked:
+            self.checked.add(key)
+        else:
+            self.checked.discard(key)
+        # the same service may be repeated in other groups
+        self.tree.blockSignals(True)
+        for other in self.items.get(key, []):
+            self._show_checked(other, checked)
+        self.tree.blockSignals(False)
 
     def _groups(self, entry: CatalogEntry, profile: str | None) -> list[str]:
         """Titles of the groups that contain a service.
@@ -403,6 +471,8 @@ class CatalogDock(QgsDockWidget):
         # not empty if the test was stopped
         self.pending.clear()
         self.update_states()
+        if self.tree.sortColumn() == COLUMN_STATE:
+            self.sort_services()
         text, tooltip = self.test_texts
         self.btn_test.setText(text)
         self.btn_test.setToolTip(tooltip)
