@@ -24,10 +24,10 @@ jobs:
 
     steps:
       - name: Get source code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           cache: "pip"
           cache-dependency-path: "requirements/documentation.txt"

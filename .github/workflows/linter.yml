@@ -6,16 +6,18 @@ on:
     paths:
       - '**.py'
       - .github/workflows/linter.yml
+      - requirements/development.txt
 
   pull_request:
     branches: [main, dev]
     paths:
       - '**.py'
       - .github/workflows/linter.yml
+      - requirements/development.txt
 
 env:
   PROJECT_FOLDER: "WebSerMan"
-  PYTHON_VERSION: "3.10"
+  PYTHON_VERSION: "3.12"
 
 
 jobs:
@@ -28,10 +30,10 @@ jobs:
 
     steps:
       - name: Get source code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           cache: "pip"
           cache-dependency-path: "requirements/development.txt"
@@ -61,7 +63,7 @@ jobs:
 
     steps:
       - name: Get source code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Run PyQGIS 4 compatibility checker
         run: |

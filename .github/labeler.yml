@@ -47,8 +47,8 @@ tooling:
 
 UI:
   - head-branch:
-    - ^ui
-    - ui
+    # whole word: "requirements" also contains these two letters
+    - (^|[/_-])ui([/_-]|$)
   - changed-files:
     - any-glob-to-any-file:
         - WebSerMan/**/*.ui
