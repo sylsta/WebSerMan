@@ -18,3 +18,5 @@ Les profils des autres utilisateurs de l'ordinateur peuvent aussi être scannés
 | XYZ | Connexions tuiles XYZ |
 | Tuiles vectorielles | Connexions tuiles vectorielles |
 | ArcGIS REST | Connexions serveurs ArcGIS REST |
+| STAC | Connexions STAC |
+| Scènes 3D | Connexions scènes (3D Tiles...) |

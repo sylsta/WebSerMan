@@ -18,3 +18,5 @@ The profiles of the other users of the computer can be scanned too: see the [set
 | XYZ | XYZ Tiles connections |
 | Vector tiles | Vector Tiles connections |
 | ArcGIS REST | ArcGIS REST Servers connections |
+| STAC | STAC connections |
+| 3D scenes | Scene connections (3D Tiles...) |

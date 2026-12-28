@@ -74,6 +74,9 @@ class TestProfileScanner(unittest.TestCase):
             "qgis/connections-xyz/osm/url": "https://tile.org/{z}/{x}/{y}.png",
             "connections/vector-tile/items/vt/url": "https://v.org/{z}/{x}/{y}.pbf",
             "connections/arcgisfeatureserver/items/esri/url": "https://g.org/rest",
+            "connections/stac/items/cat/url": "https://s.org/stac",
+            "connections/tiled-scene/items/city/url": "https://t.org/tileset.json",
+            "connections/tiled-scene/items/city/provider": "cesiumtiles",
             "connections/cloud/items/bucket/path": "data",
         }.items():
             settings.setValue(key, value)
@@ -82,9 +85,11 @@ class TestProfileScanner(unittest.TestCase):
         self.assertEqual(
             read_services(path),
             [
+                WebService("3D scenes", "city", "https://t.org/tileset.json"),
                 WebService("ArcGIS REST", "esri", "https://g.org/rest"),
                 WebService("OGC API - Records", "rec", "https://f.org/records"),
                 WebService("OGC CSW 2.0.2", "cat", "https://e.org/csw"),
+                WebService("STAC", "cat", "https://s.org/stac"),
                 WebService("SensorThings", "sta", "https://d.org/v1.1"),
                 WebService("Vector tiles", "vt", "https://v.org/{z}/{x}/{y}.pbf"),
                 WebService("WCS", "cov", "https://c.org/wcs"),
@@ -179,7 +184,14 @@ class TestProfileScanner(unittest.TestCase):
         ows = connections.childNode("ows").childNode("connections")
         for service in ("wms", "wfs", "wcs"):
             ows.childSetting("url").setValue("https://a.org", [service, "test"])
-        for service in ("sensorthings", "xyz", "vector-tile", "arcgisfeatureserver"):
+        for service in (
+            "sensorthings",
+            "xyz",
+            "vector-tile",
+            "arcgisfeatureserver",
+            "stac",
+            "tiled-scene",
+        ):
             connections.childNode(service).childSetting("url").setValue(
                 "https://a.org", "test"
             )
@@ -189,7 +201,9 @@ class TestProfileScanner(unittest.TestCase):
         self.assertEqual(
             [service.service for service in services if service.name == "test"],
             [
+                "3D scenes",
                 "ArcGIS REST",
+                "STAC",
                 "SensorThings",
                 "Vector tiles",
                 "WCS",

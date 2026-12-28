@@ -24,29 +24,34 @@
         <translation>Scanner les profils</translation>
     </message>
     <message>
-        <location filename="../../WebSerMan_main.py" line="162"/>
+        <location filename="../../WebSerMan_main.py" line="165"/>
         <source>Unreadable file: {}</source>
         <translation>Fichier illisible : {}</translation>
     </message>
     <message>
-        <location filename="../../WebSerMan_main.py" line="170"/>
+        <location filename="../../WebSerMan_main.py" line="173"/>
         <source>Access denied, not scanned:</source>
         <translation>Accès refusé, non scanné :</translation>
     </message>
     <message>
-        <location filename="../../WebSerMan_main.py" line="158"/>
+        <location filename="../../WebSerMan_main.py" line="160"/>
         <source>Vector tiles</source>
         <translation>Tuiles vectorielles</translation>
     </message>
     <message>
-        <location filename="../../WebSerMan_main.py" line="167"/>
+        <location filename="../../WebSerMan_main.py" line="170"/>
         <source>No web service</source>
         <translation>Aucun service web</translation>
     </message>
     <message>
-        <location filename="../../WebSerMan_main.py" line="174"/>
+        <location filename="../../WebSerMan_main.py" line="177"/>
         <source>Profiles: {} - Web services: {}</source>
         <translation>Profils : {} - Services web : {}</translation>
+    </message>
+    <message>
+        <location filename="../../WebSerMan_main.py" line="159"/>
+        <source>3D scenes</source>
+        <translation>Scènes 3D</translation>
     </message>
 </context>
 <context>

@@ -50,6 +50,9 @@ SERVICE_LABELS: dict[str, str] = {
     "xyz": "XYZ",
     "vector-tile": "Vector tiles",
     "arcgisfeatureserver": "ArcGIS REST",
+    "stac": "STAC",
+    # 3D Tiles and the other formats of tiled scenes
+    "tiled-scene": "3D scenes",
 }
 
 # Settings keys that contain the URL of a connection. The connection name may itself
@@ -62,7 +65,8 @@ CONNECTION_KEYS: tuple[re.Pattern, ...] = (
     ),
     # other types since QGIS 3.30
     re.compile(
-        r"^connections/(?P<service>sensorthings|xyz|vector-tile|arcgisfeatureserver)"
+        r"^connections/"
+        r"(?P<service>sensorthings|xyz|vector-tile|arcgisfeatureserver|stac|tiled-scene)"
         r"/items/(?P<name>.+)/url$"
     ),
     # before QGIS 3.30: still there if the profile was not opened since. QGIS moves

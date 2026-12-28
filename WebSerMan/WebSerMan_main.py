@@ -155,7 +155,10 @@ class WebSerManPlugin:
             other_users=PlgOptionsManager.get_plg_settings().scan_other_users
         )
         # the other types are proper names, the same in every language
-        translated_types = {"Vector tiles": self.tr("Vector tiles")}
+        translated_types = {
+            "3D scenes": self.tr("3D scenes"),
+            "Vector tiles": self.tr("Vector tiles"),
+        }
         for profile in result.profiles:
             print(f"\n[{profile.application}] {profile.name} ({profile.path})")
             for settings_file in profile.unreadable_files:
