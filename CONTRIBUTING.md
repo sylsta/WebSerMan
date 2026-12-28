@@ -32,9 +32,12 @@
 | `tests/unit/` | Tests that do not need QGIS |
 | `tests/qgis/` | Tests that need QGIS |
 | `docs/en/`, `docs/fr/` | User documentation |
+| `Makefile` | Shortcuts for the development commands |
 | `scripts/` | Translation profile, QGIS test profile, screenshots |
 
 ## Development environment
+
+On Linux and macOS, the commands below also exist as `make` targets: `make help` lists them.
 
 On Ubuntu, with QGIS installed:
 
@@ -98,5 +101,7 @@ python scripts/screenshots.py
 # once checked: copy those shown by the pages, made lighter if pngquant is installed
 python scripts/screenshots.py --docs
 ```
+
+Or `make screenshots`, then `make screenshots-docs`.
 
 To add one, add a method registered with `@shot` in `scripts/screenshots_qgis.py`, then show it in a page as `img/<name>.png`.
