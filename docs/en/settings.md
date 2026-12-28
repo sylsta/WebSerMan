@@ -2,6 +2,8 @@
 
 Open the settings with the menu **Plugins > WebSerMan > Settings**. They are also a page of the QGIS options (**Settings > Options...**).
 
+![WebSerMan page in the QGIS options](img/settings.png){ width="700" }
+
 | Item | Role |
 | :--- | :--- |
 | Also scan the QGIS profiles of the other users of this computer | Extends the [scan](catalog.md) to the other user accounts, as far as your account is allowed to read their files. Disabled by default. |

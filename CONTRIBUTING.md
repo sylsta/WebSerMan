@@ -32,6 +32,7 @@
 | `tests/unit/` | Tests that do not need QGIS |
 | `tests/qgis/` | Tests that need QGIS |
 | `docs/en/`, `docs/fr/` | User documentation |
+| `scripts/` | Translation profile, QGIS test profile, screenshots |
 
 ## Development environment
 
@@ -44,13 +45,13 @@ python -m pip install -U -r requirements/development.txt -r requirements/testing
 pre-commit install
 ```
 
-Use a dedicated QGIS profile, with the repository folder as plugin path:
+Use a dedicated QGIS profile, where the plugin is linked to the repository and enabled:
 
 ```sh
-QGIS_PLUGINPATH="$PWD" qgis --profile WebSerMan
+# --qgis 4 for QGIS 4
+python scripts/qgis_profile.py
+qgis --profile WebSerMan
 ```
-
-Then enable WebSerMan in the plugin manager.
 
 ## Tests
 
@@ -84,3 +85,18 @@ The `.ts` and `.qm` files are both tracked by git. To add a language, create an 
 python -m pip install -U -r requirements/documentation.txt
 mkdocs serve
 ```
+
+If the documentation is translated into another language, add it to `mkdocs.yml` and to `TRANSLATIONS` in `WebSerMan/gui/online_help.py`.
+
+### Screenshots
+
+The screenshots are taken by a script, in every language of the plugin, on a throw-away QGIS profile with invented services. Take them again when the interface changes:
+
+```sh
+# into the "screenshots" folder. Add --hidden to use a virtual screen (Linux, needs xvfb)
+python scripts/screenshots.py
+# once checked: copy those shown by the pages, made lighter if pngquant is installed
+python scripts/screenshots.py --docs
+```
+
+To add one, add a method registered with `@shot` in `scripts/screenshots_qgis.py`, then show it in a page as `img/<name>.png`.

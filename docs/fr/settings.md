@@ -2,6 +2,8 @@
 
 Ouvrez les paramètres avec le menu **Extensions > WebSerMan > Paramètres**. Ils sont aussi une page des options de QGIS (**Préférences > Options...**).
 
+![Page WebSerMan dans les options de QGIS](img/settings.png){ width="700" }
+
 | Élément | Rôle |
 | :--- | :--- |
 | Scanner aussi les profils QGIS des autres utilisateurs de cet ordinateur | Étend le [scan](catalog.md) aux autres comptes utilisateurs, dans la limite des fichiers que votre compte a le droit de lire. Désactivé par défaut. |

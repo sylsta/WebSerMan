@@ -1,8 +1,18 @@
 # Catalogue des services web
 
-Ouvrez le panneau avec le menu **Extensions > WebSerMan > Catalogue des services web**. La première fois, le panneau propose de scanner les profils QGIS. Il affiche ensuite le résultat du dernier scan, avec sa date. **Scanner** relit les profils.
+Ouvrez le panneau avec le menu **Extensions > WebSerMan > Catalogue des services web**. Le menu ouvre aussi les paramètres et cette aide en ligne.
+
+![Menu Extensions > WebSerMan](img/menu.png){ width="700" }
+
+La première fois, le panneau propose de scanner les profils QGIS. Il affiche ensuite le résultat du dernier scan, avec sa date. **Scanner** relit les profils.
+
+![Panneau avant le premier scan](img/first-scan.png){ width="480" }
+
+![QGIS avec le panneau du catalogue, un service étant sélectionné](img/catalog.png){ width="900" }
 
 Chaque service apparaît une seule fois : les connexions du même type vers la même adresse, dans plusieurs profils ou à la fois dans QGIS 3 et QGIS 4, sont fusionnées.
+
+![Panneau avec la recherche geopf, groupé par profil](img/filters.png){ width="480" }
 
 | Élément | Rôle |
 | :--- | :--- |
@@ -13,6 +23,8 @@ Chaque service apparaît une seule fois : les connexions du même type vers la m
 | Copier l'URL | Copie l'URL telle qu'affichée. |
 | Exporter | Enregistre les services affichés dans la liste, filtres compris, dans un fichier CSV ou Markdown. |
 | Paramètres (clé) | Ouvre les [paramètres](settings.md). |
+
+![Service dont le mot de passe et la clé sont masqués dans l'URL](img/secrets.png){ width="480" }
 
 !!! note
     Les mots de passe et clés sont remplacés par `***` dans le panneau, dans l'URL copiée et dans les exports, mais pas dans le [fichier du dernier scan](#fichier-du-dernier-scan). Pour obtenir les URL complètes, désactivez cette option dans les [paramètres](settings.md).

@@ -129,6 +129,9 @@ dev_flake8_report.txt
 .idea/
 .vscode/
 
+# taken by scripts/screenshots.py
+/screenshots/
+
 # -- SylTer ----
 *.patch
 INSTRUCTIONS.md

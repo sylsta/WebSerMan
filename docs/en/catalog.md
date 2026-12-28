@@ -1,8 +1,18 @@
 # Web services catalog
 
-Open the panel with the **Plugins > WebSerMan > Web services catalog** menu. The first time, the panel proposes to scan the QGIS profiles. It then displays the result of the last scan, with its date. **Scan** reads the profiles again.
+Open the panel with the **Plugins > WebSerMan > Web services catalog** menu. The menu also opens the settings and this online help.
+
+![Plugins > WebSerMan menu](img/menu.png){ width="700" }
+
+The first time, the panel proposes to scan the QGIS profiles. It then displays the result of the last scan, with its date. **Scan** reads the profiles again.
+
+![Panel before the first scan](img/first-scan.png){ width="480" }
+
+![QGIS with the catalog panel, a service being selected](img/catalog.png){ width="900" }
 
 Each service appears once: the connections of the same type to the same address, in several profiles or in both QGIS 3 and QGIS 4, are merged.
+
+![Panel with the search geopf, grouped by profile](img/filters.png){ width="480" }
 
 | Item | Purpose |
 | :--- | :--- |
@@ -13,6 +23,8 @@ Each service appears once: the connections of the same type to the same address,
 | Copy URL | Copies the URL as displayed. |
 | Export | Saves the services displayed in the list, with the filters applied, to a CSV or Markdown file. |
 | Settings (wrench) | Opens the [settings](settings.md). |
+
+![Service whose URL has a hidden password and key](img/secrets.png){ width="480" }
 
 !!! note
     Passwords and keys are replaced with `***` in the panel, the copied URL and the exports, but not in the [file of the last scan](#file-of-the-last-scan). To get the full URLs, disable this option in the [settings](settings.md).
