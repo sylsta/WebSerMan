@@ -11,7 +11,7 @@
 
 ## Compatibility
 
-WebSerMan works with QGIS 3.44 to 4.99, with Qt5 and Qt6.
+WebSerMan works with QGIS 3.44 to 4.99, with Qt5 and Qt6, on Linux, macOS and Windows.
 
 ## Get help
 

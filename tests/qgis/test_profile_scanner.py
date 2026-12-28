@@ -134,6 +134,8 @@ class TestProfileScanner(unittest.TestCase):
         files = [
             self.write_ini("QGIS3/profiles/default/QGIS/QGIS3.ini", content),
             self.write_ini("QGIS4/profiles/mac/qgis.org/QGIS4.ini", content),
+            # copied from Windows or Linux to macOS: the service is listed once
+            self.write_ini("QGIS4/profiles/mac/QGIS/QGIS4.ini", content),
         ]
         (self.root / "QGIS3/profiles/profiles.ini").touch()
         (self.root / "QGIS4/profiles/empty").mkdir()

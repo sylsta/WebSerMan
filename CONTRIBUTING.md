@@ -11,6 +11,7 @@
 ## Rules
 
 - The plugin must work from QGIS 3.44 (Qt5) to QGIS 4.99 (Qt6): import Qt from `qgis.PyQt` and write enumerations in full (`Qgis.MessageLevel.Info`).
+- The plugin must work on Linux, macOS and Windows: build the paths with `pathlib`, and check what differs between systems in the sources of QGIS and Qt.
 - Comment the code in detail, in English.
 - User interface texts are written in English and translated into French in the same change.
 - `metadata.txt` contains keys and values only, no comments.

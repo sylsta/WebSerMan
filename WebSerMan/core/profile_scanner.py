@@ -245,6 +245,8 @@ def scan_profile(application: str, profile_path: Path) -> ScannedProfile:
     :rtype: ScannedProfile
     """
     profile = ScannedProfile(application=application, path=profile_path)
+    # a set: a profile copied from another operating system has both settings folders
+    services: set[WebService] = set()
     for folder in SETTINGS_FOLDERS:
         settings_file = profile_path / folder / f"{application}.ini"
         try:
@@ -255,11 +257,12 @@ def scan_profile(application: str, profile_path: Path) -> ScannedProfile:
         except OSError:
             profile.unreadable_files.append(settings_file)
             continue
-        services = read_services(settings_file)
-        if services is None:
+        file_services = read_services(settings_file)
+        if file_services is None:
             profile.unreadable_files.append(settings_file)
         else:
-            profile.services.extend(services)
+            services.update(file_services)
+    profile.services = sorted(services)
     return profile
 
 
