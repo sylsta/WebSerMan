@@ -18,6 +18,7 @@
 - User documentation is updated in every language of the plugin.
 - Never display or export a URL without `mask_secrets()`, unless the user disabled it in the settings.
 - `CHANGELOG.md`: one short line per change visible to the user.
+- `ROADMAP.md`: updated in the same change. It only lists what remains to be done, without dates, and separates what is decided from the ideas to validate.
 
 ## Structure
 
