@@ -18,8 +18,8 @@ Chaque service apparaît une seule fois : les connexions du même type vers la m
 | :--- | :--- |
 | Recherche | Garde les services dont le nom, le serveur ou l'URL contient le texte. |
 | Type, Profil | Gardent les services d'un type ou d'un profil. |
-| Grouper par | Groupe la liste par serveur, type ou profil. |
-| Titres des colonnes | Un clic trie les services de chaque groupe selon cette colonne, un autre clic inverse l'ordre. |
+| Grouper par | Groupe la liste par serveur, type ou profil. **Aucun** affiche une seule liste, sans groupes. |
+| Titres des colonnes | Un clic trie les services selon cette colonne, dans chaque groupe, un autre clic inverse l'ordre. |
 | Nombre | Nombre de connexions vers le service, dans tous les profils, même si la liste est filtrée. |
 | Cases | Cochent des services, pour les [actions sur les services cochés](#services-coches). Ils restent cochés quand la liste est filtrée, triée ou groupée autrement, jusqu'à la fermeture de QGIS. |
 | Détail | Affiche l'URL du service sélectionné et les profils où il se trouve, avec son nom dans chacun. |

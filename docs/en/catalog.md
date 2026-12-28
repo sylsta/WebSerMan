@@ -18,8 +18,8 @@ Each service appears once: the connections of the same type to the same address,
 | :--- | :--- |
 | Search | Keeps the services whose name, server or URL contains the text. |
 | Type, Profile | Keep the services of one type, or of one profile. |
-| Group by | Groups the list by server, type or profile. |
-| Column titles | A click sorts the services of each group by this column, another click reverses the order. |
+| Group by | Groups the list by server, type or profile. **None** displays a single list, without groups. |
+| Column titles | A click sorts the services by this column, in each group, another click reverses the order. |
 | Count | Number of connections to the service, in all the profiles, even if the list is filtered. |
 | Boxes | Check services, for the [actions on the checked services](#checked-services). They stay checked when the list is filtered, sorted or grouped differently, until QGIS is closed. |
 | Details | Displays the URL of the selected service, and the profiles where it is, with its name in each one. |

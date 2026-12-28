@@ -166,6 +166,7 @@ class CatalogDock(QgsDockWidget):
         self.cbb_group.addItem(self.tr("Server"), "server")
         self.cbb_group.addItem(self.tr("Type"), "type")
         self.cbb_group.addItem(self.tr("Profile"), "profile")
+        self.cbb_group.addItem(self.tr("None"), "none")
         self.txt_search.textChanged.connect(self.update_tree)
         for combobox in (self.cbb_type, self.cbb_profile, self.cbb_group):
             combobox.currentIndexChanged.connect(self.update_tree)
@@ -333,14 +334,20 @@ class CatalogDock(QgsDockWidget):
         self.tree.blockSignals(True)
         self.tree.clear()
         self.items.clear()
+        # without groups, the services are directly at the top of the list
+        flat = self.cbb_group.currentData() == "none"
+        self.tree.setRootIsDecorated(not flat)
         for group in sorted(groups, key=str.casefold):
-            group_item = QTreeWidgetItem([f"{group} ({len(groups[group])})"])
-            font = group_item.font(0)
-            font.setBold(True)
-            group_item.setFont(0, font)
-            group_item.setToolTip(0, group)
-            self.tree.addTopLevelItem(group_item)
-            group_item.setFirstColumnSpanned(True)
+            if flat:
+                group_item = self.tree.invisibleRootItem()
+            else:
+                group_item = QTreeWidgetItem([f"{group} ({len(groups[group])})"])
+                font = group_item.font(0)
+                font.setBold(True)
+                group_item.setFont(0, font)
+                group_item.setToolTip(0, group)
+                self.tree.addTopLevelItem(group_item)
+                group_item.setFirstColumnSpanned(True)
             for entry in groups[group]:
                 key = (entry.service, entry.url)
                 item = ServiceItem(
@@ -372,13 +379,18 @@ class CatalogDock(QgsDockWidget):
         self.update_count()
 
     def sort_services(self) -> None:
-        """Sort the services of each group by the column clicked by the user.
+        """Sort the services by the column clicked by the user.
 
-        The groups stay in alphabetical order.
+        They are sorted in each group: the groups stay in alphabetical order.
         """
         order = self.tree.header().sortIndicatorOrder()
-        for i in range(self.tree.topLevelItemCount()):
-            self.tree.topLevelItem(i).sortChildren(self.tree.sortColumn(), order)
+        if self.cbb_group.currentData() == "none":
+            parents = [self.tree.invisibleRootItem()]
+        else:
+            count = self.tree.topLevelItemCount()
+            parents = [self.tree.topLevelItem(i) for i in range(count)]
+        for parent in parents:
+            parent.sortChildren(self.tree.sortColumn(), order)
 
     @staticmethod
     def _show_checked(item: QTreeWidgetItem, checked: bool) -> None:
@@ -442,6 +454,8 @@ class CatalogDock(QgsDockWidget):
         by the filter.
         """
         grouping = self.cbb_group.currentData()
+        if grouping == "none":
+            return [""]
         if grouping == "type":
             return [service_label(entry.service)]
         if grouping == "profile":

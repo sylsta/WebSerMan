@@ -226,6 +226,22 @@ class TestCatalogDock(unittest.TestCase):
         self.dock.scan()
         self.assertEqual(self.groups()[second], ["Ortho", "<b>Tiles</b>"])
 
+    def test_no_group(self) -> None:
+        """Without groups, all the services are sorted together, each one once."""
+        self.dock.cbb_group.setCurrentIndex(self.dock.cbb_group.findData("none"))
+        self.assertEqual(self.groups(), {"<b>Tiles</b>": [], "Ortho": []})
+        self.dock.tree.setCurrentItem(self.dock.tree.topLevelItem(1))
+        header = self.dock.tree.header()
+        header.setSortIndicator(COLUMN_NAME, Qt.SortOrder.DescendingOrder)
+        self.assertEqual(list(self.groups()), ["Ortho", "<b>Tiles</b>"])
+        self.assertEqual(self.dock.current_entry().names, ["Ortho"])
+        # the boxes and the selection are kept when the groups come back
+        self.check("Ortho")
+        self.dock.cbb_group.setCurrentIndex(0)
+        self.assertEqual([e.names for e in self.dock.checked_entries()], [["Ortho"]])
+        self.assertEqual(self.dock.current_entry().names, ["Ortho"])
+        self.assertEqual(list(self.groups()), ["a.org (1)", "b.org (1)"])
+
     def test_count(self) -> None:
         """The connections of all the profiles are counted, and sorted as numbers."""
         many = [WebService("XYZ", "Ten", "https://c.org/{z}")] * 10
