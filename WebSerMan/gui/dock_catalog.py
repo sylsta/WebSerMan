@@ -53,6 +53,7 @@ from WebSerMan.gui.labels import (
     availability_label,
     service_label,
 )
+from WebSerMan.gui.online_help import open_help
 from WebSerMan.gui.service_tester import ServiceTester
 from WebSerMan.toolbelt import PlgLogger, PlgOptionsManager
 
@@ -159,6 +160,9 @@ class CatalogDock(QgsDockWidget):
 
         self.btn_settings.setIcon(QgsApplication.getThemeIcon("mActionOptions.svg"))
         self.btn_settings.clicked.connect(self.settings_requested)
+        self.btn_help.setIcon(QgsApplication.getThemeIcon("mActionHelpContents.svg"))
+        # without the "checked" argument of the signal
+        self.btn_help.clicked.connect(lambda: open_help())
 
         self.action_copy = QAction(
             QgsApplication.getThemeIcon("mActionEditCopy.svg"),

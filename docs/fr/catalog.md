@@ -28,6 +28,7 @@ Chaque service apparaît une seule fois : les connexions du même type vers la m
 | Copier l'URL | Copie l'URL telle qu'affichée. |
 | Exporter | Enregistre les services cochés dans un fichier CSV ou Markdown, ou dans les [fichiers XML de QGIS](#importer-les-services-dans-un-autre-qgis), ou tous ceux affichés dans la liste si aucun n'est coché. |
 | Paramètres (clé) | Ouvre les [paramètres](settings.md). |
+| Aide (livre) | Ouvre cette aide en ligne. |
 
 ![Service dont le mot de passe et la clé sont masqués dans l'URL](img/secrets.png){ width="480" }
 

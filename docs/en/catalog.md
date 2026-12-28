@@ -28,6 +28,7 @@ Each service appears once: the connections of the same type to the same address,
 | Copy URL | Copies the URL as displayed. |
 | Export | Saves the checked services to a CSV or Markdown file, or to the [XML files of QGIS](#import-the-services-in-another-qgis), or all the ones displayed in the list if none is checked. |
 | Settings (wrench) | Opens the [settings](settings.md). |
+| Help (book) | Opens this online help. |
 
 ![Service whose URL has a hidden password and key](img/secrets.png){ width="480" }
 

@@ -586,6 +586,12 @@ class TestCatalogDock(unittest.TestCase):
         self.assertEqual(self.dock.btn_refresh.text(), "Refresh")
         self.assertEqual(len(self.dock.displayed_entries), 2)
 
+    def test_help(self) -> None:
+        """The button opens the online help."""
+        with patch("WebSerMan.gui.online_help.QDesktopServices.openUrl") as opened:
+            self.dock.btn_help.click()
+        opened.assert_called_once()
+
     def test_add_to_profile(self) -> None:
         """The checked services are added, then the profiles are scanned again."""
         self.check("Ortho")
