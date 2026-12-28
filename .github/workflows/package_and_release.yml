@@ -1,0 +1,50 @@
+name: "📦 Package & 🚀 Release"
+
+# Runs only for a tag that is a version number (X.Y.Z).
+# The zip is attached to a GitHub release. The submission to plugins.qgis.org is manual:
+# see PUBLISHING.md.
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: write
+
+env:
+  PROJECT_FOLDER: webserman
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  release:
+    name: "🚀 Release on tag"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get source code
+        uses: actions/checkout@v6
+
+      - name: Check that the tag is the version of metadata.txt
+        run: grep -Fxq "version=${GITHUB_REF_NAME}" ${PROJECT_FOLDER}/metadata.txt
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          cache: "pip"
+          cache-dependency-path: "requirements/packaging.txt"
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: python -m pip install -U -r requirements/packaging.txt
+
+      # The compiled translations (.qm) are tracked by git, so they are in the package
+      - name: Package the plugin
+        run: qgis-plugin-ci package "${GITHUB_REF_NAME}"
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          qgis-plugin-ci changelog "${GITHUB_REF_NAME}" > release_notes.md
+          gh release create "${GITHUB_REF_NAME}" ${PROJECT_FOLDER}.*.zip \
+            --title "${GITHUB_REF_NAME}" --notes-file release_notes.md

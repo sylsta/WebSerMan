@@ -1,0 +1,20 @@
+[general]
+name=WebSerMan
+description=Catalog of the web services used in your QGIS profiles.
+category=Web
+hasProcessingProvider=False
+about=WebSerMan (Web Services Manager for QGIS profiles) catalogs the web services used in the different QGIS profiles of a user on a computer.
+icon=resources/images/default_icon.png
+tags=web services,profiles,catalog,wms,wfs,wmts,connections
+author=Sylvain Théry
+email=sylvain.thery@cnrs.fr
+homepage=https://webserman.readthedocs.io/
+repository=https://github.com/sylsta/WebSerMan
+tracker=https://github.com/sylsta/WebSerMan/issues/
+deprecated=False
+experimental=True
+plugin_dependencies=
+qgisMinimumVersion=3.44
+qgisMaximumVersion=4.99
+version=0.1.dev
+changelog=

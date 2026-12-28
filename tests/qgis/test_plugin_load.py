@@ -1,0 +1,99 @@
+#! python3  # noqa E265
+
+"""Load and unload the plugin with a mocked QGIS interface.
+
+Usage from the repo root folder:
+
+.. code-block:: bash
+
+    python -m unittest tests.qgis.test_plugin_load
+"""
+
+# standard library
+from unittest.mock import MagicMock
+
+# PyQGIS
+from qgis.core import QgsSettings
+from qgis.PyQt.QtCore import QCoreApplication
+from qgis.PyQt.QtWidgets import QMainWindow, QMenu, QWidget
+from qgis.testing import start_app, unittest
+
+# project
+from webserman import classFactory
+from webserman.gui.dlg_settings import ConfigOptionsPage
+
+# ############################################################################
+# ########## Classes #############
+# ################################
+
+
+class TestPluginLoad(unittest.TestCase):
+    """Test the plugin life cycle."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        """Start a QGIS application: widgets can't be created without it."""
+        super().setUpClass()
+        start_app()
+
+    def setUp(self) -> None:
+        """Prepare a QGIS interface limited to what the plugin needs."""
+        self.previous_locale = QgsSettings().value("locale/userLocale")
+        self.window = QMainWindow()
+        self.help_menu = QMenu(self.window)
+        self.iface = MagicMock()
+        self.iface.mainWindow.return_value = self.window
+        self.iface.pluginHelpMenu.return_value = self.help_menu
+
+    def tearDown(self) -> None:
+        """Restore the locale changed by the tests."""
+        if self.previous_locale is None:
+            QgsSettings().remove("locale/userLocale")
+        else:
+            QgsSettings().setValue("locale/userLocale", self.previous_locale)
+
+    def test_load_and_unload(self) -> None:
+        """Everything added to the interface must be removed by unload()."""
+        plugin = classFactory(self.iface)
+        plugin.initGui()
+        self.assertEqual(self.iface.addPluginToWebMenu.call_count, 2)
+        self.assertEqual(len(self.help_menu.actions()), 1)
+
+        plugin.unload()
+        self.assertEqual(self.iface.removePluginWebMenu.call_count, 2)
+        self.assertEqual(len(self.help_menu.actions()), 0)
+        self.iface.unregisterOptionsWidgetFactory.assert_called_once_with(
+            plugin.options_factory
+        )
+
+    def test_french_translation(self) -> None:
+        """The compiled French translation applies to the code and to the .ui forms."""
+        QgsSettings().setValue("locale/userLocale", "fr_FR")
+        plugin = classFactory(self.iface)
+        plugin.initGui()
+        self.assertEqual(plugin.action_settings.text(), "Paramètres")
+
+        parent = QWidget()
+        page = ConfigOptionsPage(parent)
+        self.assertEqual(page.btn_report.text(), "Signaler un problème")
+
+        plugin.unload()
+        self.assertEqual(
+            QCoreApplication.translate("WebSerManPlugin", "Settings"), "Settings"
+        )
+
+    def test_english_is_the_fallback(self) -> None:
+        """A language without translation gets the English source texts."""
+        QgsSettings().setValue("locale/userLocale", "de_DE")
+        plugin = classFactory(self.iface)
+        plugin.initGui()
+        self.assertIsNone(plugin.translator)
+        self.assertEqual(plugin.action_settings.text(), "Settings")
+        plugin.unload()
+
+
+# ############################################################################
+# ####### Stand-alone run ########
+# ################################
+if __name__ == "__main__":
+    unittest.main()
