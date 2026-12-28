@@ -1,20 +1,74 @@
 [general]
 name=WebSerMan
-description=Catalog of the web services used in your QGIS profiles.
-category=Plugins
-hasProcessingProvider=False
-about=WebSerMan (Web Services Manager for QGIS profiles) catalogs the web services used in the different QGIS profiles of a user on a computer.
-icon=resources/images/webserman_icon.png
-tags=web services,profiles,catalog,wms,wfs,wmts,connections
-author=Sylvain Théry
+version=0.1.dev
+author=Sylvain Théry - CNRS - UMR 5281 ART-Dev
 email=sylvain.thery@cnrs.fr
-homepage=https://webserman.readthedocs.io/
-repository=https://github.com/sylsta/WebSerMan
-tracker=https://github.com/sylsta/WebSerMan/issues/
-deprecated=False
-experimental=True
-plugin_dependencies=
+
 qgisMinimumVersion=3.44
 qgisMaximumVersion=4.99
-version=0.1.dev
+supportsQt6=True
+
+icon=resources/images/webserman_icon.png
+tracker=https://github.com/sylsta/WebSerMan/issues/
+repository=https://github.com/sylsta/WebSerMan
+homepage=https://webserman.readthedocs.io/
+category=Plugins
+experimental=True
+deprecated=False
+hasProcessingProvider=no
+server=False
+
+tags=web services,services web,profiles,profils,user profiles,connections,connexions,catalog,catalogue,inventory,inventaire,ogc,wms,wmts,wfs,wcs,csw,ogc api,sensorthings,xyz,vector tiles,tuiles vectorielles,arcgis rest,stac,3d tiles,metasearch,url,availability,disponibilité,export,backup,sauvegarde,archive,migration,nextcloud
+
+description=Catalog of the web services of all your QGIS profiles: search, test, export, copy to a profile, archive of those that disappear, and projects that use them
+about=WebSerMan (Web Services Manager for QGIS profiles) lists in one panel the web services saved in all the QGIS 3 and QGIS 4 profiles of a computer user: WMS/WMTS, WFS and OGC API Features, WCS, CSW, SensorThings, XYZ, vector tiles, ArcGIS REST, STAC and 3D scenes. A service found in several profiles is listed once, with the profiles that contain it.
+
+	The list can be searched, filtered, sorted and grouped by server, type or profile. On request, WebSerMan tests the services and tells which ones are available, deny access, are in error or do not reply.
+
+	The services can be copied to the active profile, and exported to CSV, Markdown or the XML files that QGIS imports.
+
+	Two optional searches complete the catalog: the web services contained in the installed plugins, whose code is never run, and the projects that use each service.
+
+	The services that disappear with a profile, a plugin or a connection are kept in an archive, from which they can be recovered. Its folder can be shared between several computers or people, with Nextcloud for example.
+
+	The profiles are read-only by default, except to add services to the active one. Deleting connections has to be enabled in the settings; it asks for a confirmation and makes a backup first. Passwords and keys contained in the URLs are hidden by default on screen and in the exports.
+
+	WebSerMan (Web Services Manager for QGIS profiles) liste dans un seul panneau les services web enregistrés dans tous les profils QGIS 3 et QGIS 4 d'un utilisateur de l'ordinateur : WMS/WMTS, WFS et OGC API Features, WCS, CSW, SensorThings, XYZ, tuiles vectorielles, ArcGIS REST, STAC et scènes 3D. Un service présent dans plusieurs profils apparaît une seule fois, avec les profils qui le contiennent.
+
+	La liste peut être filtrée, triée et groupée par serveur, type ou profil, et dispose d'une recherche. À la demande, WebSerMan teste les services et indique ceux qui sont disponibles, refusent l'accès, sont en erreur ou ne répondent pas.
+
+	Les services peuvent être copiés dans le profil actif, et exportés en CSV, en Markdown ou dans les fichiers XML que QGIS importe.
+
+	Deux recherches facultatives complètent le catalogue : les services web contenus dans les extensions installées, dont le code n'est jamais exécuté, et les projets qui utilisent chaque service.
+
+	Les services qui disparaissent avec un profil, une extension ou une connexion sont conservés dans des archives, d'où ils peuvent être récupérés. Leur dossier peut être partagé entre plusieurs ordinateurs ou personnes, avec Nextcloud par exemple.
+
+	Les profils sont en lecture seule par défaut, sauf pour ajouter des services au profil actif. La suppression de connexions s'active dans les paramètres ; elle demande une confirmation et fait d'abord une sauvegarde. Les mots de passe et clés contenus dans les URL sont masqués par défaut à l'écran et dans les exports.
+
+description[en]=Catalog of the web services of all your QGIS profiles: search, test, export, copy to a profile, archive of those that disappear, and projects that use them
+about[en]=WebSerMan (Web Services Manager for QGIS profiles) lists in one panel the web services saved in all the QGIS 3 and QGIS 4 profiles of a computer user: WMS/WMTS, WFS and OGC API Features, WCS, CSW, SensorThings, XYZ, vector tiles, ArcGIS REST, STAC and 3D scenes. A service found in several profiles is listed once, with the profiles that contain it.
+
+	The list can be searched, filtered, sorted and grouped by server, type or profile. On request, WebSerMan tests the services and tells which ones are available, deny access, are in error or do not reply.
+
+	The services can be copied to the active profile, and exported to CSV, Markdown or the XML files that QGIS imports.
+
+	Two optional searches complete the catalog: the web services contained in the installed plugins, whose code is never run, and the projects that use each service.
+
+	The services that disappear with a profile, a plugin or a connection are kept in an archive, from which they can be recovered. Its folder can be shared between several computers or people, with Nextcloud for example.
+
+	The profiles are read-only by default, except to add services to the active one. Deleting connections has to be enabled in the settings; it asks for a confirmation and makes a backup first. Passwords and keys contained in the URLs are hidden by default on screen and in the exports.
+
+description[fr]=Catalogue des services web de tous vos profils QGIS : recherche, test, export, copie dans un profil, archives de ceux qui disparaissent et projets qui les utilisent
+about[fr]=WebSerMan (Web Services Manager for QGIS profiles) liste dans un seul panneau les services web enregistrés dans tous les profils QGIS 3 et QGIS 4 d'un utilisateur de l'ordinateur : WMS/WMTS, WFS et OGC API Features, WCS, CSW, SensorThings, XYZ, tuiles vectorielles, ArcGIS REST, STAC et scènes 3D. Un service présent dans plusieurs profils apparaît une seule fois, avec les profils qui le contiennent.
+
+	La liste peut être filtrée, triée et groupée par serveur, type ou profil, et dispose d'une recherche. À la demande, WebSerMan teste les services et indique ceux qui sont disponibles, refusent l'accès, sont en erreur ou ne répondent pas.
+
+	Les services peuvent être copiés dans le profil actif, et exportés en CSV, en Markdown ou dans les fichiers XML que QGIS importe.
+
+	Deux recherches facultatives complètent le catalogue : les services web contenus dans les extensions installées, dont le code n'est jamais exécuté, et les projets qui utilisent chaque service.
+
+	Les services qui disparaissent avec un profil, une extension ou une connexion sont conservés dans des archives, d'où ils peuvent être récupérés. Leur dossier peut être partagé entre plusieurs ordinateurs ou personnes, avec Nextcloud par exemple.
+
+	Les profils sont en lecture seule par défaut, sauf pour ajouter des services au profil actif. La suppression de connexions s'active dans les paramètres ; elle demande une confirmation et fait d'abord une sauvegarde. Les mots de passe et clés contenus dans les URL sont masqués par défaut à l'écran et dans les exports.
+
 changelog=
