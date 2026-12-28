@@ -12,6 +12,7 @@ theme:
 nav:
   - index.md
   - installation.md
+  - catalog.md
   - scan.md
   - settings.md
 

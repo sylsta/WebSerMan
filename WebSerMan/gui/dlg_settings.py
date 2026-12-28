@@ -15,7 +15,7 @@ from urllib.parse import quote
 from qgis.core import Qgis, QgsApplication
 from qgis.gui import QgsOptionsPageWidget, QgsOptionsWidgetFactory
 from qgis.PyQt import uic
-from qgis.PyQt.QtCore import QUrl
+from qgis.PyQt.QtCore import QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices, QIcon
 from qgis.PyQt.QtWidgets import QWidget
 
@@ -40,6 +40,9 @@ if TYPE_CHECKING:
 
 class ConfigOptionsPage(QgsOptionsPageWidget):
     """Settings form embedded into QGIS 'options' menu."""
+
+    # the new settings have been saved
+    settings_applied = pyqtSignal()
 
     def __init__(self, parent: QWidget) -> None:
         """Settings dialog constructor.
@@ -115,6 +118,7 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
 
         # dump new settings into QgsSettings
         self.plg_settings.save_from_object(settings)
+        self.settings_applied.emit()
 
         if __debug__:
             self.log(
@@ -146,9 +150,16 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
         # update the form
         self.load_settings()
 
+        # the default settings are already saved: update the panel, even if the options
+        # are then closed with Cancel
+        self.settings_applied.emit()
+
 
 class PlgOptionsFactory(QgsOptionsWidgetFactory):
     """Factory for options widget."""
+
+    # relays the signal of the pages, which are created each time the options are opened
+    settings_applied = pyqtSignal()
 
     def __init__(self) -> None:
         """Constructor."""
@@ -171,7 +182,9 @@ class PlgOptionsFactory(QgsOptionsWidgetFactory):
         :return: options page for tab widget
         :rtype: ConfigOptionsPage
         """
-        return ConfigOptionsPage(parent)
+        page = ConfigOptionsPage(parent)
+        page.settings_applied.connect(self.settings_applied)
+        return page
 
     def title(self) -> str:
         """Returns plugin title, used to name the tab in QGIS options tab widget.

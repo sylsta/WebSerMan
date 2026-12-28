@@ -108,6 +108,28 @@ class ScannedProfile:
         """Name of the profile: QGIS uses the name of its folder."""
         return self.path.name
 
+    @property
+    def user(self) -> str:
+        """Name of the home folder that contains the profile, empty for the current user.
+
+        Also empty if the profile is not in a home folder.
+        """
+        home = Path.home()
+        if (
+            self.path.is_relative_to(home)
+            or not self.path.is_relative_to(home.parent)
+            # home folder at the root of the disk (/root): it has no siblings
+            or home.parent == Path(home.anchor)
+        ):
+            return ""
+        return self.path.relative_to(home.parent).parts[0]
+
+    @property
+    def label(self) -> str:
+        """Text displayed to the user: "QGIS3/default", or "QGIS3/default (bob)"."""
+        label = f"{self.application}/{self.name}"
+        return f"{label} ({self.user})" if self.user else label
+
 
 @dataclass
 class ScanResult:

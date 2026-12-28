@@ -21,6 +21,7 @@ from qgis.testing import start_app, unittest
 
 # project
 from WebSerMan.core.profile_scanner import (
+    ScannedProfile,
     WebService,
     list_data_folders,
     read_services,
@@ -172,6 +173,20 @@ class TestProfileScanner(unittest.TestCase):
                 list_data_folders(other_users=True),
                 [self.root / "bob/data/QGIS", self.root / "alice/data/QGIS"],
             )
+
+    def test_label(self) -> None:
+        """The user is displayed only for the other accounts."""
+        data = Path("data/QGIS/QGIS3/profiles/default")
+        for home, path, label in (
+            ("/home/bob", Path("/home/bob") / data, "QGIS3/default"),
+            ("/home/bob", Path("/home/alice") / data, "QGIS3/default (alice)"),
+            ("/home/bob", Path("/srv") / data, "QGIS3/default"),
+            ("/root", Path("/srv") / data, "QGIS3/default"),
+        ):
+            with patch(
+                "WebSerMan.core.profile_scanner.Path.home", return_value=Path(home)
+            ):
+                self.assertEqual(ScannedProfile("QGIS3", path).label, label)
 
     def test_denied_folder(self) -> None:
         """A folder without read access is reported and does not stop the scan."""

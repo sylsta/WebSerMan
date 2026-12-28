@@ -1,0 +1,389 @@
+#! python3  # noqa: E265
+
+"""Panel that displays the catalog of the web services found in the QGIS profiles."""
+
+# standard
+from collections.abc import Callable
+from html import escape
+from pathlib import Path
+
+# PyQGIS
+from qgis.core import Qgis, QgsApplication
+from qgis.gui import QgsDockWidget
+from qgis.PyQt import uic
+from qgis.PyQt.QtCore import QLocale, Qt, pyqtSignal
+from qgis.PyQt.QtWidgets import (
+    QAction,
+    QFileDialog,
+    QHeaderView,
+    QMenu,
+    QTreeWidgetItem,
+    QWidget,
+)
+
+# project
+from WebSerMan.__about__ import __title__
+from WebSerMan.core.catalog import CatalogEntry, build_catalog, matches
+from WebSerMan.core.export import to_csv, to_markdown
+from WebSerMan.core.profile_scanner import ScanResult, scan_profiles
+from WebSerMan.core.secrets import mask_secrets
+from WebSerMan.gui.labels import service_label
+from WebSerMan.toolbelt import PlgLogger, PlgOptionsManager
+
+# ############################################################################
+# ########## Classes ###############
+# ##################################
+
+
+class CatalogDock(QgsDockWidget):
+    """Dockable panel: list of the unique services, search, detail and export.
+
+    It only reads the profiles.
+    """
+
+    # the user asks for the settings of the plugin
+    settings_requested = pyqtSignal()
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        """Constructor. The profiles are scanned when the panel is opened, not here.
+
+        :param parent: QGIS main window
+        :type parent: QWidget | None
+        """
+        super().__init__(parent)
+        self.log = PlgLogger().log
+        uic.loadUi(Path(__file__).parent / f"{Path(__file__).stem}.ui", self)
+
+        self.result: ScanResult | None = None
+        self.entries: list[CatalogEntry] = []
+        self.displayed_entries: list[CatalogEntry] = []
+        self.mask_secrets: bool = True
+
+        # -- Actions
+        self.btn_scan.setIcon(QgsApplication.getThemeIcon("mActionRefresh.svg"))
+        self.btn_scan.clicked.connect(self.scan)
+
+        self.btn_settings.setIcon(QgsApplication.getThemeIcon("mActionOptions.svg"))
+        self.btn_settings.clicked.connect(self.settings_requested)
+
+        # the same action is used by the button and the context menu of the list
+        self.action_copy = QAction(
+            QgsApplication.getThemeIcon("mActionEditCopy.svg"),
+            self.btn_copy.text(),
+            self,
+        )
+        self.action_copy.setToolTip(self.btn_copy.toolTip())
+        self.action_copy.setEnabled(False)
+        self.action_copy.triggered.connect(self.copy_url)
+        self.btn_copy.setDefaultAction(self.action_copy)
+        self.tree.addAction(self.action_copy)
+
+        export_menu = QMenu(self.btn_export)
+        export_menu.addAction(self.tr("CSV...")).triggered.connect(self.export_csv)
+        export_menu.addAction(self.tr("Markdown...")).triggered.connect(
+            self.export_markdown
+        )
+        self.btn_export.setMenu(export_menu)
+        self.btn_export.setIcon(QgsApplication.getThemeIcon("mActionFileSaveAs.svg"))
+
+        # -- Filters. The data of an item is what is compared, its text is translated.
+        self.cbb_group.addItem(self.tr("Server"), "server")
+        self.cbb_group.addItem(self.tr("Type"), "type")
+        self.cbb_group.addItem(self.tr("Profile"), "profile")
+        self.txt_search.textChanged.connect(self.update_tree)
+        for combobox in (self.cbb_type, self.cbb_profile, self.cbb_group):
+            combobox.currentIndexChanged.connect(self.update_tree)
+
+        # -- List
+        header = self.tree.header()
+        header.setStretchLastSection(True)
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
+        header.resizeSection(0, 200)
+        self.tree.currentItemChanged.connect(self.update_detail)
+        self.splitter.setStretchFactor(0, 2)
+        self.splitter.setStretchFactor(1, 1)
+
+    # -- Data ----------------------------------------------------------------
+
+    def scan(self) -> None:
+        """Read the QGIS profiles and refresh the whole panel."""
+        settings = PlgOptionsManager.get_plg_settings()
+        self.mask_secrets = settings.mask_secrets
+
+        QgsApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            self.result = scan_profiles(other_users=settings.scan_other_users)
+            self.entries = build_catalog(self.result.profiles)
+        finally:
+            QgsApplication.restoreOverrideCursor()
+
+        # keep the choice of the user, if still possible
+        self._fill_filter(
+            self.cbb_type,
+            self.tr("All types"),
+            {entry.service: service_label(entry.service) for entry in self.entries},
+        )
+        self._fill_filter(
+            self.cbb_profile,
+            self.tr("All profiles"),
+            {profile: profile for entry in self.entries for profile in entry.profiles},
+        )
+        self.update_tree()
+
+    def scan_if_needed(self) -> None:
+        """Scan the profiles the first time that the panel is opened."""
+        if self.result is None:
+            self.scan()
+
+    def on_settings_changed(self) -> None:
+        """Apply the new settings, if the panel has already been used."""
+        if self.result is not None:
+            self.scan()
+
+    @staticmethod
+    def _fill_filter(combobox, all_label: str, values: dict[str, str]) -> None:
+        """Fill the list of a filter, without triggering it.
+
+        :param all_label: text of the first item, which disables the filter
+        :param values: data and text of the other items
+        """
+        current = combobox.currentData()
+        combobox.blockSignals(True)
+        combobox.clear()
+        combobox.addItem(all_label, None)
+        for data, text in sorted(values.items(), key=lambda item: item[1].casefold()):
+            combobox.addItem(text, data)
+        combobox.setCurrentIndex(max(combobox.findData(current), 0))
+        combobox.blockSignals(False)
+
+    def displayed_url(self, url: str) -> str:
+        """Hide the secrets of a URL, unless the user disabled it."""
+        return mask_secrets(url) if self.mask_secrets else url
+
+    # -- List ----------------------------------------------------------------
+
+    def update_tree(self) -> None:
+        """Fill the list, according to the search, the filters and the grouping."""
+        service = self.cbb_type.currentData()
+        profile = self.cbb_profile.currentData()
+        search = self.txt_search.text()
+        self.displayed_entries = [
+            entry
+            for entry in self.entries
+            if (service is None or entry.service == service)
+            and (profile is None or profile in entry.profiles)
+            and matches(entry, search, self.displayed_url(entry.url))
+        ]
+
+        groups: dict[str, list[CatalogEntry]] = {}
+        for entry in self.displayed_entries:
+            for group in self._groups(entry, profile):
+                groups.setdefault(group, []).append(entry)
+
+        selected = self.current_entry()
+        selected_item: QTreeWidgetItem | None = None
+        self.tree.blockSignals(True)
+        self.tree.clear()
+        for group in sorted(groups, key=str.casefold):
+            group_item = QTreeWidgetItem([f"{group} ({len(groups[group])})"])
+            font = group_item.font(0)
+            font.setBold(True)
+            group_item.setFont(0, font)
+            group_item.setToolTip(0, group)
+            self.tree.addTopLevelItem(group_item)
+            group_item.setFirstColumnSpanned(True)
+            for entry in groups[group]:
+                item = QTreeWidgetItem(
+                    [
+                        ", ".join(entry.names),
+                        service_label(entry.service),
+                        ", ".join(entry.profiles),
+                    ]
+                )
+                item.setData(0, Qt.ItemDataRole.UserRole, entry)
+                item.setToolTip(0, escape(self.displayed_url(entry.url)))
+                item.setToolTip(2, escape("\n".join(entry.profiles)))
+                group_item.addChild(item)
+                if selected_item is None and self._same_service(entry, selected):
+                    selected_item = item
+        self.tree.expandAll()
+        self.tree.blockSignals(False)
+
+        # with the signals: also updates the detail
+        self.tree.setCurrentItem(selected_item)
+        self.update_detail()
+        self.update_count()
+
+    def _groups(self, entry: CatalogEntry, profile: str | None) -> list[str]:
+        """Titles of the groups that contain a service.
+
+        A service is repeated in the groups of all its profiles, except the ones excluded
+        by the filter.
+        """
+        grouping = self.cbb_group.currentData()
+        if grouping == "type":
+            return [service_label(entry.service)]
+        if grouping == "profile":
+            return entry.profiles if profile is None else [profile]
+        return [entry.server or self.tr("Local files")]
+
+    @staticmethod
+    def _same_service(entry: CatalogEntry, other: CatalogEntry | None) -> bool:
+        """Compare two services, possibly from two different scans."""
+        return (
+            other is not None
+            and entry.service == other.service
+            and entry.url == other.url
+        )
+
+    def current_entry(self) -> CatalogEntry | None:
+        """Get the selected service, None if there is none or if it is a group."""
+        item = self.tree.currentItem()
+        return None if item is None else item.data(0, Qt.ItemDataRole.UserRole)
+
+    def update_count(self) -> None:
+        """Display the number of services, and what could not be read."""
+        if self.result is None:
+            return
+        texts = [
+            self.tr("{} unique services - {} connections - {} profiles").format(
+                len(self.entries),
+                sum(len(entry.connections) for entry in self.entries),
+                len(self.result.profiles),
+            )
+        ]
+        if len(self.displayed_entries) != len(self.entries):
+            texts.insert(
+                0, self.tr("Displayed: {}").format(len(self.displayed_entries))
+            )
+        unread = [str(path) for path in self.result.denied_paths]
+        for profile in self.result.profiles:
+            unread.extend(str(path) for path in profile.unreadable_files)
+        if unread:
+            texts.append(
+                self.tr("Files or folders that could not be read: {}").format(
+                    len(unread)
+                )
+            )
+        self.lbl_count.setText("\n".join(texts))
+        self.lbl_count.setToolTip(escape("\n".join(unread)).replace("\n", "<br>"))
+
+    # -- Detail --------------------------------------------------------------
+
+    def update_detail(self) -> None:
+        """Display the selected service."""
+        entry = self.current_entry()
+        self.action_copy.setEnabled(entry is not None)
+        if entry is None:
+            self.txt_detail.clear()
+            return
+
+        # everything comes from settings files: it must not be interpreted as HTML
+        url = self.displayed_url(entry.url)
+        # pylupdate does not find the texts to translate inside the f-strings
+        type_title, server_title = self.tr("Type"), self.tr("Server")
+        found_title = self.tr("Found in:")
+        lines = [
+            f"<b>{escape(', '.join(entry.names))}</b>",
+            f"{escape(type_title)}: {escape(service_label(entry.service))}",
+            f"{escape(server_title)}: {escape(entry.server or '-')}",
+            f"URL: {escape(url)}",
+        ]
+        items = []
+        for connection in entry.connections:
+            text = f"{connection.profile}: {connection.name}"
+            connection_url = self.displayed_url(connection.url)
+            if connection_url != url:
+                text += f" - {connection_url}"
+            items.append(f"<li>{escape(text)}</li>")
+        self.txt_detail.setHtml(
+            f"<p>{'<br>'.join(lines)}</p>"
+            f"<p>{escape(found_title)}</p><ul>{''.join(items)}</ul>"
+        )
+
+    def copy_url(self) -> None:
+        """Copy the URL of the selected service, as displayed."""
+        entry = self.current_entry()
+        if entry is not None:
+            QgsApplication.clipboard().setText(self.displayed_url(entry.url))
+
+    # -- Export --------------------------------------------------------------
+
+    def export_header(self) -> list[str]:
+        """Titles of the exported columns."""
+        return [
+            self.tr("Name"),
+            self.tr("Type"),
+            self.tr("Server"),
+            "URL",
+            self.tr("Profiles"),
+        ]
+
+    def export_rows(self) -> list[list[str]]:
+        """Exported values: the services displayed in the list."""
+        return [
+            [
+                ", ".join(entry.names),
+                service_label(entry.service),
+                entry.server,
+                self.displayed_url(entry.url),
+                ", ".join(entry.profiles),
+            ]
+            for entry in self.displayed_entries
+        ]
+
+    def export_csv(self) -> None:
+        """Export the displayed services to a CSV file."""
+        # the separator expected by the spreadsheets depends on the country
+        delimiter = ";" if QLocale().decimalPoint() == "," else ","
+        self._export(
+            self.tr("CSV files (*.csv)"),
+            ".csv",
+            lambda: to_csv(self.export_header(), self.export_rows(), delimiter),
+            # with a byte order mark, otherwise Excel does not recognize UTF-8
+            "utf-8-sig",
+        )
+
+    def export_markdown(self) -> None:
+        """Export the displayed services to a Markdown file."""
+        self._export(
+            self.tr("Markdown files (*.md)"),
+            ".md",
+            lambda: to_markdown(
+                self.windowTitle(), self.export_header(), self.export_rows()
+            ),
+            "utf-8",
+        )
+
+    def _export(
+        self, file_filter: str, suffix: str, content: Callable[[], str], encoding: str
+    ) -> None:
+        """Ask for a file and write it.
+
+        :param file_filter: type of file displayed by the dialog
+        :param suffix: extension added if the user does not type it
+        :param content: function that returns the text to write
+        :param encoding: encoding of the file
+        """
+        dialog = QFileDialog(self, self.tr("Export the catalog"), "", file_filter)
+        dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
+        # added by the dialog itself, which then asks before replacing an existing file
+        dialog.setDefaultSuffix(suffix)
+        dialog.selectFile(f"{__title__}{suffix}")
+        if not dialog.exec():
+            return
+        path = Path(dialog.selectedFiles()[0])
+        try:
+            path.write_text(content(), encoding=encoding)
+        except OSError as err:
+            self.log(
+                message=self.tr("The export failed: {}").format(err),
+                log_level=Qgis.MessageLevel.Critical,
+                push=True,
+            )
+        else:
+            self.log(
+                message=self.tr("Catalog exported to {}").format(path),
+                log_level=Qgis.MessageLevel.Success,
+                push=True,
+            )

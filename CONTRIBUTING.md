@@ -25,8 +25,8 @@
 | :--- | :--- |
 | `WebSerMan/` | The plugin, as installed in QGIS |
 | `WebSerMan/WebSerMan_main.py` | Main class: menus, translation, load and unload |
-| `WebSerMan/core/` | Search for the web services in the QGIS profiles, masking of the secrets |
-| `WebSerMan/gui/` | Dialogs and forms |
+| `WebSerMan/core/` | Search for the web services in the QGIS profiles, masking of the secrets, catalog and exports |
+| `WebSerMan/gui/` | Panel, dialogs and forms |
 | `WebSerMan/toolbelt/` | Log and settings helpers |
 | `WebSerMan/resources/` | Icon and translations |
 | `tests/unit/` | Tests that do not need QGIS |
