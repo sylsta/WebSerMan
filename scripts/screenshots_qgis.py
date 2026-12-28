@@ -16,6 +16,7 @@ import os
 import time
 import traceback
 from collections.abc import Callable
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -27,6 +28,9 @@ from qgis.PyQt.QtWidgets import QApplication, QWidget
 from qgis.utils import iface, plugins
 
 # project
+from WebSerMan.core import archive, archive_record
+from WebSerMan.core.archive import Archive, ArchiveSettings
+from WebSerMan.core.archive_record import ArchivedService
 from WebSerMan.core.availability import Availability
 from WebSerMan.toolbelt import PlgOptionsManager
 
@@ -41,6 +45,8 @@ TITLE_HEIGHT: int = 30
 EXAMPLE_FILE: Path = Path(
     "/home/camille/.local/share/QGIS/QGIS3/profiles/default/WebSerMan/scan.xml"
 )
+# default folder of the archive displayed by the settings
+EXAMPLE_ARCHIVE: Path = Path("/home/camille/.local/share/QGIS/WebSerMan")
 # pictures, in the order of the methods
 SHOTS: list[tuple[str, Callable]] = []
 
@@ -151,6 +157,64 @@ def write_profiles(folder: Path) -> list[tuple[str, Path]]:
         (application, folder / application / "profiles")
         for application in ("QGIS3", "QGIS4")
     ]
+
+
+def write_archives() -> None:
+    """Archive invented services, from this computer and from the one of a colleague."""
+    seen = datetime.now(timezone.utc) - timedelta(days=1)
+
+    def record(
+        service: str, name: str, url: str, reason: str, profile: str, **plugin: str
+    ) -> ArchivedService:
+        path = f"/home/camille/{profile}"
+        return ArchivedService(
+            service, name, url, profile, path, seen, reason=reason, **plugin
+        )
+
+    folder = archive.default_folder()
+    Archive(ArchiveSettings(folder, "camille")).add(
+        [
+            record(
+                "WMS/WMTS",
+                text("Cadastre du projet", "Project cadastre"),
+                "https://camille:password@old.example.org/wms?apikey=0123456789",
+                archive_record.PROFILE_DELETED,
+                text("QGIS3/ancien", "QGIS3/old"),
+            ),
+            record(
+                "XYZ",
+                text("Carte ancienne", "Old map"),
+                "https://tiles.atlas.test/old/{z}/{x}/{y}.png",
+                archive_record.PLUGIN_CHANGED,
+                "QGIS3/default",
+                plugin=text("Atlas des forêts", "Forest atlas"),
+                version="1.3.0",
+                file="atlas/layers.json",
+            ),
+            record(
+                "WFS/OGC API Features",
+                text("Sentiers", "Trails"),
+                "https://trails.example.org/wfs",
+                archive_record.DELETED_HERE,
+                "QGIS4/default",
+            ),
+        ]
+    )
+    with (
+        patch.object(archive, "_machine", return_value=b"colleague"),
+        patch.object(archive.QSysInfo, "machineHostName", return_value="bureau-alex"),
+    ):
+        Archive(ArchiveSettings(folder, "Alex")).add(
+            [
+                record(
+                    "WMS/WMTS",
+                    text("Zones humides", "Wetlands"),
+                    "https://wetlands.example.org/wms",
+                    archive_record.CONNECTION_DELETED,
+                    "QGIS3/default",
+                )
+            ]
+        )
 
 
 # ############################################################################
@@ -270,6 +334,7 @@ class Studio:
         if not self.dock.isUserVisible():
             self.plugin.action_catalog.trigger()
         self.main.resizeDocks([self.dock], [480], Qt.Orientation.Horizontal)
+        self.dock.tabs.setCurrentIndex(0)
         if scanned:
             self.dock.scan()
             self.dock.reset_filters()
@@ -444,10 +509,29 @@ class Studio:
             PlgOptionsManager.set_value_from_key("scan_plugins", False)
             self.dock.on_settings_changed()
 
+    @shot("archive")
+    def archive(self) -> None:
+        """Tab of the services that disappeared."""
+        write_archives()
+        self.open_panel()
+        PlgOptionsManager.set_value_from_key("allow_deletion", True)
+        self.dock.on_settings_changed()
+        self.dock.tabs.setCurrentIndex(1)
+        tab = self.dock.archive_tab
+        name = text("Cadastre du projet", "Project cadastre")
+        tab.tree.setCurrentItem(tab.tree.findItems(name, Qt.MatchFlag.MatchExactly)[0])
+        self.save_panel()
+        PlgOptionsManager.set_value_from_key("allow_deletion", False)
+        self.dock.on_settings_changed()
+
     @shot("settings")
     def settings(self) -> None:
         """Page of the plugin in the QGIS options."""
-        self.save_window(self.plugin.open_settings, (860, 640))
+        # not the folder of the throw-away profile
+        with patch(
+            "WebSerMan.gui.dlg_settings.default_folder", return_value=EXAMPLE_ARCHIVE
+        ):
+            self.save_window(self.plugin.open_settings, (860, 760))
 
     # -- Run -----------------------------------------------------------------
 
@@ -495,11 +579,17 @@ def start() -> None:
     """Take the pictures, then leave QGIS."""
     try:
         studio = Studio()
-        # the only function that lists what to scan: the profiles of the user are not read
-        with patch(
-            "WebSerMan.core.profile_scanner.list_profile_roots",
-            return_value=write_profiles(Path(ORDER["data"])),
+        data = Path(ORDER["data"])
+        # The only functions that list what to scan and where the archive is: the files of
+        # the user are neither read nor changed.
+        with (
+            patch(
+                "WebSerMan.core.profile_scanner.list_profile_roots",
+                return_value=write_profiles(data),
+            ),
+            patch.object(archive, "default_folder", return_value=data / "archive"),
         ):
+            archive.write_archive_settings(ArchiveSettings(None, "camille"))
             studio.run()
         studio.finished = True
         studio.write_report()

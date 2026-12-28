@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>wdg_webserman_archive</class>
+ <widget class="QWidget" name="wdg_webserman_archive">
+  <layout class="QVBoxLayout" name="archive_layout">
+   <property name="leftMargin">
+    <number>4</number>
+   </property>
+   <property name="topMargin">
+    <number>6</number>
+   </property>
+   <property name="rightMargin">
+    <number>4</number>
+   </property>
+   <property name="bottomMargin">
+    <number>0</number>
+   </property>
+   <item>
+    <layout class="QHBoxLayout" name="actions_layout">
+      <item>
+       <widget class="QToolButton" name="btn_export">
+        <property name="toolTip">
+         <string>Export the checked services, or all the ones displayed in the list if none is checked</string>
+        </property>
+        <property name="text">
+         <string>Export</string>
+        </property>
+        <property name="popupMode">
+         <enum>QToolButton::InstantPopup</enum>
+        </property>
+        <property name="toolButtonStyle">
+         <enum>Qt::ToolButtonTextBesideIcon</enum>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QToolButton" name="btn_erase">
+        <property name="toolTip">
+         <string>Erase the checked services from the archive for good, after confirmation. The ones archived by somebody else are left as they are.</string>
+        </property>
+        <property name="text">
+         <string>Erase...</string>
+        </property>
+        <property name="toolButtonStyle">
+         <enum>Qt::ToolButtonTextBesideIcon</enum>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <spacer name="actions_spacer">
+        <property name="orientation">
+         <enum>Qt::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>10</width>
+          <height>10</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QLineEdit" name="txt_search">
+     <property name="placeholderText">
+      <string>Search a name, a server, a URL...</string>
+     </property>
+     <property name="clearButtonEnabled">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QCheckBox" name="opt_present">
+     <property name="toolTip">
+      <string>They disappeared from a profile or from a plugin, but the catalog still contains them</string>
+     </property>
+     <property name="text">
+      <string>Also display the services still in the catalog</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="checked_layout">
+     <item>
+      <widget class="QLabel" name="lbl_checked"/>
+     </item>
+      <item>
+       <widget class="QToolButton" name="btn_add">
+        <property name="toolTip">
+         <string>Copy the checked services to the active profile, except the ones that it already contains</string>
+        </property>
+        <property name="text">
+         <string>Add to my profile</string>
+        </property>
+        <property name="toolButtonStyle">
+         <enum>Qt::ToolButtonTextBesideIcon</enum>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QToolButton" name="btn_restore">
+        <property name="toolTip">
+         <string>Put the checked connections back in the profile where they were, if it still exists on this computer</string>
+        </property>
+        <property name="text">
+         <string>Put back</string>
+        </property>
+        <property name="toolButtonStyle">
+         <enum>Qt::ToolButtonTextBesideIcon</enum>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <spacer name="checked_spacer">
+        <property name="orientation">
+         <enum>Qt::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>10</width>
+          <height>10</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+      <item>
+       <widget class="QToolButton" name="btn_check">
+        <property name="toolTip">
+         <string>Check all the services displayed in the list</string>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QToolButton" name="btn_uncheck">
+        <property name="toolTip">
+         <string>Uncheck all the services, even the ones hidden by the filters</string>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QSplitter" name="splitter">
+     <property name="orientation">
+      <enum>Qt::Vertical</enum>
+     </property>
+     <property name="childrenCollapsible">
+      <bool>false</bool>
+     </property>
+     <widget class="QTreeWidget" name="tree">
+      <property name="contextMenuPolicy">
+       <enum>Qt::CustomContextMenu</enum>
+      </property>
+      <property name="alternatingRowColors">
+       <bool>true</bool>
+      </property>
+      <property name="rootIsDecorated">
+       <bool>false</bool>
+      </property>
+      <property name="uniformRowHeights">
+       <bool>true</bool>
+      </property>
+      <property name="sortingEnabled">
+       <bool>true</bool>
+      </property>
+       <column>
+        <property name="text">
+         <string>Service</string>
+        </property>
+       </column>
+       <column>
+        <property name="text">
+         <string>Type</string>
+        </property>
+       </column>
+       <column>
+        <property name="text">
+         <string>Archived</string>
+        </property>
+       </column>
+       <column>
+        <property name="text">
+         <string>Reason</string>
+        </property>
+       </column>
+       <column>
+        <property name="text">
+         <string>Origin</string>
+        </property>
+       </column>
+     </widget>
+     <widget class="QTextBrowser" name="txt_detail">
+      <property name="openLinks">
+       <bool>false</bool>
+      </property>
+      <property name="placeholderText">
+       <string>Select a service to display its details.</string>
+      </property>
+     </widget>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="lbl_count">
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

@@ -83,7 +83,7 @@ A window lists each connection with its profile: uncheck the ones to keep, then 
 
 If one of these profiles is open in another QGIS window, close that window first. The profiles of the other users of the computer are never changed.
 
-To restore a profile, close QGIS, then replace its settings file with the copy. The file `origins.txt` of the backup gives its location.
+The deleted connections are also added to the [archive](#archive), which can put them back one by one. To restore a whole profile, close QGIS, then replace its settings file with the copy. The file `origins.txt` of the backup gives its location.
 
 !!! warning
     The backups contain passwords and keys, like the original files. The plugin never deletes them: delete the ones you no longer need.
@@ -135,6 +135,39 @@ All the plugins of the scanned profiles are read, even the disabled ones. Their 
 
 !!! note
     The search recognizes the usual forms of addresses: `SERVICE=WMS`, `/wfs`, `{z}/{x}/{y}`, `/rest/services`... It does not see the addresses downloaded by a plugin when it runs, nor most of the ones built by its code. Comments, documentation, tests and files over 5 MB are ignored.
+
+## Archive
+
+The services that disappear are kept in the **Archive** tab: the ones of a deleted profile, of a deleted or updated plugin, or of a deleted connection. The title of the tab gives their number.
+
+![Archive tab, with the details of a service](img/archive.png){ width="480" }
+
+Each scan is compared with the previous one. What appears and disappears between two scans is therefore never seen: **Refresh** the catalog from time to time. The services deleted with WebSerMan are archived at once.
+
+A service that the catalog still contains, in another profile for example, is hidden: **Also display the services still in the catalog** displays it. A profile that could not be read, or an option that you disabled, archives nothing. Neither are the profiles of the other users of the computer, nor the URLs to check of the plugins.
+
+| Action | Purpose |
+| :--- | :--- |
+| Export | Saves the checked services, or all the ones displayed if none is checked, in the [same formats as the catalog](#import-the-services-in-another-qgis). |
+| Erase... | Erases the checked services for good, after a confirmation. Nothing else removes them: the archive has no time limit. |
+| Add to my profile | Copies the checked services to the active profile, with their options. |
+| Put back | In read/write mode: puts the checked connections back in the profile where they were, if it still exists on this computer, after a confirmation and a backup. None is replaced: "Plan" becomes "Plan (2)" if the name is already used. |
+
+A right click applies the same actions to the line clicked.
+
+!!! note
+    The QGIS authentications are in an encrypted database of each profile: they disappear with it.
+
+### Folder of the archive
+
+By default, the archive is in the folder `QGIS/WebSerMan`, beside the folders `QGIS3` and `QGIS4` that contain the profiles. It is common to all your profiles, and is not deleted with them. Another folder can be chosen in the [settings](settings.md#archive), for example a folder synchronized by Nextcloud. The archive is then moved, after a confirmation.
+
+- **Several computers**: each one writes its own file, and the tab displays all of them together. Type the same user name in the settings of each computer: you can then erase what any of them archived. The service is hidden as soon as the folder is synchronized, and its data is removed from the file of the other computer the next time that the panel is opened there.
+- **Several people**: everybody sees the services of the others and can copy them, but only erases their own ones. Each person needs a different user name. This avoids mistakes, but it is not a protection: anybody who can write in the folder can delete a file.
+- **Folder not available**: the new services wait on the computer, and join the folder when it is back.
+
+!!! warning
+    In the default folder, the archive contains the passwords and keys, and only your account can read it on Linux and macOS. In another folder, they are removed unless you ask to keep them: a service whose profile was deleted then has to be completed, and a message lists the ones concerned.
 
 ## File of the last scan
 

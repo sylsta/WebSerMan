@@ -9,13 +9,14 @@ QGIS 3 profiles, for example. It gives a single entry in the catalog.
 # standard
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 if TYPE_CHECKING:
     # this module does not need QGIS at runtime
     from pathlib import Path
 
+    from WebSerMan.core.archive_record import ArchivedService
     from WebSerMan.core.profile_scanner import ScannedProfile
 
 # ############################################################################
@@ -41,6 +42,8 @@ class Connection:
     url: str  # as saved: may slightly differ from the one of the entry
     profile: str  # label of the profile
     profile_path: "Path"
+    # everything else that QGIS saves: user name, headers, zoom levels...
+    options: dict[str, Any] = field(default_factory=dict, compare=False)
 
 
 @dataclass(frozen=True)
@@ -73,6 +76,8 @@ class CatalogEntry:
     url: str
     connections: list[Connection] = field(default_factory=list)
     sources: list[PluginSource] = field(default_factory=list)
+    # only for the services displayed by the archive
+    archived: list["ArchivedService"] = field(default_factory=list)
 
     @property
     def to_check(self) -> bool:
@@ -171,8 +176,12 @@ def build_catalog(
             key = (service.service, normalize_url(service.service, service.url))
             # the URL displayed is the one of the first connection found
             entry = entries.setdefault(key, CatalogEntry(service.service, service.url))
+            options = dict(profile.options.get(service, {}))
+            options.pop("url", None)
             entry.connections.append(
-                Connection(service.name, service.url, profile.label, profile.path)
+                Connection(
+                    service.name, service.url, profile.label, profile.path, options
+                )
             )
     for source in sources:
         key = (source.service, normalize_url(source.service, source.url))

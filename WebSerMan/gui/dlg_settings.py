@@ -13,11 +13,15 @@ from urllib.parse import quote
 
 # PyQGIS
 from qgis.core import Qgis, QgsApplication
-from qgis.gui import QgsOptionsPageWidget, QgsOptionsWidgetFactory
+from qgis.gui import (
+    QgsFileWidget,
+    QgsOptionsPageWidget,
+    QgsOptionsWidgetFactory,
+)
 from qgis.PyQt import uic
 from qgis.PyQt.QtCore import QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices, QIcon
-from qgis.PyQt.QtWidgets import QWidget
+from qgis.PyQt.QtWidgets import QMessageBox, QWidget
 
 # project
 from WebSerMan.__about__ import (
@@ -25,6 +29,15 @@ from WebSerMan.__about__ import (
     __title__,
     __uri_tracker__,
     __version__,
+)
+from WebSerMan.core.archive import (
+    Archive,
+    ArchiveError,
+    ArchiveSettings,
+    default_folder,
+    default_owner,
+    read_archive_settings,
+    write_archive_settings,
 )
 from WebSerMan.gui.online_help import help_url, open_help
 from WebSerMan.toolbelt import PlgLogger, PlgOptionsManager
@@ -95,6 +108,12 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
         self.btn_reset.setIcon(QIcon(QgsApplication.iconPath("mActionUndo.svg")))
         self.btn_reset.pressed.connect(self.on_reset_settings)
 
+        # archive
+        self.fw_archive_folder.setStorageMode(QgsFileWidget.StorageMode.GetDirectory)
+        self.fw_archive_folder.setDialogTitle(self.tr("Folder of the archive"))
+        self.fw_archive_folder.lineEdit().setPlaceholderText(str(default_folder()))
+        self.fw_archive_folder.fileChanged.connect(self.on_archive_folder_changed)
+
         # load previously saved settings
         self.load_settings()
 
@@ -120,6 +139,7 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
 
         # dump new settings into QgsSettings
         self.plg_settings.save_from_object(settings)
+        self.apply_archive()
         self.settings_applied.emit()
 
         if __debug__:
@@ -142,12 +162,103 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
         # confidentiality
         self.opt_mask_secrets.setChecked(settings.mask_secrets)
 
+        # archive, common to all the profiles
+        archive = read_archive_settings()
+        self.fw_archive_folder.blockSignals(True)
+        self.fw_archive_folder.setFilePath(
+            "" if archive.is_default_folder else str(archive.folder)
+        )
+        self.fw_archive_folder.blockSignals(False)
+        self.txt_archive_owner.setText(archive.owner)
+        self.opt_archive_secrets.setChecked(archive.keep_secrets)
+
         # global
         self.opt_debug.setChecked(settings.debug_mode)
         self.lbl_version_saved_value.setText(settings.version)
 
+    def archive_settings(self) -> ArchiveSettings:
+        """Settings of the archive, as typed by the user."""
+        folder = self.fw_archive_folder.filePath().strip()
+        settings = ArchiveSettings(
+            folder=Path(folder) if folder else None,
+            owner=self.txt_archive_owner.text().strip() or default_owner(),
+            keep_secrets=self.opt_archive_secrets.isChecked(),
+        )
+        if settings.is_default_folder:
+            settings.folder = None
+        return settings
+
+    def on_archive_folder_changed(self) -> None:
+        """Do not write passwords in a folder that may be shared, unless asked."""
+        if not self.archive_settings().is_default_folder:
+            self.opt_archive_secrets.setChecked(False)
+
+    def apply_archive(self) -> None:
+        """Save the settings of the archive, and move it if its folder changed.
+
+        If the user refuses or if something fails, the archive and its settings stay as
+        they were.
+        """
+        old, new = read_archive_settings(), self.archive_settings()
+        if new == old:
+            return
+        source, target = Archive(old), Archive(new)
+        title = self.tr("Archive of the services that disappeared")
+        if not target.is_available():
+            text = self.tr("The settings of the archive were not changed: {}")
+            reason = self.tr("the folder {} does not exist").format(target.folder)
+            QMessageBox.warning(self, title, text.format(reason))
+            self.load_settings()
+            return
+
+        texts = []
+        moved = target.folder != source.folder
+        available = source.is_available()
+        if moved and not available:
+            texts.append(
+                self.tr(
+                    "The folder {} is not available: what it contains will stay there, "
+                    "and the archive will continue in {}."
+                ).format(source.folder, target.folder)
+            )
+        elif moved and source.path.exists():
+            texts.append(
+                self.tr("Move the archive from {} to {}?").format(
+                    source.folder, target.folder
+                )
+            )
+        if old.keep_secrets and not new.keep_secrets and source.has_records():
+            texts.append(
+                self.tr(
+                    "The passwords, keys and HTTP headers that it contains will be removed "
+                    "for good."
+                )
+            )
+        if texts:
+            button = QMessageBox.question(
+                self,
+                title,
+                "\n\n".join([*texts, self.tr("Do you want to continue?")]),
+            )
+            if button != QMessageBox.StandardButton.Yes:
+                self.load_settings()
+                return
+        try:
+            if moved:
+                target.move_from(source)
+            write_archive_settings(new)
+            target.synchronize()
+        except (ArchiveError, OSError) as err:
+            text = self.tr("The settings of the archive were not changed: {}")
+            QMessageBox.warning(self, title, text.format(err))
+            self.load_settings()
+
     def on_reset_settings(self) -> None:
-        """Reset settings to default values (set in preferences.py module)."""
+        """Reset settings to default values (set in preferences.py module).
+
+        The ones of the archive are common to all the profiles: they are left as they are,
+        because the archive would move.
+        """
         default_settings: PlgSettingsStructure = PlgSettingsStructure()
 
         # dump default settings into QgsSettings

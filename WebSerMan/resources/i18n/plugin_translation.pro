@@ -3,9 +3,13 @@
 
 FORMS =	../../gui/dlg_delete.ui \
 	../../gui/dlg_settings.ui \
-	../../gui/dock_catalog.ui
+	../../gui/dock_catalog.ui \
+	../../gui/wdg_archive.ui
 
 SOURCES =	../../WebSerMan_main.py \
+	../../core/archive.py \
+	../../core/archive_compare.py \
+	../../core/archive_record.py \
 	../../core/availability.py \
 	../../core/catalog.py \
 	../../core/catalog_file.py \
@@ -16,12 +20,15 @@ SOURCES =	../../WebSerMan_main.py \
 	../../core/plugin_task.py \
 	../../core/profile_scanner.py \
 	../../core/secrets.py \
+	../../core/xml_file.py \
 	../../gui/dlg_delete.py \
 	../../gui/dlg_settings.py \
 	../../gui/dock_catalog.py \
 	../../gui/labels.py \
+	../../gui/name_column.py \
 	../../gui/online_help.py \
 	../../gui/service_tester.py \
+	../../gui/wdg_archive.py \
 	../../toolbelt/env_var_parser.py \
 	../../toolbelt/log_handler.py \
 	../../toolbelt/preferences.py

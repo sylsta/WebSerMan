@@ -15,10 +15,17 @@ Usage from the repo root folder:
 import os
 from unittest.mock import patch
 
-from qgis.testing import unittest
+# PyQGIS
+from qgis.PyQt.QtWidgets import QMessageBox
+from qgis.testing import start_app, unittest
 
 # project
+from tests.qgis.test_archive import ArchiveCase
 from WebSerMan.__about__ import __version__
+from WebSerMan.core import archive as module
+from WebSerMan.core.archive import Archive, ArchiveSettings, read_archive_settings
+from WebSerMan.gui import dlg_settings
+from WebSerMan.gui.dlg_settings import ConfigOptionsPage
 from WebSerMan.toolbelt.preferences import (
     PREFIX_ENV_VARIABLE,
     PlgOptionsManager,
@@ -105,6 +112,56 @@ class TestPlgPreferences(unittest.TestCase):
         ):
             settings = manager.get_plg_settings()
             self.assertEqual(settings.debug_mode, False)
+
+
+class TestArchiveSettings(ArchiveCase):
+    """Settings of the archive, in the page of the QGIS options."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        """Start a QGIS application: widgets can't be created without it."""
+        super().setUpClass()
+        start_app()
+
+    def test_change_folder(self) -> None:
+        """The archive is moved after a confirmation, without its keys."""
+        patcher = patch.object(dlg_settings, "default_folder", module.default_folder)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        page = ConfigOptionsPage(None)
+        self.addCleanup(page.deleteLater)
+        old = Archive(read_archive_settings())
+        old.add([self.record()])
+        self.assertEqual(page.fw_archive_folder.filePath(), "")
+        self.assertTrue(page.opt_archive_secrets.isChecked())
+        with patch.object(QMessageBox, "question") as question:
+            page.apply_archive()
+            question.assert_not_called()
+
+            page.fw_archive_folder.setFilePath(str(self.shared))
+            self.assertFalse(page.opt_archive_secrets.isChecked())
+            question.return_value = QMessageBox.StandardButton.No
+            page.apply_archive()
+            self.assertTrue(old.path.exists())
+            self.assertEqual(page.fw_archive_folder.filePath(), "")
+
+            page.fw_archive_folder.setFilePath(str(self.shared))
+            page.txt_archive_owner.setText("Zoé")
+            question.return_value = QMessageBox.StandardButton.Yes
+            page.apply_archive()
+        self.assertFalse(old.path.exists())
+        settings = read_archive_settings()
+        self.assertEqual(settings, ArchiveSettings(self.shared, "Zoé", False))
+        (record,) = Archive(settings).read().records
+        self.assertEqual((record.owner, record.without_secrets), ("Zoé", True))
+
+        # a folder that does not exist is refused
+        page.fw_archive_folder.setFilePath(str(self.root / "missing"))
+        with patch.object(QMessageBox, "warning") as warning:
+            page.apply_archive()
+        warning.assert_called_once()
+        self.assertEqual(read_archive_settings(), settings)
+        self.assertEqual(page.fw_archive_folder.filePath(), str(self.shared))
 
 
 # ############################################################################

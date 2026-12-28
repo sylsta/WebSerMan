@@ -4,6 +4,7 @@
 
 # standard
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from html import escape
 from pathlib import Path
@@ -17,7 +18,6 @@ from qgis.PyQt.QtCore import (
     QDateTime,
     QEvent,
     QLocale,
-    QModelIndex,
     QObject,
     QPoint,
     Qt,
@@ -30,14 +30,24 @@ from qgis.PyQt.QtWidgets import (
     QHeaderView,
     QMenu,
     QMessageBox,
-    QStyledItemDelegate,
-    QStyleOptionViewItem,
     QTreeWidgetItem,
     QWidget,
 )
 
 # project
 from WebSerMan.__about__ import __icon_path__, __title__
+from WebSerMan.core.archive import Archive, ArchiveError, read_archive_settings
+from WebSerMan.core.archive_compare import (
+    compare_connections,
+    compare_sources,
+    known_connections,
+    known_sources,
+)
+from WebSerMan.core.archive_record import (
+    DELETED_HERE,
+    ArchivedService,
+    connection_record,
+)
 from WebSerMan.core.availability import Availability
 from WebSerMan.core.catalog import (
     CatalogEntry,
@@ -52,12 +62,13 @@ from WebSerMan.core.connections import (
     can_be_layer,
     delete_connections,
     layer_uri,
+    restore_connections,
 )
 from WebSerMan.core.export import to_csv, to_markdown
 from WebSerMan.core.export_xml import to_qgis_xml
 from WebSerMan.core.plugin_scanner import PluginScan
 from WebSerMan.core.plugin_task import PluginTask
-from WebSerMan.core.profile_scanner import ScannedProfile, scan_profiles
+from WebSerMan.core.profile_scanner import ScanResult, scan_profiles
 from WebSerMan.core.secrets import mask_secrets
 from WebSerMan.gui.dlg_delete import DeleteDialog
 from WebSerMan.gui.labels import (
@@ -71,8 +82,10 @@ from WebSerMan.gui.labels import (
     availability_label,
     service_label,
 )
+from WebSerMan.gui.name_column import NameDelegate, fit_name_column
 from WebSerMan.gui.online_help import open_help
 from WebSerMan.gui.service_tester import ServiceTester
+from WebSerMan.gui.wdg_archive import ArchiveTab
 from WebSerMan.toolbelt import PlgLogger, PlgOptionsManager
 
 # columns of the list
@@ -123,20 +136,6 @@ class ServiceItem(QTreeWidgetItem):
             if order := self.collator.compare(self.text(column), other.text(column)):
                 return order < 0
         return False
-
-
-class NameDelegate(QStyledItemDelegate):
-    """Shorten the names in their middle, unlike the texts of the other columns.
-
-    The names of the services of a server often have the same beginning.
-    """
-
-    def initStyleOption(  # noqa: N802
-        self, option: QStyleOptionViewItem, index: QModelIndex
-    ) -> None:
-        """Choose how a name is drawn. Called by Qt."""
-        super().initStyleOption(option, index)
-        option.textElideMode = Qt.TextElideMode.ElideMiddle
 
 
 class CatalogDock(QgsDockWidget):
@@ -288,6 +287,17 @@ class CatalogDock(QgsDockWidget):
         self.splitter.setStretchFactor(0, 2)
         self.splitter.setStretchFactor(1, 1)
 
+        # -- Archive. The settings and the help are common to both tabs.
+        self.tabs.setCornerWidget(self.corner)
+        self.archive_tab = ArchiveTab(self.displayed_url, self.fill_export_menu, self)
+        self.archive_tab.add_requested.connect(self.add_to_profile)
+        self.archive_tab.restore_requested.connect(self.restore_records)
+        self.archive_tab.erased.connect(self.refresh_archive)
+        self.archive_tab.count_changed.connect(self.show_archive_count)
+        self.tabs.addTab(self.archive_tab, self.tr("Archive"))
+        # it may have been changed by another computer
+        self.tabs.currentChanged.connect(self.refresh_archive)
+
         # -- Look of the last session, before the signals that save it
         self.restore_view()
         self.txt_search.textChanged.connect(self.update_tree)
@@ -365,14 +375,7 @@ class CatalogDock(QgsDockWidget):
 
     def fit_name_column(self) -> None:
         """Give all the space that the other columns do not use to the services."""
-        header = self.tree.header()
-        others = sum(map(header.sectionSize, COLUMN_WIDTHS)) - header.sectionSize(
-            COLUMN_NAME
-        )
-        header.resizeSection(
-            COLUMN_NAME,
-            max(self.tree.viewport().width() - others, COLUMN_WIDTHS[COLUMN_NAME]),
-        )
+        fit_name_column(self.tree, COLUMN_WIDTHS[COLUMN_NAME])
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
         """Adapt the columns when the width of the list changes. Called by Qt."""
@@ -411,6 +414,19 @@ class CatalogDock(QgsDockWidget):
             unread = [str(path) for path in result.denied_paths]
             for profile in result.profiles:
                 unread.extend(str(path) for path in profile.unreadable_files)
+            comparison = compare_connections(known_connections(self.catalog), result)
+            waiting = comparison.waiting
+            if settings.scan_plugins:
+                # the other ones are displayed until the end of the new search
+                waiting += [
+                    record
+                    for record in (self.catalog.waiting if self.catalog else [])
+                    if record.file
+                ]
+            else:
+                # the option was disabled: this is not a deletion
+                waiting += known_sources(self.catalog)
+            plugins_date = self.catalog.plugins_date if self.catalog else None
             self.catalog = Catalog(
                 date=datetime.now().astimezone(),
                 entries=build_catalog(result.profiles, sources),
@@ -418,29 +434,32 @@ class CatalogDock(QgsDockWidget):
                 unread=unread,
                 other_users=settings.scan_other_users,
                 plugins=settings.scan_plugins,
+                plugins_date=plugins_date,
+                waiting=waiting,
             )
         finally:
             QgsApplication.restoreOverrideCursor()
 
         self.mask_secrets = settings.mask_secrets
+        self.archive(comparison.lost)
         self.save()
         if settings.scan_plugins:
-            self.start_search(result.profiles, then_test)
+            self.start_search(result, then_test)
         self.refresh()
         if then_test and self.search is None:
             self.test_displayed()
 
-    def start_search(self, profiles: list[ScannedProfile], then_test: bool) -> None:
+    def start_search(self, scan: ScanResult, then_test: bool) -> None:
         """Search for services in the plugins, in the background.
 
-        :param profiles: profiles that contain the plugins
-        :type profiles: list[ScannedProfile]
+        :param scan: profiles that contain the plugins
+        :type scan: ScanResult
         :param then_test: test the services displayed at the end
         :type then_test: bool
         """
-        self.search = PluginTask(profiles)
+        self.search = PluginTask(scan.profiles)
         self.search.scanned.connect(
-            lambda result: self.on_plugins_scanned(result, then_test)
+            lambda result: self.on_plugins_scanned(result, then_test, scan)
         )
         self.show_running(True)
         QgsApplication.taskManager().addTask(self.search)
@@ -454,13 +473,17 @@ class CatalogDock(QgsDockWidget):
         search.cancel()
         self.show_running(self.tester.is_running)
 
-    def on_plugins_scanned(self, result: PluginScan | None, then_test: bool) -> None:
+    def on_plugins_scanned(
+        self, result: PluginScan | None, then_test: bool, scan: ScanResult
+    ) -> None:
         """Add the services of the plugins to the catalog.
 
         :param result: result of the search, None if it was stopped or if it failed
         :type result: PluginScan | None
         :param then_test: test the services displayed
         :type then_test: bool
+        :param scan: profiles that contain the plugins
+        :type scan: ScanResult
         """
         search, self.search = self.search, None
         self.show_running(self.tester.is_running)
@@ -475,7 +498,15 @@ class CatalogDock(QgsDockWidget):
                 )
             self.update_count()
             return
+        comparison = compare_sources(
+            known_sources(self.catalog), scan.profiles, scan.denied_paths, result
+        )
+        self.catalog.waiting = [
+            record for record in self.catalog.waiting if not record.file
+        ] + comparison.waiting
+        self.catalog.plugins_date = datetime.now().astimezone()
         self.catalog.entries = build_catalog(search.profiles, result.sources)
+        self.archive(comparison.lost)
         self.catalog.unread = [
             *self.catalog.unread,
             *(path for path in result.unread if path not in self.catalog.unread),
@@ -484,6 +515,41 @@ class CatalogDock(QgsDockWidget):
         self.refresh()
         if then_test:
             self.test_displayed()
+
+    def archive(self, records: list[ArchivedService]) -> None:
+        """Archive the services that disappeared, before the scan is saved.
+
+        :param records: services that disappeared
+        :type records: list[ArchivedService]
+        """
+        if not records:
+            return
+        try:
+            count = Archive(read_archive_settings()).add(records)
+        except ArchiveError as err:
+            # not lost: the next scan compares them again
+            self.catalog.waiting += records
+            self.log(
+                message=self.tr("The archive could not be written: {}").format(err),
+                log_level=Qgis.MessageLevel.Warning,
+                push=True,
+            )
+            return
+        if count:
+            self._report([self.tr("Services added to the archive: {}.").format(count)])
+
+    def refresh_archive(self) -> None:
+        """Display the archive, as it is now."""
+        settings = PlgOptionsManager.get_plg_settings()
+        self.mask_secrets = settings.mask_secrets
+        self.archive_tab.refresh(
+            self.catalog.entries if self.catalog else [], settings.allow_deletion
+        )
+
+    def show_archive_count(self, count: int) -> None:
+        """Display the number of services of the archive on its tab."""
+        text = self.tr("Archive ({})").format(count) if count else self.tr("Archive")
+        self.tabs.setTabText(self.tabs.indexOf(self.archive_tab), text)
 
     def save(self) -> None:
         """Save the scan, with the complete URLs."""
@@ -513,6 +579,8 @@ class CatalogDock(QgsDockWidget):
                 push=True,
             )
         if self.catalog is None:
+            # the archive is common to all the profiles: it may not be empty
+            self.refresh_archive()
             return
         self.mask_secrets = PlgOptionsManager.get_plg_settings().mask_secrets
         self.refresh()
@@ -520,6 +588,7 @@ class CatalogDock(QgsDockWidget):
     def on_settings_changed(self) -> None:
         """Apply the new settings, if the panel displays a scan."""
         if self.catalog is None:
+            self.refresh_archive()
             return
         settings = PlgOptionsManager.get_plg_settings()
         self.mask_secrets = settings.mask_secrets
@@ -554,6 +623,7 @@ class CatalogDock(QgsDockWidget):
         )
         self.show_plugin_filters(self.catalog.plugins)
         self.update_tree()
+        self.refresh_archive()
 
     def show_plugin_filters(self, visible: bool) -> None:
         """Display what is only useful with the services of the plugins.
@@ -1298,11 +1368,79 @@ class CatalogDock(QgsDockWidget):
                     "another profile: {}. Edit these connections to choose one."
                 ).format(self._names(result.without_authentication))
             )
-        problem = bool(result.missing or result.without_authentication)
+        texts += self._without_secrets(result.without_secrets)
+        problem = bool(
+            result.missing or result.without_authentication or result.without_secrets
+        )
         self._report(texts, problem)
         if result.added:
             self.connections_changed.emit()
+        # the first scan is only started by the user
+        if self.catalog is not None:
+            self.scan()
+
+    def _without_secrets(self, names: list[str]) -> list[str]:
+        """Message about the connections that are not complete."""
+        if not names:
+            return []
+        text = self.tr(
+            "The archive does not have the passwords, keys or headers of: {}. Edit these "
+            "connections to type them."
+        )
+        return [text.format(self._names(names))]
+
+    def restore_records(self, records: list[ArchivedService]) -> None:
+        """Put archived connections back in their profiles, after confirmation and backup.
+
+        :param records: connections to restore, see can_be_restored()
+        :type records: list[ArchivedService]
+        """
+        # the setting may be forced by an environment variable: checked again here
+        if not PlgOptionsManager.get_plg_settings().allow_deletion or not records:
+            return
+        folder = self.file_path().parent / "backups"
+        profiles = dict.fromkeys(record.profile for record in records)
+        button = QMessageBox.question(
+            self,
+            self.tr("Put back in the profiles"),
+            self.tr(
+                "Put {} connection(s) back in these profiles? {}\n\nThe settings files are "
+                "first copied to {}. If one of these profiles is open in another QGIS "
+                "window, close that window first."
+            ).format(len(records), ", ".join(profiles), folder),
+        )
+        if button != QMessageBox.StandardButton.Yes:
+            return
+        if self.catalog is None:
+            # its file is a part of the backup
+            self.scan()
+        if not self.file_path().exists():
+            self.save()
+        try:
+            result = restore_connections(records, self.file_path(), folder)
+        except BackupError as err:
+            text = self.tr("Nothing was changed, because the backup failed: {}")
+            self._report([text.format(err)], Qgis.MessageLevel.Critical)
+            return
+        texts = [self.tr("Connections put back: {}.").format(len(result.restored))]
+        if result.existing:
+            texts.append(
+                self.tr("Already in their profile: {}.").format(len(result.existing))
+            )
+        texts += self._without_secrets(result.without_secrets)
+        texts += self._failures(result.failures)
+        if result.backup is not None:
+            texts.append(self.tr("Backup: {}").format(result.backup))
+        self._report(texts, bool(result.failures or result.without_secrets))
+        self.connections_changed.emit()
         self.scan()
+
+    def _failures(self, failures: list[tuple[Path, str]]) -> list[str]:
+        """Messages about the files that could not be changed."""
+        return [
+            self.tr("{} was not changed: {}.").format(path, error)
+            for path, error in failures
+        ]
 
     def delete_entries(self, entries: list[CatalogEntry]) -> None:
         """Delete connections to services, after confirmation and backup.
@@ -1348,16 +1486,8 @@ class CatalogDock(QgsDockWidget):
         try:
             result = delete_connections(targets, self.file_path(), folder)
         except BackupError as err:
-            self.log(
-                message=escape(
-                    self.tr(
-                        "Nothing was deleted, because the backup failed: {}"
-                    ).format(err)
-                ),
-                log_level=Qgis.MessageLevel.Critical,
-                push=True,
-                duration=0,
-            )
+            text = self.tr("Nothing was deleted, because the backup failed: {}")
+            self._report([text.format(err)], Qgis.MessageLevel.Critical)
             return
         texts = [self.tr("Connections deleted: {}.").format(result.deleted)]
         if result.missing:
@@ -1366,13 +1496,18 @@ class CatalogDock(QgsDockWidget):
                     self._names([connection.name for connection in result.missing])
                 )
             )
-        texts.extend(
-            self.tr("{} was not changed: {}.").format(path, error)
-            for path, error in result.failures
-        )
+        texts += self._failures(result.failures)
         if result.backup is not None:
             texts.append(self.tr("Backup: {}").format(result.backup))
         self._report(texts, bool(result.missing or result.failures))
+        # before the scan, which would not know who deleted them
+        now = datetime.now().astimezone()
+        self.archive(
+            [
+                replace(connection_record(*item, now), reason=DELETED_HERE)
+                for item in result.connections
+            ]
+        )
         self.connections_changed.emit()
         self.scan()
 
@@ -1381,21 +1516,32 @@ class CatalogDock(QgsDockWidget):
         """List some names in a message."""
         return ", ".join(names[:5]) + (", ..." if len(names) > 5 else "")
 
-    def _report(self, texts: list[str], problem: bool) -> None:
+    def _report(
+        self, texts: list[str], problem: bool | Qgis.MessageLevel = False
+    ) -> None:
         """Display the result of a change in the message bar of QGIS.
 
-        :param problem: the message then stays until the user closes it
+        :param problem: True for a warning, or another level. The message then stays until \
+        the user closes it.
         """
         level = Qgis.MessageLevel
+        if isinstance(problem, bool):
+            level = level.Warning if problem else level.Success
+        else:
+            level = problem
         # the names come from settings files: they must not be interpreted as HTML
         self.log(
             message=escape(" ".join(texts), quote=False),
-            log_level=level.Warning if problem else level.Success,
+            log_level=level,
             push=True,
             duration=0 if problem else 10,
         )
 
     # -- Export --------------------------------------------------------------
+
+    def _with_plugins(self) -> bool:
+        """Tell if the plugins have a column in the exported files."""
+        return self.catalog is not None and self.catalog.plugins
 
     def export_header(self) -> list[str]:
         """Titles of the exported columns."""
@@ -1406,7 +1552,7 @@ class CatalogDock(QgsDockWidget):
             "URL",
             self.tr("Profiles"),
             self.tr("State"),
-            *([self.tr("Plugins")] if self.catalog.plugins else []),
+            *([self.tr("Plugins")] if self._with_plugins() else []),
         ]
 
     def fill_export_menu(
@@ -1447,7 +1593,7 @@ class CatalogDock(QgsDockWidget):
                 self.displayed_url(entry.url),
                 ", ".join(entry.profiles),
                 self.state_text((entry.service, entry.url)),
-                *([", ".join(entry.plugins)] if self.catalog.plugins else []),
+                *([", ".join(entry.plugins)] if self._with_plugins() else []),
             ]
             for entry in entries
         ]

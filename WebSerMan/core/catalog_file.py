@@ -11,29 +11,35 @@ Windows, it gets the rights of the folder of the profile.
 """
 
 # standard
-import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
 # project
+from WebSerMan.core.archive_record import (
+    ArchivedService,
+    from_element,
+    to_element,
+)
 from WebSerMan.core.catalog import CatalogEntry, Connection, PluginSource
+from WebSerMan.core.xml_file import (
+    add_options,
+    clean,
+    get_options,
+    read_xml,
+    write_xml,
+)
 
 # ############################################################################
 # ########## Globals ###############
 # ##################################
 
 # to increase if the structure of the file changes: the older files are then ignored
-FORMAT_VERSION: str = "2"
-# the first version did not have the plugins: it can still be read
-READABLE_VERSIONS: tuple[str, ...] = ("1", FORMAT_VERSION)
-
-# characters that XML does not allow, even escaped. Neither can the surrogates be encoded:
-# Python uses them for the file names that are not valid UTF-8.
-INVALID_CHARACTERS: re.Pattern = re.compile(
-    "[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]"
-)
+FORMAT_VERSION: str = "3"
+# The first version did not have the plugins, and the second one did not have the options of
+# the connections: they can still be read.
+READABLE_VERSIONS: tuple[str, ...] = ("1", "2", FORMAT_VERSION)
 
 # ############################################################################
 # ########## Classes ###############
@@ -53,6 +59,10 @@ class Catalog:
     other_users: bool = False
     # search in the plugins
     plugins: bool = False
+    # last complete search in the plugins, None if there is none
+    plugins_date: datetime | None = None
+    # services of a previous scan that could not be compared, see archive_compare.py
+    waiting: list[ArchivedService] = field(default_factory=list)
 
 
 # ############################################################################
@@ -70,10 +80,6 @@ def write_catalog(path: Path, catalog: Catalog) -> None:
 
     :raises OSError: if the file can't be written
     """
-
-    def clean(text: str) -> str:
-        return INVALID_CHARACTERS.sub("\N{REPLACEMENT CHARACTER}", text)
-
     root = ET.Element(
         "catalog",
         {
@@ -84,6 +90,8 @@ def write_catalog(path: Path, catalog: Catalog) -> None:
             "plugins": str(catalog.plugins).lower(),
         },
     )
+    if catalog.plugins_date is not None:
+        root.set("plugins_date", catalog.plugins_date.isoformat(timespec="seconds"))
     for entry in catalog.entries:
         service = ET.SubElement(
             root,
@@ -91,7 +99,7 @@ def write_catalog(path: Path, catalog: Catalog) -> None:
             {"type": clean(entry.service), "url": clean(entry.url)},
         )
         for connection in entry.connections:
-            ET.SubElement(
+            element = ET.SubElement(
                 service,
                 "connection",
                 {
@@ -101,6 +109,7 @@ def write_catalog(path: Path, catalog: Catalog) -> None:
                     "profile_path": clean(str(connection.profile_path)),
                 },
             )
+            add_options(element, connection.options)
         for source in entry.sources:
             ET.SubElement(
                 service,
@@ -120,16 +129,11 @@ def write_catalog(path: Path, catalog: Catalog) -> None:
             )
     for unread in catalog.unread:
         ET.SubElement(root, "unread", {"path": clean(unread)})
-    ET.indent(root)
+    for record in catalog.waiting:
+        to_element(root, "waiting", record)
 
-    # written beside then renamed: the previous file stays complete if the writing fails
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary_path = path.with_suffix(".tmp")
-    # access restricted before anything is written in it
-    temporary_path.touch(mode=0o600)
-    temporary_path.chmod(0o600)
-    ET.ElementTree(root).write(temporary_path, encoding="utf-8", xml_declaration=True)
-    temporary_path.replace(path)
+    write_xml(path, root)
 
 
 def read_catalog(path: Path) -> Catalog | None:
@@ -144,15 +148,10 @@ def read_catalog(path: Path) -> Catalog | None:
     :return: catalog, None if there is no file
     :rtype: Catalog | None
     """
-    try:
-        root = ET.parse(path).getroot()
-    except FileNotFoundError:
+    root = read_xml(path, "catalog", READABLE_VERSIONS)
+    if root is None:
         return None
-    except ET.ParseError as err:
-        raise ValueError(str(err)) from err
-
-    if root.tag != "catalog" or root.get("version") not in READABLE_VERSIONS:
-        raise ValueError(f"unknown format: {root.tag} {root.get('version')}")
+    plugins_date = root.get("plugins_date")
     try:
         return Catalog(
             date=datetime.fromisoformat(root.attrib["date"]),
@@ -166,6 +165,7 @@ def read_catalog(path: Path) -> Catalog | None:
                             connection.attrib["url"],
                             connection.attrib["profile"],
                             Path(connection.attrib["profile_path"]),
+                            get_options(connection),
                         )
                         for connection in service.iter("connection")
                     ],
@@ -192,6 +192,10 @@ def read_catalog(path: Path) -> Catalog | None:
             unread=[unread.attrib["path"] for unread in root.iter("unread")],
             other_users=root.attrib["other_users"] == "true",
             plugins=root.get("plugins") == "true",
+            plugins_date=(
+                datetime.fromisoformat(plugins_date) if plugins_date else None
+            ),
+            waiting=[from_element(element) for element in root.iter("waiting")],
         )
     except KeyError as err:
         raise ValueError(f"missing attribute: {err}") from err

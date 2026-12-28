@@ -21,6 +21,8 @@ from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QMessageBox
 from qgis.testing import start_app, unittest
 
+from WebSerMan.core.archive import Archive, ArchiveError
+
 # project
 from WebSerMan.core.availability import (
     AUTHENTICATION,
@@ -30,7 +32,12 @@ from WebSerMan.core.availability import (
 )
 from WebSerMan.core.catalog import Connection, PluginSource
 from WebSerMan.core.catalog_file import read_catalog
-from WebSerMan.core.connections import AddResult, BackupError, DeleteResult
+from WebSerMan.core.connections import (
+    AddResult,
+    BackupError,
+    DeleteResult,
+    RestoreResult,
+)
 from WebSerMan.core.plugin_scanner import PluginScan
 from WebSerMan.core.profile_scanner import ScannedProfile, ScanResult, WebService
 from WebSerMan.gui.dlg_delete import DeleteDialog
@@ -91,6 +98,10 @@ class TestCatalogDock(unittest.TestCase):
         for target, value in (
             (f"{module}.scan_profiles", result),
             (f"{module}.CatalogDock.file_path", self.file),
+            (
+                "WebSerMan.core.archive.default_folder",
+                self.file.parent.parent / "common",
+            ),
             (f"{module}.PlgOptionsManager.get_plg_settings", self.settings),
         ):
             patcher = patch(target, return_value=value)
@@ -805,6 +816,143 @@ class TestCatalogDock(unittest.TestCase):
     def test_unread_folders(self) -> None:
         """What could not be read is reported."""
         self.assertIn("/home/bob", self.dock.lbl_count.toolTip())
+
+    # -- Archive -------------------------------------------------------------
+
+    def lose(self, *names: str) -> None:
+        """Refresh the catalog, without these services in the profiles."""
+        result = self.scan_profiles.return_value
+        for profile in result.profiles:
+            profile.services = [s for s in profile.services if s.name not in names]
+        self.dock.scan()
+
+    def archived(self) -> list[str]:
+        """Names displayed by the archive."""
+        tree = self.dock.archive_tab.tree
+        return [tree.topLevelItem(i).text(0) for i in range(tree.topLevelItemCount())]
+
+    def test_archive(self) -> None:
+        """The services that disappear are displayed in their tab."""
+        tab = self.dock.archive_tab
+        self.assertEqual(self.dock.tabs.tabText(1), "Archive")
+        self.assertEqual(self.archived(), [])
+        # still in the other profile: hidden
+        first = self.scan_profiles.return_value.profiles[0]
+        services, first.services = first.services, []
+        self.dock.scan()
+        self.assertEqual(self.archived(), [])
+        self.assertEqual(self.dock.tabs.tabText(1), "Archive")
+        tab.opt_present.setChecked(True)
+        self.assertEqual(self.archived(), ["Ortho"])
+        tab.opt_present.setChecked(False)
+        self.lose("Ortho")
+        self.assertEqual(self.archived(), ["Ortho"])
+        self.assertEqual(self.dock.tabs.tabText(1), "Archive (1)")
+        tab.tree.setCurrentItem(tab.tree.topLevelItem(0))
+        detail = tab.txt_detail.toPlainText()
+        self.assertIn("QGIS4/default: Ortho - Connection deleted", detail)
+        self.assertIn("key=***", detail)
+        self.assertNotIn("abc", tab.tree.topLevelItem(0).toolTip(0))
+        tab.txt_search.setText("abc")
+        self.assertEqual(self.archived(), [])
+        tab.txt_search.setText("ortho")
+        self.assertEqual(self.archived(), ["Ortho"])
+
+        # it comes back
+        first.services = services
+        self.dock.scan()
+        self.assertEqual(self.archived(), [])
+
+    def test_archive_actions(self) -> None:
+        """The buttons apply to the checked services, and the menu to its line."""
+        tab = self.dock.archive_tab
+        self.lose("Ortho", "<b>Tiles</b>")
+        self.assertEqual(sorted(self.archived()), ["<b>Tiles</b>", "Ortho"])
+        self.assertFalse(tab.btn_erase.isEnabled() or tab.btn_add.isEnabled())
+        self.assertTrue(tab.btn_restore.isHidden())
+        ortho = next(e for e in tab.entries if e.names == ["Ortho"])
+        tab.set_checked([ortho], True)
+        with patch(
+            "WebSerMan.gui.dock_catalog.add_connections", return_value=AddResult()
+        ) as add:
+            tab.btn_add.click()
+        self.assertEqual([e.names for e in add.call_args.args[0]], [["Ortho"]])
+
+        self.settings.allow_deletion = True
+        self.dock.on_settings_changed()
+        self.assertFalse(tab.btn_restore.isHidden())
+        # the folder of the profile does not exist
+        self.assertFalse(tab.btn_restore.isEnabled())
+
+        no, yes = QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes
+        with patch.object(QMessageBox, "question", return_value=no):
+            tab.btn_erase.click()
+        self.assertEqual(len(self.archived()), 2)
+        tiles = next(e for e in tab.entries if e != ortho)
+        erase = next(
+            action
+            for action in tab.service_menu(tiles).actions()
+            if action.text() == "Erase..."
+        )
+        with patch.object(QMessageBox, "question", return_value=yes):
+            erase.trigger()
+        self.assertEqual(self.archived(), ["Ortho"])
+        with patch.object(QMessageBox, "question", return_value=yes):
+            tab.btn_erase.click()
+        self.assertEqual(self.archived(), [])
+
+    def test_restore(self) -> None:
+        """A restoration is confirmed, and follows the read/write mode."""
+        self.lose("Ortho")
+        records = self.dock.archive_tab.entries[0].archived
+        yes = QMessageBox.StandardButton.Yes
+        name = "WebSerMan.gui.dock_catalog.restore_connections"
+        with (
+            patch(name, return_value=RestoreResult(["Ortho"])) as restore,
+            patch.object(QMessageBox, "question", return_value=yes) as question,
+        ):
+            self.dock.restore_records(records)
+            question.assert_not_called()
+            self.settings.allow_deletion = True
+            self.dock.restore_records(records)
+            question.assert_called_once()
+        self.assertEqual(restore.call_args.args[0], records)
+
+    def test_archive_failure(self) -> None:
+        """What could not be archived is compared again by the next scan."""
+        with patch.object(Archive, "add", side_effect=ArchiveError("full")):
+            self.lose("Ortho")
+        self.assertEqual(self.archived(), [])
+        saved = read_catalog(self.file)
+        self.assertEqual({record.name for record in saved.waiting}, {"Ortho"})
+        self.dock.scan()
+        self.assertEqual(self.archived(), ["Ortho"])
+        self.assertEqual(self.dock.catalog.waiting, [])
+
+    def test_plugin_archive(self) -> None:
+        """Disabling the search in the plugins archives nothing."""
+        self.scan_with_plugins()
+        self.settings.scan_plugins = False
+        self.dock.on_settings_changed()
+        self.assertEqual(self.archived(), [])
+        waiting = self.dock.catalog.waiting
+        self.assertEqual({record.plugin for record in waiting}, {"atlas"})
+
+    def test_archive_without_scan(self) -> None:
+        """A new profile displays the archive of the other ones, without a scan."""
+        self.lose("Ortho")
+        self.file.unlink()
+        self.scan_profiles.reset_mock()
+        dock = CatalogDock()
+        dock.load_if_needed()
+        self.assertEqual(dock.archive_tab.tree.topLevelItemCount(), 1)
+        with patch(
+            "WebSerMan.gui.dock_catalog.add_connections", return_value=AddResult()
+        ):
+            dock.add_to_profile(dock.archive_tab.entries)
+        self.scan_profiles.assert_not_called()
+
+    # -- First scan ----------------------------------------------------------
 
     def test_first_opening(self) -> None:
         """Without a saved scan, it is proposed but not started."""

@@ -19,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Export to the XML files that QGIS imports, one per type of service
 - Button in the panel that opens the online help
 - Icon of the plugin, and button in the Plugins toolbar that opens and closes the panel
+- Archive tab: the services that disappear with a profile, a plugin or a connection are kept, and can be added to the active profile, put back in their profile, exported or erased
+- Folder of the archive in the settings: it can be shared between several computers or people, without the passwords and keys by default
 - Search for the web services contained in the installed plugins (setting, disabled by default), without running their code
 - Actions on the checked services: export, copy to the active profile, and deletion from the profiles in read/write mode (setting), after a backup
 - The last scan is saved in the folder of the active profile

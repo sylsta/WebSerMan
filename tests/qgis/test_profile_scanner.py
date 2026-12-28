@@ -84,7 +84,7 @@ class TestProfileScanner(unittest.TestCase):
         settings.sync()
 
         self.assertEqual(
-            read_services(path),
+            list(read_services(path)),
             [
                 WebService("3D scenes", "city", "https://t.org/tileset.json"),
                 WebService("ArcGIS REST", "esri", "https://g.org/rest"),
@@ -115,7 +115,7 @@ class TestProfileScanner(unittest.TestCase):
             "ows\\items\\wfs\\connections\\items\\z\\url=https://b.org/?l=a,b\n",
         )
         self.assertEqual(
-            read_services(path),
+            list(read_services(path)),
             [
                 WebService("ArcGIS REST", "old", "https://g.org/rest"),
                 WebService("Vector tiles", "old", "https://v.org"),

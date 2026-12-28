@@ -12,6 +12,8 @@ Usage from the repo root folder:
 # standard library
 import os
 import sys
+from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -28,13 +30,20 @@ from qgis.testing import start_app, unittest
 
 # project
 from WebSerMan.core import connections as module
+from WebSerMan.core.archive_record import (
+    build_archive_entries,
+    connection_record,
+    strip_secrets,
+)
 from WebSerMan.core.catalog import Connection, build_catalog
 from WebSerMan.core.connections import (
     BackupError,
     add_connections,
+    can_be_restored,
     delete_connections,
     layer_uri,
     remove_lines,
+    restore_connections,
 )
 from WebSerMan.core.profile_scanner import read_services, scan_profile
 
@@ -215,6 +224,93 @@ class TestConnections(unittest.TestCase):
         self.assertEqual(result.deleted, 1)
         self.assertFalse(QgsSettings().contains("connections/xyz/items/osm/url"))
         self.assertNotIn("osm", [s.name for s in read_services(path)])
+
+    # -- Restoration ---------------------------------------------------------
+
+    def archived(self, *names: str) -> list:
+        """Delete connections, as the archive keeps them."""
+        now = datetime.now()
+        return [
+            replace(connection_record(service, connection, now), date=now)
+            for service, connection in self.delete(*names).connections
+        ]
+
+    def restore(self, records: list):
+        """Put connections back in the profile."""
+        return restore_connections(records, self.scan_file, self.backups)
+
+    def test_restore(self) -> None:
+        """The connections come back with all their options, and nothing else changes."""
+        before = scan_profile("QGIS3", self.profile).options
+        records = self.archived("Géo & co", "osm", "\U0001f600", "old", "cat")
+        # accents, commas and digits after an accent
+        records[0].options["username"] = "é1a, ñ\U0001f600b;\\"
+        after_deletion = self.file.read_bytes()
+        self.assertTrue(all(map(can_be_restored, records)))
+        result = self.restore(records)
+        self.assertEqual((len(result.restored), result.failures), (5, []))
+        after = scan_profile("QGIS3", self.profile).options
+        self.assertEqual(after.keys(), before.keys())
+        for service, options in after.items():
+            if service.name == "Géo & co":
+                self.assertEqual(
+                    options.pop("username"), records[0].options["username"]
+                )
+                before[service].pop("username")
+            self.assertEqual(options, before[service])
+        # the other lines did not change, and the new ones can be read by QGIS 3
+        content = self.file.read_bytes()
+        old_lines = after_deletion.splitlines()
+        lines = content.splitlines()
+        self.assertEqual([line for line in lines if line in old_lines], old_lines)
+        self.assertTrue(all(ln.isascii() for ln in lines if ln not in old_lines))
+        copy = result.backup / "QGIS3_work.ini"
+        self.assertEqual(copy.read_bytes(), after_deletion)
+        # already there
+        self.assertEqual(len(self.restore(records).existing), 5)
+
+    def test_restore_name(self) -> None:
+        """A connection that took the name is not replaced, and a section is created."""
+        records = self.archived("osm")
+        self.file.write_bytes(
+            b"[a]\r\nb=1\r\n[connections]\r\nxyz\\items\\osm\\url=https://new.org"
+        )
+        self.assertEqual(self.restore(records).restored, ["osm (2)"])
+        names = {s.name: s.url for s in read_services(self.file)}
+        self.assertEqual(
+            names, {"osm": "https://new.org", "osm (2)": "https://b.org/{z}"}
+        )
+        self.assertNotIn(b"\n", self.file.read_bytes().replace(b"\r\n", b""))
+        self.file.write_bytes(b"[a]\nb=1\n")
+        self.assertEqual(self.restore(records).restored, ["osm"])
+        # its profile was deleted
+        self.file.unlink()
+        self.assertFalse(can_be_restored(records[0]))
+
+    def test_restore_to_active(self) -> None:
+        """The settings of the running QGIS are changed, not only its file."""
+        (record,) = self.archived("osm")
+        path = Path(QgsSettings().fileName())
+        record = replace(
+            record, profile=f"{path.stem}/test", profile_path=str(path.parent.parent)
+        )
+        with patch.object(module, "SETTINGS_FOLDERS", (path.parent.name,)):
+            self.assertEqual(self.restore([record]).restored, ["osm"])
+        self.assertEqual(QgsSettings().value("connections/xyz/items/osm/zmax"), "19")
+
+    def test_add_archived(self) -> None:
+        """An archived service is copied from the archive, not from its profile."""
+        (entry,) = build_archive_entries(self.archived("Géo & co"))
+        result = add_connections([entry])
+        self.assertEqual((result.added, result.without_secrets), (["Géo & co"], []))
+        key = "connections/ows/items/wms/connections/items/Géo & co"
+        self.assertEqual(QgsSettings().value(f"{key}/username"), "me")
+        self.assertEqual(QgsSettings().value(f"{key}/http-header"), {"referer": "x"})
+        # the user is told that something is missing
+        self.clear_active()
+        record = replace(entry.archived[0], options={"password": "word"})
+        (entry,) = build_archive_entries([strip_secrets(record)])
+        self.assertEqual(add_connections([entry]).without_secrets, ["Géo & co"])
 
     # -- Addition ------------------------------------------------------------
 

@@ -83,7 +83,7 @@ Une fenêtre liste chaque connexion avec son profil : décochez celles à garder
 
 Si l'un de ces profils est ouvert dans une autre fenêtre QGIS, fermez d'abord cette fenêtre. Les profils des autres utilisateurs de l'ordinateur ne sont jamais modifiés.
 
-Pour restaurer un profil, fermez QGIS, puis remplacez son fichier de réglages par la copie. Le fichier `origins.txt` de la sauvegarde indique son emplacement.
+Les connexions supprimées sont aussi ajoutées aux [archives](#archives), qui permettent de les remettre une par une. Pour restaurer un profil entier, fermez QGIS, puis remplacez son fichier de réglages par la copie. Le fichier `origins.txt` de la sauvegarde indique son emplacement.
 
 !!! warning "Attention"
     Les sauvegardes contiennent des mots de passe et des clés, comme les fichiers d'origine. L'extension ne les supprime jamais : supprimez celles qui ne servent plus.
@@ -135,6 +135,39 @@ Toutes les extensions des profils scannés sont lues, même celles qui sont dés
 
 !!! note
     La recherche reconnaît les formes habituelles d'adresses : `SERVICE=WMS`, `/wfs`, `{z}/{x}/{y}`, `/rest/services`... Elle ne voit ni les adresses téléchargées par une extension à l'exécution, ni la plupart de celles construites par son code. Les commentaires, la documentation, les tests et les fichiers de plus de 5 Mo sont ignorés.
+
+## Archives
+
+Les services qui disparaissent sont conservés dans l'onglet **Archives** : ceux d'un profil supprimé, d'une extension supprimée ou mise à jour, ou d'une connexion supprimée. Le titre de l'onglet donne leur nombre.
+
+![Onglet des archives, avec le détail d'un service](img/archive.png){ width="480" }
+
+Chaque scan est comparé au précédent. Ce qui apparaît et disparaît entre deux scans n'est donc jamais vu : **actualisez** le catalogue de temps en temps. Les services supprimés avec WebSerMan sont archivés tout de suite.
+
+Un service que le catalogue contient encore, dans un autre profil par exemple, est masqué : **Afficher aussi les services encore au catalogue** l'affiche. Un profil qui n'a pas pu être lu, ou une option que vous avez désactivée, n'archive rien. Les profils des autres utilisateurs de l'ordinateur et les URL à vérifier des extensions ne sont pas archivés non plus.
+
+| Action | Rôle |
+| :--- | :--- |
+| Exporter | Enregistre les services cochés, ou tous ceux affichés si aucun n'est coché, dans les [mêmes formats que le catalogue](#importer-les-services-dans-un-autre-qgis). |
+| Effacer... | Efface définitivement les services cochés, après une confirmation. Rien d'autre ne les retire : les archives n'ont pas de limite de durée. |
+| Ajouter à mon profil | Copie les services cochés dans le profil actif, avec leurs options. |
+| Remettre en place | En mode lecture/écriture : remet les connexions cochées dans leur profil d'origine, s'il existe encore sur cet ordinateur, après une confirmation et une sauvegarde. Aucune n'est remplacée : « Plan » devient « Plan (2) » si le nom est déjà pris. |
+
+Un clic droit applique les mêmes actions à la ligne cliquée.
+
+!!! note
+    Les authentifications de QGIS sont dans une base chiffrée de chaque profil : elles disparaissent avec lui.
+
+### Dossier des archives
+
+Par défaut, les archives sont dans le dossier `QGIS/WebSerMan`, à côté des dossiers `QGIS3` et `QGIS4` qui contiennent les profils. Elles sont communes à tous vos profils et ne sont pas supprimées avec eux. Un autre dossier peut être choisi dans les [paramètres](settings.md#archives), par exemple un dossier synchronisé par Nextcloud. Les archives sont alors déplacées, après une confirmation.
+
+- **Plusieurs ordinateurs** : chacun écrit son propre fichier, et l'onglet les affiche tous ensemble. Saisissez le même nom d'utilisateur dans les paramètres de chaque ordinateur : vous pouvez alors effacer ce que chacun a archivé. Le service est masqué dès que le dossier est synchronisé, et ses données sont retirées du fichier de l'autre ordinateur à la prochaine ouverture du panneau sur celui-ci.
+- **Plusieurs personnes** : chacun voit les services des autres et peut les copier, mais n'efface que les siens. Chaque personne doit avoir un nom d'utilisateur différent. Cela évite les erreurs, mais n'est pas une protection : toute personne qui peut écrire dans le dossier peut supprimer un fichier.
+- **Dossier indisponible** : les nouveaux services attendent sur l'ordinateur, puis rejoignent le dossier à son retour.
+
+!!! warning
+    Dans le dossier par défaut, les archives contiennent les mots de passe et les clés, et seul votre compte peut les lire sous Linux et macOS. Dans un autre dossier, ils sont retirés, sauf si vous demandez à les conserver : un service dont le profil a été supprimé est alors à compléter, et un message liste ceux qui sont concernés.
 
 ## Fichier du dernier scan
 

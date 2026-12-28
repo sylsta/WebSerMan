@@ -101,7 +101,7 @@
                                     <string>Adds a button to the catalog. The files are backed up and a confirmation is asked before each deletion.</string>
                                 </property>
                                 <property name="text">
-                                    <string>Read/write mode: allow deleting connections from the profiles</string>
+                                    <string>Read/write mode: allow deleting connections from the profiles, and putting them back</string>
                                 </property>
                             </widget>
                         </item>
@@ -121,6 +121,56 @@
                                 </property>
                                 <property name="text">
                                     <string>Hide the passwords and keys contained in the URLs</string>
+                                </property>
+                            </widget>
+                        </item>
+                    </layout>
+                </widget>
+            </item>
+            <item>
+                <widget class="QGroupBox" name="grp_archive">
+                    <property name="toolTip">
+                        <string>These settings are common to all the QGIS profiles of this computer</string>
+                    </property>
+                    <property name="title">
+                        <string>Archive of the services that disappeared</string>
+                    </property>
+                    <layout class="QGridLayout" name="gridLayout_archive">
+                        <item row="0" column="0">
+                            <widget class="QLabel" name="lbl_archive_folder">
+                                <property name="text">
+                                    <string>Folder</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="0" column="1">
+                            <widget class="QgsFileWidget" name="fw_archive_folder">
+                                <property name="toolTip">
+                                    <string>It can be synchronized between your computers, or shared with other people, by Nextcloud for example. Leave it empty for the default folder.</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="1" column="0">
+                            <widget class="QLabel" name="lbl_archive_owner">
+                                <property name="text">
+                                    <string>User name</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="1" column="1">
+                            <widget class="QLineEdit" name="txt_archive_owner">
+                                <property name="toolTip">
+                                    <string>Type the same name on all your computers, to erase what any of them archived. In a shared folder, each person needs a different name.</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="2" column="0" colspan="2">
+                            <widget class="QCheckBox" name="opt_archive_secrets">
+                                <property name="toolTip">
+                                    <string>Without them, a service restored from the archive may have to be completed. They are written as they are: anybody who can read the folder can read them.</string>
+                                </property>
+                                <property name="text">
+                                    <string>Keep the passwords, keys and HTTP headers in the archive</string>
                                 </property>
                             </widget>
                         </item>
@@ -307,6 +357,13 @@
             </item>
         </layout>
     </widget>
+    <customwidgets>
+        <customwidget>
+            <class>QgsFileWidget</class>
+            <extends>QWidget</extends>
+            <header>qgis.gui</header>
+        </customwidget>
+    </customwidgets>
     <resources/>
     <connections/>
 </ui>

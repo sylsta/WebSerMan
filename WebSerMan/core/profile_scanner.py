@@ -17,6 +17,7 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 # PyQGIS
 from qgis.core import QgsApplication
@@ -80,6 +81,28 @@ CONNECTION_KEYS: tuple[re.Pattern, ...] = (
 # catalogs of the MetaSearch core plugin
 METASEARCH_KEY: re.Pattern = re.compile(r"^MetaSearch/(?P<name>.+)/url$")
 
+# Keys of the connections before QGIS 3.30, and where the user names were. See
+# QgsSettingsRegistryCore::migrateOldSettings(), which renames them when QGIS starts.
+OLD_KEY: re.Pattern = re.compile(r"^qgis/connections-(?P<code>[^/]+)/(?P<name>.+)/url$")
+OLD_CREDENTIALS: tuple[str, ...] = ("qgis/{}/{}/", "qgis/connections/{}/{}/")
+OLD_OPTIONS: dict[str, str] = {
+    "ignoreGetMapURI": "ignore-get-map-uri",
+    "ignoreGetFeatureInfoURI": "ignore-get-feature-info-uri",
+    "smoothPixmapTransform": "smooth-pixmap-transform",
+    "reportedLayerExtents": "reported-layer-extents",
+    "dpiMode": "dpi-mode",
+    "tilePixelRatio": "tile-pixel-ratio",
+    "maxnumfeatures": "max-num-features",
+    "pagesize": "page-size",
+    "pagingenabled": "paging-enabled",
+    "preferCoordinatesForWfsT11": "prefer-coordinates-for-wfs-T11",
+    "ignoreAxisOrientation": "ignore-axis-orientation",
+    "invertAxisOrientation": "invert-axis-orientation",
+    "serviceType": "service-type",
+    "content_endpoint": "content-endpoint",
+    "community_endpoint": "community-endpoint",
+}
+
 # ############################################################################
 # ########## Classes ###############
 # ##################################
@@ -101,6 +124,8 @@ class ScannedProfile:
     application: str  # "QGIS3" or "QGIS4"
     path: Path
     services: list[WebService] = field(default_factory=list)
+    # all their options, under their current names
+    options: dict[WebService, dict[str, Any]] = field(default_factory=dict)
     # settings files that could not be read
     unreadable_files: list[Path] = field(default_factory=list)
 
@@ -272,21 +297,114 @@ def iterate_services(settings: QSettings) -> Iterator[tuple[str, WebService]]:
             yield key, WebService(service, match["name"], url)
 
 
-def read_services(settings_file: Path) -> list[WebService] | None:
+def connection_keys(
+    settings: QSettings,
+    service: WebService,
+    services: list[tuple[str, WebService]] | None = None,
+) -> dict[str, str]:
+    """Find all the settings of a connection.
+
+    :param settings: settings of a profile
+    :type settings: QSettings
+    :param service: connection, with its exact name and URL
+    :type service: WebService
+    :param services: result of iterate_services(), if it is already known
+    :type services: list[tuple[str, WebService]] | None
+
+    :return: name of the option ("url", "username"...) by key, empty if there is no such \
+    connection. The old and the new keys may both exist.
+    :rtype: dict[str, str]
+    """
+    if services is None:
+        services = list(iterate_services(settings))
+    # folders of the connections: "a/b" is not an option of the connection "a"
+    folders = {key.removesuffix("url") for key, _ in services}
+    result: dict[str, str] = {}
+    all_keys = settings.allKeys()
+    for url_key, other in services:
+        if other != service:
+            continue
+        folder = url_key.removesuffix("url")
+        prefixes = [folder]
+        if match := OLD_KEY.match(url_key):
+            code = match["code"].upper()
+            prefixes += [
+                text.format(code, match["name"])
+                for text in OLD_CREDENTIALS
+                if text.format(code, match["name"]) not in folders
+            ]
+        nested = tuple(
+            item for item in folders if item != folder and item.startswith(folder)
+        )
+        for prefix in prefixes:
+            for key in all_keys:
+                if key.startswith(prefix) and not (nested and key.startswith(nested)):
+                    result[key] = key[len(prefix) :]
+    return result
+
+
+def _read_options(
+    settings: QSettings,
+    service: WebService,
+    services: list[tuple[str, WebService]] | None = None,
+) -> dict[str, Any] | None:
+    """Read the options of a connection, see read_options()."""
+    keys = connection_keys(settings, service, services)
+    if not keys:
+        return None
+    options: dict[str, Any] = {}
+    headers: dict[str, str] = {}
+    # the current keys last: they win over the old ones
+    for key in sorted(keys, key=lambda key: not key.startswith("qgis/")):
+        option, value = keys[key], settings.value(key)
+        if option.startswith("http-header/"):
+            # one key per header before QGIS 3.30, all of them in a single one since
+            headers[option.removeprefix("http-header/")] = value
+        elif option == "referer":
+            headers.setdefault("referer", value)
+        else:
+            options[OLD_OPTIONS.get(option, option)] = value
+    if headers:
+        options.setdefault("http-header", headers)
+    # may have been split at the commas, see iterate_services()
+    options["url"] = service.url
+    # XYZ connection hidden by its profile: it is wanted here
+    options.pop("hidden", None)
+    return options
+
+
+def read_options(path: Path, service: WebService) -> dict[str, Any] | None:
+    """Read the options of a connection, under their current names.
+
+    :param path: settings file
+    :type path: Path
+    :param service: connection, with its exact name and URL
+    :type service: WebService
+
+    :return: values by name of option, None if there is no such connection
+    :rtype: dict[str, Any] | None
+    """
+    return _read_options(open_settings(path), service)
+
+
+def read_services(settings_file: Path) -> dict[WebService, dict[str, Any]] | None:
     """Read the web services saved in a QGIS settings file.
 
     :param settings_file: .ini file of a QGIS profile
     :type settings_file: Path
 
-    :return: services sorted by type then name, or None if the file can't be read
-    :rtype: list[WebService] | None
+    :return: options by service, sorted by type then name, or None if the file can't be \
+    read
+    :rtype: dict[WebService, dict[str, Any]] | None
     """
     settings = open_settings(settings_file)
+    services = list(iterate_services(settings))
     # a set, because of the old and new keys
-    services = {service for _, service in iterate_services(settings)}
-    if settings.status() != QSettings.Status.NoError:
-        return None
-    return sorted(services)
+    result = {
+        service: _read_options(settings, service, services) or {}
+        for service in sorted({service for _, service in services})
+    }
+    return result if settings.status() == QSettings.Status.NoError else None
 
 
 def scan_profile(application: str, profile_path: Path) -> ScannedProfile:
@@ -301,8 +419,6 @@ def scan_profile(application: str, profile_path: Path) -> ScannedProfile:
     :rtype: ScannedProfile
     """
     profile = ScannedProfile(application=application, path=profile_path)
-    # a set: a profile copied from another operating system has both settings folders
-    services: set[WebService] = set()
     for folder in SETTINGS_FOLDERS:
         settings_file = profile_path / folder / f"{application}.ini"
         try:
@@ -317,8 +433,9 @@ def scan_profile(application: str, profile_path: Path) -> ScannedProfile:
         if file_services is None:
             profile.unreadable_files.append(settings_file)
         else:
-            services.update(file_services)
-    profile.services = sorted(services)
+            # a profile copied from another operating system has both settings folders
+            profile.options = file_services | profile.options
+    profile.services = sorted(profile.options)
     return profile
 
 

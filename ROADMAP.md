@@ -11,6 +11,7 @@ Decided:
 
 To confirm:
 
+- [ ] Try the archive in a real folder synchronized by Nextcloud, between two computers: it has only been tested with simulated ones
 - [ ] Check the test of the services with real servers: it has only been tested with simulated ones
 - [ ] Try the search in the plugins on the most used ones of plugins.qgis.org, such as QuickMapServices
 - [ ] Choose the compatibility badge of the README: QGIS 3.0, or 3.44 which is the real minimum version
@@ -25,7 +26,7 @@ Decided:
 
 Nothing here is decided.
 
-- Restore a backup from the panel, instead of copying the files by hand: proposed for the first version (0.1.0)
+- Common list of services, shared with a team: the archive only shares what disappeared
 - Services used in the projects: read the `.qgz` and `.qgs` files of a folder, to know which services are really used and which projects a broken service affects
 - Replace a URL everywhere, when a server changes its address, with a preview and a backup
 - Compare two profiles, and copy the missing connections

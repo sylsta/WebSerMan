@@ -14,225 +14,56 @@
    <string>Web services catalog</string>
   </property>
   <widget class="QWidget" name="contents">
-   <layout class="QVBoxLayout" name="main_layout">
+   <layout class="QVBoxLayout" name="contents_layout">
+    <property name="leftMargin">
+     <number>0</number>
+    </property>
+    <property name="topMargin">
+     <number>0</number>
+    </property>
+    <property name="rightMargin">
+     <number>0</number>
+    </property>
+    <property name="bottomMargin">
+     <number>0</number>
+    </property>
     <item>
-     <layout class="QHBoxLayout" name="actions_layout">
-      <item>
-       <widget class="QToolButton" name="btn_refresh">
-        <property name="toolTip">
-         <string>Read the QGIS profiles again, then send a request to each service displayed in the list, to know if it replies</string>
-        </property>
-        <property name="text">
-         <string>Refresh</string>
-        </property>
-        <property name="popupMode">
-         <enum>QToolButton::MenuButtonPopup</enum>
-        </property>
-        <property name="toolButtonStyle">
-         <enum>Qt::ToolButtonTextBesideIcon</enum>
-        </property>
-        <property name="autoRaise">
-         <bool>true</bool>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QToolButton" name="btn_copy">
-        <property name="enabled">
-         <bool>false</bool>
-        </property>
-        <property name="toolTip">
-         <string>Copy the URL of the selected service, as displayed</string>
-        </property>
-        <property name="text">
-         <string>Copy URL</string>
-        </property>
-        <property name="toolButtonStyle">
-         <enum>Qt::ToolButtonTextBesideIcon</enum>
-        </property>
-        <property name="autoRaise">
-         <bool>true</bool>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QToolButton" name="btn_export">
-        <property name="toolTip">
-         <string>Export the checked services, or all the ones displayed in the list if none is checked</string>
-        </property>
-        <property name="text">
-         <string>Export</string>
-        </property>
-        <property name="popupMode">
-         <enum>QToolButton::InstantPopup</enum>
-        </property>
-        <property name="toolButtonStyle">
-         <enum>Qt::ToolButtonTextBesideIcon</enum>
-        </property>
-        <property name="autoRaise">
-         <bool>true</bool>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <spacer name="actions_spacer">
-        <property name="orientation">
-         <enum>Qt::Horizontal</enum>
-        </property>
-        <property name="sizeHint" stdset="0">
-         <size>
-          <width>10</width>
-          <height>10</height>
-         </size>
-        </property>
-       </spacer>
-      </item>
-      <item>
-       <widget class="QToolButton" name="btn_settings">
-        <property name="toolTip">
-         <string>Settings</string>
-        </property>
-        <property name="autoRaise">
-         <bool>true</bool>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QToolButton" name="btn_help">
-        <property name="toolTip">
-         <string>Online help</string>
-        </property>
-        <property name="autoRaise">
-         <bool>true</bool>
-        </property>
-       </widget>
-      </item>
-     </layout>
-    </item>
-    <item>
-     <widget class="QStackedWidget" name="pages">
+     <widget class="QTabWidget" name="tabs">
       <property name="currentIndex">
        <number>0</number>
       </property>
-      <widget class="QWidget" name="page_first_scan">
-       <layout class="QVBoxLayout" name="first_scan_layout">
-        <item>
-         <widget class="QLabel" name="lbl_first_scan">
-          <property name="text">
-           <string>The QGIS profiles have not been scanned yet. Do you want to search them for web services?</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignCenter</set>
-          </property>
-          <property name="wordWrap">
-           <bool>true</bool>
-          </property>
-         </widget>
-        </item>
-        <item alignment="Qt::AlignHCenter">
-         <widget class="QPushButton" name="btn_first_scan">
-          <property name="text">
-           <string>Scan and test</string>
-          </property>
-         </widget>
-        </item>
-        <item alignment="Qt::AlignHCenter">
-         <widget class="QPushButton" name="btn_first_scan_only">
-          <property name="text">
-           <string>Scan without testing</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QLabel" name="lbl_first_test">
-          <property name="text">
-           <string>The test sends a request to each service found, to know if it replies. The scan alone only reads the files of your computer.</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignCenter</set>
-          </property>
-          <property name="wordWrap">
-           <bool>true</bool>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QLabel" name="lbl_first_plugins">
-          <property name="text">
-           <string>An option of the settings also searches the installed plugins for services.</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignCenter</set>
-          </property>
-          <property name="wordWrap">
-           <bool>true</bool>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <spacer name="first_scan_spacer">
-          <property name="orientation">
-           <enum>Qt::Vertical</enum>
-          </property>
-          <property name="sizeHint" stdset="0">
-           <size>
-            <width>20</width>
-            <height>40</height>
-           </size>
-          </property>
-         </spacer>
-        </item>
-       </layout>
-      </widget>
-      <widget class="QWidget" name="page_catalog">
-       <layout class="QVBoxLayout" name="catalog_layout">
+      <property name="documentMode">
+       <bool>true</bool>
+      </property>
+      <widget class="QWidget" name="tab_catalog">
+       <attribute name="title">
+        <string>Catalog</string>
+       </attribute>
+       <layout class="QVBoxLayout" name="main_layout">
         <property name="leftMargin">
-         <number>0</number>
+         <number>4</number>
         </property>
         <property name="topMargin">
-         <number>0</number>
+         <number>6</number>
         </property>
         <property name="rightMargin">
-         <number>0</number>
+         <number>4</number>
         </property>
         <property name="bottomMargin">
          <number>0</number>
         </property>
         <item>
-         <widget class="QLineEdit" name="txt_search">
-          <property name="placeholderText">
-           <string>Search a name, a server, a URL...</string>
-          </property>
-          <property name="clearButtonEnabled">
-           <bool>true</bool>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <layout class="QHBoxLayout" name="view_layout">
+         <layout class="QHBoxLayout" name="actions_layout">
           <item>
-           <widget class="QToolButton" name="btn_filters">
-            <property name="text">
-             <string>Filters</string>
-            </property>
-            <property name="checkable">
-             <bool>true</bool>
-            </property>
-            <property name="toolButtonStyle">
-             <enum>Qt::ToolButtonTextBesideIcon</enum>
-            </property>
-            <property name="autoRaise">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QToolButton" name="btn_reset">
+           <widget class="QToolButton" name="btn_refresh">
             <property name="toolTip">
-             <string>Clear the search and all the filters</string>
+             <string>Read the QGIS profiles again, then send a request to each service displayed in the list, to know if it replies</string>
             </property>
             <property name="text">
-             <string>Reset</string>
+             <string>Refresh</string>
+            </property>
+            <property name="popupMode">
+             <enum>QToolButton::MenuButtonPopup</enum>
             </property>
             <property name="toolButtonStyle">
              <enum>Qt::ToolButtonTextBesideIcon</enum>
@@ -243,7 +74,45 @@
            </widget>
           </item>
           <item>
-           <spacer name="view_spacer">
+           <widget class="QToolButton" name="btn_copy">
+            <property name="enabled">
+             <bool>false</bool>
+            </property>
+            <property name="toolTip">
+             <string>Copy the URL of the selected service, as displayed</string>
+            </property>
+            <property name="text">
+             <string>Copy URL</string>
+            </property>
+            <property name="toolButtonStyle">
+             <enum>Qt::ToolButtonTextBesideIcon</enum>
+            </property>
+            <property name="autoRaise">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QToolButton" name="btn_export">
+            <property name="toolTip">
+             <string>Export the checked services, or all the ones displayed in the list if none is checked</string>
+            </property>
+            <property name="text">
+             <string>Export</string>
+            </property>
+            <property name="popupMode">
+             <enum>QToolButton::InstantPopup</enum>
+            </property>
+            <property name="toolButtonStyle">
+             <enum>Qt::ToolButtonTextBesideIcon</enum>
+            </property>
+            <property name="autoRaise">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <spacer name="actions_spacer">
             <property name="orientation">
              <enum>Qt::Horizontal</enum>
             </property>
@@ -255,222 +124,412 @@
             </property>
            </spacer>
           </item>
-          <item>
-           <widget class="QLabel" name="lbl_group">
-            <property name="text">
-             <string>Group by</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QComboBox" name="cbb_group">
-            <property name="sizeAdjustPolicy">
-             <enum>QComboBox::AdjustToContents</enum>
-            </property>
-           </widget>
-          </item>
          </layout>
         </item>
         <item>
-         <widget class="QWidget" name="filters_box" native="true">
-          <layout class="QGridLayout" name="filters_layout" columnstretch="0,1">
-           <property name="leftMargin">
-            <number>0</number>
-           </property>
-           <property name="topMargin">
-            <number>0</number>
-           </property>
-           <property name="rightMargin">
-            <number>0</number>
-           </property>
-           <property name="bottomMargin">
-            <number>0</number>
-           </property>
-           <item row="0" column="0">
-            <widget class="QLabel" name="lbl_type">
-             <property name="text">
-              <string>Type</string>
-             </property>
-            </widget>
-           </item>
-           <item row="0" column="1">
-            <widget class="QComboBox" name="cbb_type"/>
-           </item>
-           <item row="1" column="0">
-            <widget class="QLabel" name="lbl_profile">
-             <property name="text">
-              <string>Profile</string>
-             </property>
-            </widget>
-           </item>
-           <item row="1" column="1">
-            <widget class="QComboBox" name="cbb_profile"/>
-           </item>
-           <item row="2" column="0">
-            <widget class="QLabel" name="lbl_source">
-             <property name="text">
-              <string>Source</string>
-             </property>
-            </widget>
-           </item>
-           <item row="2" column="1">
-            <widget class="QComboBox" name="cbb_source"/>
-           </item>
-           <item row="3" column="0">
-            <widget class="QLabel" name="lbl_state">
-             <property name="text">
-              <string>State</string>
-             </property>
-            </widget>
-           </item>
-           <item row="3" column="1">
-            <widget class="QComboBox" name="cbb_state"/>
-           </item>
-          </layout>
-         </widget>
-        </item>
-        <item>
-         <layout class="QHBoxLayout" name="checked_layout">
-          <item>
-           <widget class="QLabel" name="lbl_checked">
-            <property name="toolTip">
-             <string>The hidden services are checked, but the filters do not display them. The buttons apply to them too.</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QToolButton" name="btn_add">
-            <property name="toolTip">
-             <string>Copy the checked services to the active profile, except the ones that it already contains</string>
-            </property>
-            <property name="text">
-             <string>Add to my profile</string>
-            </property>
-            <property name="toolButtonStyle">
-             <enum>Qt::ToolButtonTextBesideIcon</enum>
-            </property>
-            <property name="autoRaise">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QToolButton" name="btn_delete">
-            <property name="toolTip">
-             <string>Delete the connections to the checked services from the profiles, after confirmation</string>
-            </property>
-            <property name="text">
-             <string>Delete...</string>
-            </property>
-            <property name="toolButtonStyle">
-             <enum>Qt::ToolButtonTextBesideIcon</enum>
-            </property>
-            <property name="autoRaise">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <spacer name="checked_spacer">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>10</width>
-              <height>10</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item>
-           <widget class="QToolButton" name="btn_check">
-            <property name="toolTip">
-             <string>Check all the services displayed in the list</string>
-            </property>
-            <property name="autoRaise">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QToolButton" name="btn_uncheck">
-            <property name="toolTip">
-             <string>Uncheck all the services, even the ones hidden by the filters</string>
-            </property>
-            <property name="autoRaise">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </item>
-        <item>
-         <widget class="QSplitter" name="splitter">
-          <property name="orientation">
-           <enum>Qt::Vertical</enum>
+         <widget class="QStackedWidget" name="pages">
+          <property name="currentIndex">
+           <number>0</number>
           </property>
-          <property name="childrenCollapsible">
-           <bool>false</bool>
-          </property>
-          <widget class="QTreeWidget" name="tree">
-           <property name="contextMenuPolicy">
-            <enum>Qt::CustomContextMenu</enum>
-           </property>
-           <property name="alternatingRowColors">
-            <bool>true</bool>
-           </property>
-           <property name="uniformRowHeights">
-            <bool>true</bool>
-           </property>
-           <column>
-            <property name="text">
-             <string>Service</string>
-            </property>
-           </column>
-           <column>
-            <property name="text">
-             <string>Type</string>
-            </property>
-           </column>
-           <column>
-            <property name="text">
-             <string>State</string>
-            </property>
-           </column>
-           <column>
-            <property name="text">
-             <string>Count</string>
-            </property>
-            <property name="toolTip">
-             <string>Number of connections to the service, in all the profiles</string>
-            </property>
-           </column>
-           <column>
-            <property name="text">
-             <string>Profiles</string>
-            </property>
-           </column>
+          <widget class="QWidget" name="page_first_scan">
+           <layout class="QVBoxLayout" name="first_scan_layout">
+            <item>
+             <widget class="QLabel" name="lbl_first_scan">
+              <property name="text">
+               <string>The QGIS profiles have not been scanned yet. Do you want to search them for web services?</string>
+              </property>
+              <property name="alignment">
+               <set>Qt::AlignCenter</set>
+              </property>
+              <property name="wordWrap">
+               <bool>true</bool>
+              </property>
+             </widget>
+            </item>
+            <item alignment="Qt::AlignHCenter">
+             <widget class="QPushButton" name="btn_first_scan">
+              <property name="text">
+               <string>Scan and test</string>
+              </property>
+             </widget>
+            </item>
+            <item alignment="Qt::AlignHCenter">
+             <widget class="QPushButton" name="btn_first_scan_only">
+              <property name="text">
+               <string>Scan without testing</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="lbl_first_test">
+              <property name="text">
+               <string>The test sends a request to each service found, to know if it replies. The scan alone only reads the files of your computer.</string>
+              </property>
+              <property name="alignment">
+               <set>Qt::AlignCenter</set>
+              </property>
+              <property name="wordWrap">
+               <bool>true</bool>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="lbl_first_plugins">
+              <property name="text">
+               <string>An option of the settings also searches the installed plugins for services.</string>
+              </property>
+              <property name="alignment">
+               <set>Qt::AlignCenter</set>
+              </property>
+              <property name="wordWrap">
+               <bool>true</bool>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <spacer name="first_scan_spacer">
+              <property name="orientation">
+               <enum>Qt::Vertical</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>20</width>
+                <height>40</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+           </layout>
           </widget>
-          <widget class="QTextBrowser" name="txt_detail">
-           <property name="openLinks">
-            <bool>false</bool>
-           </property>
-           <property name="placeholderText">
-            <string>Select a service to display its details.</string>
-           </property>
+          <widget class="QWidget" name="page_catalog">
+           <layout class="QVBoxLayout" name="catalog_layout">
+            <property name="leftMargin">
+             <number>0</number>
+            </property>
+            <property name="topMargin">
+             <number>0</number>
+            </property>
+            <property name="rightMargin">
+             <number>0</number>
+            </property>
+            <property name="bottomMargin">
+             <number>0</number>
+            </property>
+            <item>
+             <widget class="QLineEdit" name="txt_search">
+              <property name="placeholderText">
+               <string>Search a name, a server, a URL...</string>
+              </property>
+              <property name="clearButtonEnabled">
+               <bool>true</bool>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="view_layout">
+              <item>
+               <widget class="QToolButton" name="btn_filters">
+                <property name="text">
+                 <string>Filters</string>
+                </property>
+                <property name="checkable">
+                 <bool>true</bool>
+                </property>
+                <property name="toolButtonStyle">
+                 <enum>Qt::ToolButtonTextBesideIcon</enum>
+                </property>
+                <property name="autoRaise">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QToolButton" name="btn_reset">
+                <property name="toolTip">
+                 <string>Clear the search and all the filters</string>
+                </property>
+                <property name="text">
+                 <string>Reset</string>
+                </property>
+                <property name="toolButtonStyle">
+                 <enum>Qt::ToolButtonTextBesideIcon</enum>
+                </property>
+                <property name="autoRaise">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <spacer name="view_spacer">
+                <property name="orientation">
+                 <enum>Qt::Horizontal</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>10</width>
+                  <height>10</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+              <item>
+               <widget class="QLabel" name="lbl_group">
+                <property name="text">
+                 <string>Group by</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QComboBox" name="cbb_group">
+                <property name="sizeAdjustPolicy">
+                 <enum>QComboBox::AdjustToContents</enum>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </item>
+            <item>
+             <widget class="QWidget" name="filters_box" native="true">
+              <layout class="QGridLayout" name="filters_layout" columnstretch="0,1">
+               <property name="leftMargin">
+                <number>0</number>
+               </property>
+               <property name="topMargin">
+                <number>0</number>
+               </property>
+               <property name="rightMargin">
+                <number>0</number>
+               </property>
+               <property name="bottomMargin">
+                <number>0</number>
+               </property>
+               <item row="0" column="0">
+                <widget class="QLabel" name="lbl_type">
+                 <property name="text">
+                  <string>Type</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="0" column="1">
+                <widget class="QComboBox" name="cbb_type"/>
+               </item>
+               <item row="1" column="0">
+                <widget class="QLabel" name="lbl_profile">
+                 <property name="text">
+                  <string>Profile</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="1" column="1">
+                <widget class="QComboBox" name="cbb_profile"/>
+               </item>
+               <item row="2" column="0">
+                <widget class="QLabel" name="lbl_source">
+                 <property name="text">
+                  <string>Source</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="2" column="1">
+                <widget class="QComboBox" name="cbb_source"/>
+               </item>
+               <item row="3" column="0">
+                <widget class="QLabel" name="lbl_state">
+                 <property name="text">
+                  <string>State</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="3" column="1">
+                <widget class="QComboBox" name="cbb_state"/>
+               </item>
+              </layout>
+             </widget>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="checked_layout">
+              <item>
+               <widget class="QLabel" name="lbl_checked">
+                <property name="toolTip">
+                 <string>The hidden services are checked, but the filters do not display them. The buttons apply to them too.</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QToolButton" name="btn_add">
+                <property name="toolTip">
+                 <string>Copy the checked services to the active profile, except the ones that it already contains</string>
+                </property>
+                <property name="text">
+                 <string>Add to my profile</string>
+                </property>
+                <property name="toolButtonStyle">
+                 <enum>Qt::ToolButtonTextBesideIcon</enum>
+                </property>
+                <property name="autoRaise">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QToolButton" name="btn_delete">
+                <property name="toolTip">
+                 <string>Delete the connections to the checked services from the profiles, after confirmation</string>
+                </property>
+                <property name="text">
+                 <string>Delete...</string>
+                </property>
+                <property name="toolButtonStyle">
+                 <enum>Qt::ToolButtonTextBesideIcon</enum>
+                </property>
+                <property name="autoRaise">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <spacer name="checked_spacer">
+                <property name="orientation">
+                 <enum>Qt::Horizontal</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>10</width>
+                  <height>10</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+              <item>
+               <widget class="QToolButton" name="btn_check">
+                <property name="toolTip">
+                 <string>Check all the services displayed in the list</string>
+                </property>
+                <property name="autoRaise">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QToolButton" name="btn_uncheck">
+                <property name="toolTip">
+                 <string>Uncheck all the services, even the ones hidden by the filters</string>
+                </property>
+                <property name="autoRaise">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </item>
+            <item>
+             <widget class="QSplitter" name="splitter">
+              <property name="orientation">
+               <enum>Qt::Vertical</enum>
+              </property>
+              <property name="childrenCollapsible">
+               <bool>false</bool>
+              </property>
+              <widget class="QTreeWidget" name="tree">
+               <property name="contextMenuPolicy">
+                <enum>Qt::CustomContextMenu</enum>
+               </property>
+               <property name="alternatingRowColors">
+                <bool>true</bool>
+               </property>
+               <property name="uniformRowHeights">
+                <bool>true</bool>
+               </property>
+               <column>
+                <property name="text">
+                 <string>Service</string>
+                </property>
+               </column>
+               <column>
+                <property name="text">
+                 <string>Type</string>
+                </property>
+               </column>
+               <column>
+                <property name="text">
+                 <string>State</string>
+                </property>
+               </column>
+               <column>
+                <property name="text">
+                 <string>Count</string>
+                </property>
+                <property name="toolTip">
+                 <string>Number of connections to the service, in all the profiles</string>
+                </property>
+               </column>
+               <column>
+                <property name="text">
+                 <string>Profiles</string>
+                </property>
+               </column>
+              </widget>
+              <widget class="QTextBrowser" name="txt_detail">
+               <property name="openLinks">
+                <bool>false</bool>
+               </property>
+               <property name="placeholderText">
+                <string>Select a service to display its details.</string>
+               </property>
+              </widget>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="lbl_count">
+              <property name="wordWrap">
+               <bool>true</bool>
+              </property>
+             </widget>
+            </item>
+           </layout>
           </widget>
-         </widget>
-        </item>
-        <item>
-         <widget class="QLabel" name="lbl_count">
-          <property name="wordWrap">
-           <bool>true</bool>
-          </property>
          </widget>
         </item>
        </layout>
       </widget>
+     </widget>
+    </item>
+    <item>
+     <widget class="QWidget" name="corner" native="true">
+      <layout class="QHBoxLayout" name="corner_layout">
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+        <item>
+         <widget class="QToolButton" name="btn_settings">
+          <property name="toolTip">
+           <string>Settings</string>
+          </property>
+          <property name="autoRaise">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QToolButton" name="btn_help">
+          <property name="toolTip">
+           <string>Online help</string>
+          </property>
+          <property name="autoRaise">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+      </layout>
      </widget>
     </item>
    </layout>

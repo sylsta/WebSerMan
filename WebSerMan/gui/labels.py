@@ -6,7 +6,7 @@
 from qgis.PyQt.QtCore import QCoreApplication
 
 # project
-from WebSerMan.core import availability
+from WebSerMan.core import archive_record, availability
 from WebSerMan.core.availability import Availability
 
 # groups of states, each one with its icon
@@ -102,3 +102,29 @@ def availability_icon(result: Availability) -> str:
         STATE_WARNING: "mIconWarning.svg",
         STATE_ERROR: "mIconDelete.svg",
     }[availability_group(result)]
+
+
+def reason_label(reason: str) -> str:
+    """Explain why a service is in the archive.
+
+    :param reason: see archive_record.py
+    :type reason: str
+
+    :return: translated text, empty if the reason comes from a newer version of the plugin
+    :rtype: str
+    """
+    translate = QCoreApplication.translate
+    return {
+        archive_record.PROFILE_DELETED: translate("ArchiveReason", "Profile deleted"),
+        archive_record.CONNECTION_DELETED: translate(
+            "ArchiveReason", "Connection deleted"
+        ),
+        archive_record.CONNECTION_CHANGED: translate(
+            "ArchiveReason", "Connection changed"
+        ),
+        archive_record.PLUGIN_DELETED: translate("ArchiveReason", "Plugin deleted"),
+        archive_record.PLUGIN_CHANGED: translate("ArchiveReason", "Plugin updated"),
+        archive_record.DELETED_HERE: translate(
+            "ArchiveReason", "Deleted with WebSerMan"
+        ),
+    }.get(reason, "")

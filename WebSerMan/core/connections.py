@@ -3,8 +3,8 @@
 """Copy connections to the active profile, and delete connections from any profile.
 
 The active profile is changed through the settings of the running QGIS. The other ones are
-changed in their file, where only the lines of the deleted connections are removed. The
-file is not written by QSettings: the one of QGIS 4 (Qt6) would write again the whole file
+changed in their file, where only the lines of the connections deleted or restored are
+removed or added. The file is not written by QSettings: the one of QGIS 4 (Qt6) would write again the whole file
 of a QGIS 3 profile in UTF-8, whereas QGIS 3 (Qt5) reads it as Latin-1. All the accents of
 the file would be damaged.
 """
@@ -13,9 +13,10 @@ the file would be damaged.
 import re
 import shutil
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 # PyQGIS
@@ -28,13 +29,17 @@ from qgis.core import (
 from qgis.PyQt.QtCore import QCoreApplication, QLockFile, QSettings
 
 # project
+from WebSerMan.core.archive_record import ArchivedService
 from WebSerMan.core.catalog import CatalogEntry, Connection, normalize_url
 from WebSerMan.core.profile_scanner import (
     SERVICE_LABELS,
     SETTINGS_FOLDERS,
     WebService,
+    connection_keys,
     iterate_services,
     open_settings,
+    profile_user,
+    read_options,
 )
 
 # ############################################################################
@@ -43,28 +48,6 @@ from WebSerMan.core.profile_scanner import (
 
 # types saved by QGIS under "connections/ows", unlike the other ones
 OWS_CODES: tuple[str, ...] = ("wms", "wfs", "wcs")
-
-# Keys of the connections before QGIS 3.30, and where the user names were. See
-# QgsSettingsRegistryCore::migrateOldSettings(), which renames them when QGIS starts.
-OLD_KEY: re.Pattern = re.compile(r"^qgis/connections-(?P<code>[^/]+)/(?P<name>.+)/url$")
-OLD_CREDENTIALS: tuple[str, ...] = ("qgis/{}/{}/", "qgis/connections/{}/{}/")
-OLD_OPTIONS: dict[str, str] = {
-    "ignoreGetMapURI": "ignore-get-map-uri",
-    "ignoreGetFeatureInfoURI": "ignore-get-feature-info-uri",
-    "smoothPixmapTransform": "smooth-pixmap-transform",
-    "reportedLayerExtents": "reported-layer-extents",
-    "dpiMode": "dpi-mode",
-    "tilePixelRatio": "tile-pixel-ratio",
-    "maxnumfeatures": "max-num-features",
-    "pagesize": "page-size",
-    "pagingenabled": "paging-enabled",
-    "preferCoordinatesForWfsT11": "prefer-coordinates-for-wfs-T11",
-    "ignoreAxisOrientation": "ignore-axis-orientation",
-    "invertAxisOrientation": "invert-axis-orientation",
-    "serviceType": "service-type",
-    "content_endpoint": "content-endpoint",
-    "community_endpoint": "community-endpoint",
-}
 
 # how long to wait for a file that QGIS is writing, in milliseconds
 LOCK_TIMEOUT: int = 5000
@@ -75,7 +58,7 @@ LOCK_TIMEOUT: int = 5000
 
 
 class BackupError(Exception):
-    """The files could not be backed up: nothing was deleted."""
+    """The files could not be backed up: nothing was changed."""
 
 
 @dataclass
@@ -89,6 +72,8 @@ class AddResult:
     missing: list[str] = field(default_factory=list)
     # added, but without the authentication that they need
     without_authentication: list[str] = field(default_factory=list)
+    # added, but without the passwords or keys that the archive does not have
+    without_secrets: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -101,6 +86,23 @@ class DeleteResult:
     # settings files that could not be changed, with the reason
     failures: list[tuple[Path, str]] = field(default_factory=list)
     # folder of the backup, None if there was nothing to delete
+    backup: Path | None = None
+    # what was deleted, with all the options: type of service and connection
+    connections: list[tuple[str, Connection]] = field(default_factory=list)
+
+
+@dataclass
+class RestoreResult:
+    """What was put back in the profiles. The services are given by their name."""
+
+    restored: list[str] = field(default_factory=list)
+    # already in their profile
+    existing: list[str] = field(default_factory=list)
+    # restored, but without the passwords or keys that the archive does not have
+    without_secrets: list[str] = field(default_factory=list)
+    # settings files that could not be changed, with the reason
+    failures: list[tuple[Path, str]] = field(default_factory=list)
+    # folder of the backup, None if there was nothing to restore
     backup: Path | None = None
 
 
@@ -134,81 +136,6 @@ def is_active(path: Path) -> bool:
     return path.resolve() == active_file().resolve()
 
 
-def connection_keys(settings: QSettings, service: WebService) -> dict[str, str]:
-    """Find all the settings of a connection.
-
-    :param settings: settings of a profile
-    :type settings: QSettings
-    :param service: connection, with its exact name and URL
-    :type service: WebService
-
-    :return: name of the option ("url", "username"...) by key, empty if there is no such \
-    connection. The old and the new keys may both exist.
-    :rtype: dict[str, str]
-    """
-    services = list(iterate_services(settings))
-    # folders of the connections: "a/b" is not an option of the connection "a"
-    folders = {key.removesuffix("url") for key, _ in services}
-    result: dict[str, str] = {}
-    all_keys = settings.allKeys()
-    for url_key, other in services:
-        if other != service:
-            continue
-        folder = url_key.removesuffix("url")
-        prefixes = [folder]
-        if match := OLD_KEY.match(url_key):
-            code = match["code"].upper()
-            prefixes += [
-                text.format(code, match["name"])
-                for text in OLD_CREDENTIALS
-                if text.format(code, match["name"]) not in folders
-            ]
-        nested = tuple(
-            item for item in folders if item != folder and item.startswith(folder)
-        )
-        for prefix in prefixes:
-            for key in all_keys:
-                if key.startswith(prefix) and not (nested and key.startswith(nested)):
-                    result[key] = key[len(prefix) :]
-    return result
-
-
-def read_options(path: Path, service: WebService) -> dict[str, Any] | None:
-    """Read the options of a connection, under their current names.
-
-    :param path: settings file
-    :type path: Path
-    :param service: connection, with its exact name and URL
-    :type service: WebService
-
-    :return: values by name of option, None if there is no such connection
-    :rtype: dict[str, Any] | None
-    """
-    settings = open_settings(path)
-    keys = connection_keys(settings, service)
-    if not keys:
-        return None
-    options: dict[str, Any] = {}
-    headers: dict[str, str] = {}
-    # the current keys last: they win over the old ones
-    for key in sorted(keys, key=lambda key: not key.startswith("qgis/")):
-        option, value = keys[key], settings.value(key)
-        if option.startswith("http-header/"):
-            # one key per header before QGIS 3.30, all of them in a single one since
-            headers[option.removeprefix("http-header/")] = value
-        elif option == "referer":
-            headers.setdefault("referer", value)
-        else:
-            options[OLD_OPTIONS.get(option, option)] = value
-    if headers:
-        options.setdefault("http-header", headers)
-    # may have been split at the commas, see iterate_services()
-    options["url"] = service.url
-    # XYZ connection hidden by its profile: it is wanted here
-    options.pop("hidden", None)
-    return options
-
-
 def find_source(entry: CatalogEntry) -> tuple[str, dict[str, Any]] | None:
     """Find the connection to copy or to open, among the ones of a service.
 
@@ -220,6 +147,10 @@ def find_source(entry: CatalogEntry) -> tuple[str, dict[str, Any]] | None:
     :return: name and options, None if it is not in the profiles any more
     :rtype: tuple[str, dict[str, Any]] | None
     """
+    if records := [record for record in entry.archived if not record.file]:
+        # the complete ones first, then the last one that disappeared
+        record = max(records, key=lambda item: (not item.without_secrets, item.date))
+        return record.name, record.options | {"url": record.url}
     active = Path(QgsApplication.qgisSettingsDirPath()).resolve()
     for connection in sorted(
         entry.connections, key=lambda item: item.profile_path.resolve() != active
@@ -252,6 +183,23 @@ def folder_key(service: WebService) -> str:
             return f"{parent}/items/{service.name}/"
     # catalogs of the MetaSearch plugin: their type is one of the options
     return f"MetaSearch/{service.name}/"
+
+
+def free_name(service: str, name: str, folders: set[str]) -> str:
+    """Complete a name if a connection already has it: "Plan (2)".
+
+    :param service: type of service
+    :type service: str
+    :param name: name wished
+    :type name: str
+    :param folders: keys of the existing connections, see folder_key(), in lowercase
+    :type folders: set[str]
+    """
+    number, base = 1, name
+    while folder_key(WebService(service, name, "")).casefold() in folders:
+        number += 1
+        name = f"{base} ({number})"
+    return name
 
 
 # -- Layer -------------------------------------------------------------------
@@ -344,15 +292,14 @@ def add_connections(entries: Iterable[CatalogEntry]) -> AddResult:
             continue
         name, options = source
 
-        number, base = 1, name
-        while folder_key(WebService(entry.service, name, "")).casefold() in folders:
-            number += 1
-            name = f"{base} ({number})"
+        name = free_name(entry.service, name, folders)
         folder = folder_key(WebService(entry.service, name, ""))
 
         if options.get("authcfg") and options["authcfg"] not in authentications:
             del options["authcfg"]
             result.without_authentication.append(name)
+        if entry.archived and all(item.without_secrets for item in entry.archived):
+            result.without_secrets.append(name)
         for option, value in options.items():
             settings.setValue(folder + option, value)
         urls.add(url)
@@ -366,7 +313,7 @@ def add_connections(entries: Iterable[CatalogEntry]) -> AddResult:
 
 
 def back_up(folder: Path, scan_file: Path, files: Iterable[Path]) -> dict[Path, bytes]:
-    """Copy the files before a deletion, in a new folder.
+    """Copy the files before a change, in a new folder.
 
     They contain passwords: only the current user can read the copies, on Linux and macOS.
 
@@ -456,8 +403,82 @@ def remove_lines(content: bytes, keys: set[str]) -> bytes:
     return b"".join(lines)
 
 
-def edit_file(path: Path, keys: set[str], expected: bytes) -> None:
-    """Remove settings from the file of a profile which is not the active one.
+def to_ini_lines(values: dict[str, Any]) -> dict[bytes, list[bytes]]:
+    """Convert settings to the lines of a settings file.
+
+    Qt writes them, in a temporary file. Qt6 leaves the accents in UTF-8, that QGIS 3 would
+    read as Latin-1: they are then escaped, as Qt5 does, which every version can read.
+
+    :param values: values by key, with its section: "connections/xyz/items/osm/url"
+    :type values: dict[str, Any]
+
+    :return: lines by title of section
+    :rtype: dict[bytes, list[bytes]]
+    """
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "lines.ini"
+        # not open_settings(): with its UTF-8 codec, Qt5 loses the emojis when it writes
+        settings = QSettings(str(path), QSettings.Format.IniFormat)
+        for key, value in values.items():
+            settings.setValue(key, value)
+        settings.sync()
+        content = path.read_bytes()
+        # otherwise Windows can't delete the folder
+        del settings
+
+    sections: dict[bytes, list[bytes]] = {}
+    lines: list[bytes] = []
+    for line in content.splitlines():
+        if line.startswith(b"["):
+            lines = sections.setdefault(line.strip()[1:-1], [])
+        elif b"=" in line:
+            key, _, value = line.partition(b"=")
+            text, escaped = "", False
+            for character in value.decode("utf-8"):
+                # a digit after an escaped character would be read as a part of its code
+                digit = escaped and character in "0123456789abcdefABCDEF"
+                escaped = digit or not character.isascii()
+                if escaped:
+                    units = character.encode("utf-16-be")
+                    for i in range(0, len(units), 2):
+                        text += f"\\x{int.from_bytes(units[i : i + 2], 'big'):x}"
+                else:
+                    text += character
+            lines.append(key + b"=" + text.encode("ascii"))
+    return sections
+
+
+def add_lines(content: bytes, values: dict[str, Any]) -> bytes:
+    """Add settings to the content of a settings file, and change nothing else.
+
+    :param content: content of the file
+    :type content: bytes
+    :param values: values by key, with its section
+    :type values: dict[str, Any]
+    """
+    end = b"\r\n" if b"\r\n" in content else b"\n"
+    lines = content.splitlines(keepends=True)
+    if lines and not lines[-1].endswith((b"\n", b"\r")):
+        lines[-1] += end
+    for title, added in to_ini_lines(values).items():
+        added = [line + end for line in added]
+        header = b"[" + title + b"]"
+        for i, line in enumerate(lines):
+            if line.strip() == header:
+                lines[i + 1 : i + 1] = added
+                break
+        else:
+            lines += [end, header + end, *added]
+    return b"".join(lines)
+
+
+def edit_file(
+    path: Path,
+    keys: set[str],
+    expected: bytes,
+    values: dict[str, Any] | None = None,
+) -> None:
+    """Remove or add settings in the file of a profile which is not the active one.
 
     :param path: settings file
     :type path: Path
@@ -465,9 +486,12 @@ def edit_file(path: Path, keys: set[str], expected: bytes) -> None:
     :type keys: set[str]
     :param expected: content that was backed up
     :type expected: bytes
+    :param values: settings to add, by key
+    :type values: dict[str, Any] | None
 
     :raises OSError: if the file can't be changed safely. It is then left as it was.
     """
+    values = values or {}
     # the file itself if it is a link
     path = path.resolve()
     # the lock that QSettings takes to write: another QGIS may be running
@@ -489,11 +513,13 @@ def edit_file(path: Path, keys: set[str], expected: bytes) -> None:
             )
         before = set(open_settings(path).allKeys())
         temporary_path.touch(mode=0o600)
-        temporary_path.write_bytes(remove_lines(expected, keys))
+        content = remove_lines(expected, keys) if keys else expected
+        temporary_path.write_bytes(add_lines(content, values) if values else content)
         # read again as QGIS does, before replacing the file: everything else must be there
         settings = open_settings(temporary_path)
         if (
-            set(settings.allKeys()) != before - keys
+            set(settings.allKeys()) != (before - keys) | values.keys()
+            or any(settings.value(key) != value for key, value in values.items())
             or settings.status() != QSettings.Status.NoError
         ):
             raise OSError(
@@ -542,19 +568,21 @@ def delete_connections(
     result = DeleteResult()
     # what to remove from each file, and the number of connections that it makes
     plan: dict[Path, set[str]] = {}
-    counts: dict[Path, int] = {}
+    details: dict[Path, list[tuple[str, Connection]]] = {}
     # writes what QGIS still has in memory
     active_file()
     for service, connection in targets:
         found = False
+        item = WebService(service, connection.name, connection.url)
         for path in settings_files(connection):
-            keys = connection_keys(
-                open_settings(path),
-                WebService(service, connection.name, connection.url),
-            )
-            if keys:
+            if keys := connection_keys(open_settings(path), item):
                 plan.setdefault(path, set()).update(keys)
-                counts[path] = counts.get(path, 0) + (not found)
+                if not found:
+                    options = read_options(path, item) or {}
+                    options.pop("url", None)
+                    details.setdefault(path, []).append(
+                        (service, replace(connection, options=options))
+                    )
                 found = True
         if not found:
             result.missing.append(connection)
@@ -572,5 +600,108 @@ def delete_connections(
         except OSError as err:
             result.failures.append((path, str(err)))
         else:
-            result.deleted += counts[path]
+            result.connections += details.get(path, [])
+    result.deleted = len(result.connections)
+    return result
+
+
+# -- Restoration -------------------------------------------------------------
+
+
+def can_be_restored(record: ArchivedService) -> bool:
+    """Tell if an archived connection can be put back in its profile.
+
+    :param record: service archived by this computer
+    :type record: ArchivedService
+    """
+    path = Path(record.profile_path)
+    if record.file or profile_user(path):
+        return False
+    connection = Connection(record.name, record.url, record.profile, path)
+    try:
+        return bool(settings_files(connection))
+    except OSError:
+        return False
+
+
+def restore_connections(
+    records: Iterable[ArchivedService], scan_file: Path, backup_root: Path
+) -> RestoreResult:
+    """Put archived connections back in their profiles, after a backup.
+
+    Nothing is replaced: the name is completed if another connection now has it.
+
+    :param records: connections, see can_be_restored()
+    :type records: Iterable[ArchivedService]
+    :param scan_file: file of the last scan, backed up too
+    :type scan_file: Path
+    :param backup_root: folder where the folder of this backup is created
+    :type backup_root: Path
+
+    :raises BackupError: if the backup failed. Nothing is changed.
+    """
+    result = RestoreResult()
+    plan: dict[Path, dict[str, Any]] = {}
+    details: dict[Path, list[tuple[str, ArchivedService]]] = {}
+    known: dict[Path, tuple[set[tuple[str, str]], set[str]]] = {}
+    # writes what QGIS still has in memory
+    active_file()
+    # the complete ones first, then the last one that disappeared
+    for record in sorted(
+        records, key=lambda item: (not item.without_secrets, item.date), reverse=True
+    ):
+        path = settings_files(
+            Connection(
+                record.name, record.url, record.profile, Path(record.profile_path)
+            )
+        )[0]
+        if path not in known:
+            services = [item for _, item in iterate_services(open_settings(path))]
+            known[path] = (
+                {
+                    (item.service, normalize_url(item.service, item.url))
+                    for item in services
+                },
+                {folder_key(item).casefold() for item in services},
+            )
+        urls, folders = known[path]
+        url = (record.service, normalize_url(record.service, record.url))
+        if url in urls:
+            result.existing.append(record.name)
+            continue
+        name = free_name(record.service, record.name, folders)
+        folder = folder_key(WebService(record.service, name, ""))
+        values = record.options | {"url": record.url}
+        plan.setdefault(path, {}).update(
+            {folder + option: value for option, value in values.items()}
+        )
+        details.setdefault(path, []).append((name, record))
+        urls.add(url)
+        folders.add(folder.casefold())
+    if not plan:
+        return result
+
+    result.backup = backup_root / datetime.now().strftime("%Y-%m-%d_%H-%M-%S-%f")
+    contents = back_up(result.backup, scan_file, plan)
+    for path, values in plan.items():
+        try:
+            if is_active(path):
+                settings = QgsSettings()
+                for key, value in values.items():
+                    settings.setValue(key, value)
+                if not values.keys() <= set(open_settings(active_file()).allKeys()):
+                    raise OSError(
+                        QCoreApplication.translate(
+                            "Connections", "the file can't be written"
+                        )
+                    )
+            else:
+                edit_file(path, set(), contents[path], values)
+        except OSError as err:
+            result.failures.append((path, str(err)))
+            continue
+        for name, record in details[path]:
+            result.restored.append(name)
+            if record.without_secrets:
+                result.without_secrets.append(name)
     return result

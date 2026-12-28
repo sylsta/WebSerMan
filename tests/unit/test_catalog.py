@@ -12,6 +12,7 @@ Usage from the repo root folder:
 import csv
 import io
 import unittest
+from collections import namedtuple
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -24,15 +25,16 @@ from WebSerMan.core.export import to_csv, to_markdown
 # ################################
 
 
+FakeService = namedtuple("FakeService", ("service", "name", "url"))
+
+
 def fake_profile(label: str, *services: tuple[str, str, str]) -> SimpleNamespace:
     """Scanned profile, limited to what the catalog reads."""
     return SimpleNamespace(
         label=label,
         path=Path(label),
-        services=[
-            SimpleNamespace(service=service, name=name, url=url)
-            for service, name, url in services
-        ],
+        options={},
+        services=[FakeService(service, name, url) for service, name, url in services],
     )
 
 
