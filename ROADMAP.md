@@ -25,7 +25,11 @@ Decided:
 
 Nothing here is decided.
 
-- "Add to the project" for the types that contain several layers (WMS, WFS...), after choosing one
+- Restore a backup from the panel, instead of copying the files by hand: proposed for the first version (0.1.0)
+- Services used in the projects: read the `.qgz` and `.qgs` files of a folder, to know which services are really used and which projects a broken service affects
+- Replace a URL everywhere, when a server changes its address, with a preview and a backup
+- Compare two profiles, and copy the missing connections
+- Display the layers of a service (WMS, WFS...), then add the ones chosen to the project
 - Dedicated readers for the plugins that contain a catalog, such as QuickMapServices: exact names, fewer omissions
 - Test of the services with the authentication saved by QGIS, only for the active profile
 - `changelog` and `upload` commands in the Makefile: their scripts have to be provided

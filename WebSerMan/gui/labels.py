@@ -9,6 +9,14 @@ from qgis.PyQt.QtCore import QCoreApplication
 from WebSerMan.core import availability
 from WebSerMan.core.availability import Availability
 
+# groups of states, each one with its icon
+STATE_AVAILABLE: str = "available"
+STATE_DENIED: str = "denied"
+# the server replied, but not as expected: this may be normal
+STATE_WARNING: str = "warning"
+STATE_ERROR: str = "error"
+STATE_NOT_TESTED: str = "not_tested"
+
 
 def service_label(service: str) -> str:
     """Translate the type of a web service.
@@ -58,6 +66,26 @@ def availability_label(result: Availability) -> str:
     return f"{text} ({result.code})"
 
 
+def availability_group(result: Availability | None) -> str:
+    """Gather the states of the web services in a few groups, to filter them.
+
+    :param result: result of the test of the service, None if it was not tested
+    :type result: Availability | None
+
+    :return: one of the STATE_ constants
+    :rtype: str
+    """
+    if result is None or result.state == availability.NOT_TESTABLE:
+        return STATE_NOT_TESTED
+    if result.state == availability.AVAILABLE:
+        return STATE_AVAILABLE
+    if result.state == availability.AUTHENTICATION:
+        return STATE_DENIED
+    if result.state in (availability.NO_TILE, availability.UNEXPECTED):
+        return STATE_WARNING
+    return STATE_ERROR
+
+
 def availability_icon(result: Availability) -> str:
     """Get the name of the QGIS icon that shows the state of a web service.
 
@@ -67,12 +95,10 @@ def availability_icon(result: Availability) -> str:
     :return: file name of the icon, empty if there is nothing to report
     :rtype: str
     """
-    if result.state == availability.NOT_TESTABLE:
-        return ""
-    if result.state == availability.AVAILABLE:
-        return "mIconSuccess.svg"
-    if result.state == availability.AUTHENTICATION:
-        return "locked.svg"
-    if result.state in (availability.NO_TILE, availability.UNEXPECTED):
-        return "mIconWarning.svg"
-    return "mIconDelete.svg"
+    return {
+        STATE_NOT_TESTED: "",
+        STATE_AVAILABLE: "mIconSuccess.svg",
+        STATE_DENIED: "locked.svg",
+        STATE_WARNING: "mIconWarning.svg",
+        STATE_ERROR: "mIconDelete.svg",
+    }[availability_group(result)]

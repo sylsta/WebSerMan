@@ -272,13 +272,9 @@ class Studio:
         self.main.resizeDocks([self.dock], [480], Qt.Orientation.Horizontal)
         if scanned:
             self.dock.scan()
-            self.dock.txt_search.clear()
-            for combobox in (
-                self.dock.cbb_type,
-                self.dock.cbb_profile,
-                self.dock.cbb_group,
-            ):
-                combobox.setCurrentIndex(0)
+            self.dock.reset_filters()
+            self.dock.btn_filters.setChecked(False)
+            self.dock.cbb_group.setCurrentIndex(0)
         pump()
 
     def invent_states(self) -> None:
@@ -364,7 +360,9 @@ class Studio:
         self.open_panel()
         self.dock.cbb_group.setCurrentIndex(self.dock.cbb_group.findData("profile"))
         self.dock.txt_search.setText("geopf")
-        self.select("Géoplateforme WFS")
+        self.dock.btn_filters.setChecked(True)
+        self.dock.cbb_type.setCurrentIndex(self.dock.cbb_type.findData("WMS/WMTS"))
+        self.select("Géoplateforme WMS")
         self.save_panel()
 
     @shot("secrets")
@@ -436,6 +434,7 @@ class Studio:
                     break
                 pump()
             self.dock.cbb_group.setCurrentIndex(self.dock.cbb_group.findData("plugin"))
+            self.dock.btn_filters.setChecked(True)
             self.dock.cbb_source.setCurrentIndex(
                 self.dock.cbb_source.findData("plugins")
             )

@@ -11,7 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Number of connections to each service, in the list
 - Services sorted by a click on the column titles, with a box to check each one
 - Grouping of the services can be disabled
-- Filter on the active profile
+- Filters on the active profile and on the state of the services, folded under a button that counts the active ones, with a button to clear them
+- Names of the services displayed on all the width available
+- Columns, sorting and grouping kept from one session to the next
 - Boxes on the groups, button to check all the services displayed, and number of checked services hidden by the filters
 - Context menu on the services and the groups, to add an XYZ or vector tiles service to the project for example
 - Export to the XML files that QGIS imports, one per type of service

@@ -9,10 +9,20 @@ from html import escape
 from pathlib import Path
 
 # PyQGIS
-from qgis.core import Qgis, QgsApplication
+from qgis.core import Qgis, QgsApplication, QgsSettings
 from qgis.gui import QgsDockWidget
 from qgis.PyQt import uic
-from qgis.PyQt.QtCore import QCollator, QDateTime, QLocale, QPoint, Qt, pyqtSignal
+from qgis.PyQt.QtCore import (
+    QCollator,
+    QDateTime,
+    QEvent,
+    QLocale,
+    QModelIndex,
+    QObject,
+    QPoint,
+    Qt,
+    pyqtSignal,
+)
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import (
     QAction,
@@ -20,6 +30,8 @@ from qgis.PyQt.QtWidgets import (
     QHeaderView,
     QMenu,
     QMessageBox,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTreeWidgetItem,
     QWidget,
 )
@@ -49,6 +61,12 @@ from WebSerMan.core.profile_scanner import ScannedProfile, scan_profiles
 from WebSerMan.core.secrets import mask_secrets
 from WebSerMan.gui.dlg_delete import DeleteDialog
 from WebSerMan.gui.labels import (
+    STATE_AVAILABLE,
+    STATE_DENIED,
+    STATE_ERROR,
+    STATE_NOT_TESTED,
+    STATE_WARNING,
+    availability_group,
     availability_icon,
     availability_label,
     service_label,
@@ -68,6 +86,18 @@ SOURCE_CONNECTIONS: str = "connections"
 SOURCE_PLUGINS: str = "plugins"
 SOURCE_TO_CHECK: str = "to_check"
 GROUP_PLUGIN: str = "plugin"
+
+# default width of the columns, in pixels. The one of the services is the smallest width:
+# this column takes all the space available.
+COLUMN_WIDTHS: dict[int, int] = {
+    COLUMN_NAME: 145,
+    COLUMN_TYPE: 70,
+    COLUMN_STATE: 80,
+    COLUMN_COUNT: 60,
+    COLUMN_PROFILES: 65,
+}
+# settings that keep the look of the panel from one session to the next
+VIEW_SETTINGS: str = f"{__title__}/panel"
 
 # ############################################################################
 # ########## Classes ###############
@@ -93,6 +123,20 @@ class ServiceItem(QTreeWidgetItem):
             if order := self.collator.compare(self.text(column), other.text(column)):
                 return order < 0
         return False
+
+
+class NameDelegate(QStyledItemDelegate):
+    """Shorten the names in their middle, unlike the texts of the other columns.
+
+    The names of the services of a server often have the same beginning.
+    """
+
+    def initStyleOption(  # noqa: N802
+        self, option: QStyleOptionViewItem, index: QModelIndex
+    ) -> None:
+        """Choose how a name is drawn. Called by Qt."""
+        super().initStyleOption(option, index)
+        option.textElideMode = Qt.TextElideMode.ElideMiddle
 
 
 class CatalogDock(QgsDockWidget):
@@ -206,33 +250,135 @@ class CatalogDock(QgsDockWidget):
         self.cbb_source.addItem(self.tr("Connections"), SOURCE_CONNECTIONS)
         self.cbb_source.addItem(self.tr("Plugins"), SOURCE_PLUGINS)
         self.cbb_source.addItem(self.tr("Plugins: URLs to check"), SOURCE_TO_CHECK)
-        self.txt_search.textChanged.connect(self.update_tree)
-        for combobox in (
-            self.cbb_type,
-            self.cbb_profile,
-            self.cbb_source,
-            self.cbb_group,
-        ):
-            combobox.currentIndexChanged.connect(self.update_tree)
+        self.cbb_state.addItem(self.tr("All states"), None)
+        self.cbb_state.addItem(self.tr("Available"), STATE_AVAILABLE)
+        self.cbb_state.addItem(self.tr("Access denied"), STATE_DENIED)
+        self.cbb_state.addItem(self.tr("Unexpected replies"), STATE_WARNING)
+        self.cbb_state.addItem(self.tr("Errors"), STATE_ERROR)
+        self.cbb_state.addItem(self.tr("Not tested"), STATE_NOT_TESTED)
+        # The first item of each list disables the filter. The titles are the ones of the
+        # lists, displayed when they are folded.
+        self.filters = {
+            self.cbb_type: self.lbl_type,
+            self.cbb_profile: self.lbl_profile,
+            self.cbb_source: self.lbl_source,
+            self.cbb_state: self.lbl_state,
+        }
+        self.btn_filters.setIcon(QgsApplication.getThemeIcon("mActionFilter2.svg"))
+        self.btn_reset.setIcon(QgsApplication.getThemeIcon("mIconClearText.svg"))
+        self.btn_reset.clicked.connect(self.reset_filters)
 
         # -- List
         header = self.tree.header()
-        header.setStretchLastSection(True)
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
-        header.resizeSection(COLUMN_NAME, 145)
-        header.resizeSection(COLUMN_TYPE, 70)
-        header.resizeSection(COLUMN_STATE, 110)
-        header.resizeSection(COLUMN_COUNT, 65)
+        # The user changes the width of the other columns, and the one of the services takes
+        # what remains. The "Stretch" mode of Qt is not used: it has no minimum width, so
+        # the names would disappear in a narrow panel.
+        header.setStretchLastSection(False)
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        header.setSectionResizeMode(COLUMN_NAME, QHeaderView.ResizeMode.Fixed)
+        self.tree.setItemDelegateForColumn(COLUMN_NAME, NameDelegate(self.tree))
+        # the default one wastes the width of the names
+        self.tree.setIndentation(12)
         # The sorting of QTreeWidget is not used: it would also move the groups, and the
         # services during a test.
         header.setSectionsClickable(True)
         header.setSortIndicatorShown(True)
-        header.setSortIndicator(COLUMN_NAME, Qt.SortOrder.AscendingOrder)
-        header.sortIndicatorChanged.connect(self.sort_services)
         self.tree.itemChanged.connect(self.on_item_changed)
         self.tree.currentItemChanged.connect(self.update_detail)
         self.splitter.setStretchFactor(0, 2)
         self.splitter.setStretchFactor(1, 1)
+
+        # -- Look of the last session, before the signals that save it
+        self.restore_view()
+        self.txt_search.textChanged.connect(self.update_tree)
+        for combobox in (*self.filters, self.cbb_group):
+            combobox.currentIndexChanged.connect(self.update_tree)
+        self.cbb_group.currentIndexChanged.connect(self.save_group)
+        self.btn_filters.toggled.connect(self.show_filters)
+        header.sortIndicatorChanged.connect(self.sort_services)
+        header.sortIndicatorChanged.connect(self.save_sort)
+        header.sectionResized.connect(self.on_column_resized)
+        self.tree.viewport().installEventFilter(self)
+        self.update_filters()
+
+    # -- Look of the panel ---------------------------------------------------
+
+    def restore_view(self) -> None:
+        """Restore the columns, the sorting, the grouping and the folded filters.
+
+        The filters themselves are not restored: they would hide services without the user
+        noticing it. A value that is not valid is replaced by the default one.
+        """
+        settings = QgsSettings()
+        settings.beginGroup(VIEW_SETTINGS)
+        header = self.tree.header()
+        for column, width in COLUMN_WIDTHS.items():
+            if column != COLUMN_NAME:
+                width = self._number(settings.value(f"width_{column}"), width)
+            header.resizeSection(column, max(width, header.minimumSectionSize()))
+        column = self._number(settings.value("sort_column"), COLUMN_NAME)
+        descending = self._number(settings.value("sort_descending"), 0)
+        header.setSortIndicator(
+            column if column in COLUMN_WIDTHS else COLUMN_NAME,
+            Qt.SortOrder.DescendingOrder if descending else Qt.SortOrder.AscendingOrder,
+        )
+        # the grouping by plugin is restored once it is in the list
+        index = self.cbb_group.findData(settings.value("group"))
+        self.cbb_group.setCurrentIndex(max(index, 0))
+        unfolded = bool(self._number(settings.value("filters_unfolded"), 0))
+        self.btn_filters.setChecked(unfolded)
+        self.filters_box.setVisible(unfolded)
+        settings.endGroup()
+
+    @staticmethod
+    def _number(value: object, default: int) -> int:
+        """Read a number of the settings: Qt returns a text or a number."""
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return default
+
+    @staticmethod
+    def save_view(key: str, value: int | str) -> None:
+        """Save a part of the look of the panel, in the active profile."""
+        QgsSettings().setValue(f"{VIEW_SETTINGS}/{key}", value)
+
+    def save_group(self) -> None:
+        """Save the grouping chosen by the user."""
+        self.save_view("group", self.cbb_group.currentData())
+
+    def save_sort(self, column: int, order: Qt.SortOrder) -> None:
+        """Save the sorting chosen by the user."""
+        self.save_view("sort_column", column)
+        self.save_view("sort_descending", int(order == Qt.SortOrder.DescendingOrder))
+
+    def show_filters(self, visible: bool) -> None:
+        """Unfold or fold the lists of the filters, which stay active."""
+        self.filters_box.setVisible(visible)
+        self.save_view("filters_unfolded", int(visible))
+
+    def on_column_resized(self, column: int, _: int, width: int) -> None:
+        """Save the width of a column, and give the remaining space to the services."""
+        if column != COLUMN_NAME:
+            self.save_view(f"width_{column}", width)
+            self.fit_name_column()
+
+    def fit_name_column(self) -> None:
+        """Give all the space that the other columns do not use to the services."""
+        header = self.tree.header()
+        others = sum(map(header.sectionSize, COLUMN_WIDTHS)) - header.sectionSize(
+            COLUMN_NAME
+        )
+        header.resizeSection(
+            COLUMN_NAME,
+            max(self.tree.viewport().width() - others, COLUMN_WIDTHS[COLUMN_NAME]),
+        )
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
+        """Adapt the columns when the width of the list changes. Called by Qt."""
+        if event.type() == QEvent.Type.Resize:
+            self.fit_name_column()
+        return super().eventFilter(watched, event)
 
     # -- Data ----------------------------------------------------------------
 
@@ -422,9 +568,10 @@ class CatalogDock(QgsDockWidget):
             combobox.blockSignals(True)
         if visible and index == -1:
             # before "None"
-            self.cbb_group.insertItem(
-                self.cbb_group.count() - 1, self.tr("Plugin"), GROUP_PLUGIN
-            )
+            index = self.cbb_group.count() - 1
+            self.cbb_group.insertItem(index, self.tr("Plugin"), GROUP_PLUGIN)
+            if QgsSettings().value(f"{VIEW_SETTINGS}/group") == GROUP_PLUGIN:
+                self.cbb_group.setCurrentIndex(index)
         elif not visible:
             self.cbb_source.setCurrentIndex(0)
             if index != -1:
@@ -433,6 +580,47 @@ class CatalogDock(QgsDockWidget):
                 self.cbb_group.removeItem(index)
         for combobox in (self.cbb_source, self.cbb_group):
             combobox.blockSignals(False)
+
+    def reset_filters(self) -> None:
+        """Clear the search and disable all the filters."""
+        widgets = (self.txt_search, *self.filters)
+        for widget in widgets:
+            widget.blockSignals(True)
+        self.txt_search.clear()
+        for combobox in self.filters:
+            combobox.setCurrentIndex(0)
+        for widget in widgets:
+            widget.blockSignals(False)
+        self.update_tree()
+
+    def update_filters(self) -> None:
+        """Display the number of active filters: they may be folded."""
+        active = [combobox for combobox in self.filters if combobox.currentIndex() > 0]
+        self.btn_filters.setText(
+            self.tr("Filters ({})").format(len(active))
+            if active
+            else self.tr("Filters")
+        )
+        lines = [
+            self.tr("{}: {}").format(
+                self.filters[combobox].text(), combobox.currentText()
+            )
+            for combobox in active
+        ]
+        self.btn_filters.setToolTip(
+            "<br>".join(map(escape, lines))
+            or self.tr("Display or hide the filters: type, profile, state...")
+        )
+        self.btn_reset.setVisible(bool(active or self.txt_search.text()))
+        # useless as long as nothing is tested
+        self.cbb_state.setEnabled(
+            bool(self.states or self.pending or self.cbb_state.currentIndex() > 0)
+        )
+        self.cbb_state.setToolTip(
+            ""
+            if self.cbb_state.isEnabled()
+            else self.tr("Available once the services have been tested")
+        )
 
     @staticmethod
     def _fill_filter(
@@ -466,6 +654,7 @@ class CatalogDock(QgsDockWidget):
 
     def update_tree(self) -> None:
         """Fill the list, according to the search, the filters and the grouping."""
+        self.update_filters()
         if self.catalog is None:
             return
         service = self.cbb_type.currentData()
@@ -477,6 +666,7 @@ class CatalogDock(QgsDockWidget):
             if (service is None or entry.service == service)
             and self._profiles(entry, profile)
             and self._has_source(entry)
+            and self._has_state(entry)
             and matches(entry, search, self.displayed_url(entry.url))
         ]
 
@@ -516,7 +706,9 @@ class CatalogDock(QgsDockWidget):
                     ]
                 )
                 item.setData(0, Qt.ItemDataRole.UserRole, entry)
-                item.setToolTip(COLUMN_NAME, escape(self.displayed_url(entry.url)))
+                name, url = item.text(COLUMN_NAME), self.displayed_url(entry.url)
+                item.setToolTip(COLUMN_NAME, f"{escape(name)}<br>{escape(url)}")
+                item.setToolTip(COLUMN_TYPE, item.text(COLUMN_TYPE))
                 item.setTextAlignment(COLUMN_COUNT, Qt.AlignmentFlag.AlignCenter)
                 self._show_checked(item, key in self.checked)
                 self.items.setdefault(key, []).append(item)
@@ -698,6 +890,16 @@ class CatalogDock(QgsDockWidget):
             return False
         return not entry.to_check
 
+    def _has_state(self, entry: CatalogEntry) -> bool:
+        """Tell if the state filter displays a service.
+
+        The services being tested stay in the list until the end of the test.
+        """
+        state, key = self.cbb_state.currentData(), (entry.service, entry.url)
+        if state is None or key in self.pending:
+            return True
+        return availability_group(self.states.get(key, (None,))[0]) == state
+
     def _groups(self, entry: CatalogEntry, profile: str | None) -> list[str]:
         """Titles of the groups that contain a service.
 
@@ -729,9 +931,29 @@ class CatalogDock(QgsDockWidget):
         return None if item is None else item.data(0, Qt.ItemDataRole.UserRole)
 
     def update_count(self) -> None:
-        """Display the number of services, the date and what could not be read."""
+        """Display the number of services and the date, with the rest in the tooltip."""
         entries, unread = self.catalog.entries, self.catalog.unread
+        # local time, written as usual in the country of the user
+        date = QLocale().toString(
+            QDateTime.fromSecsSinceEpoch(int(self.catalog.date.timestamp())),
+            QLocale.FormatType.ShortFormat,
+        )
+        displayed = len(self.displayed_entries)
         texts = [
+            (
+                self.tr("{} services").format(len(entries))
+                if displayed == len(entries)
+                else self.tr("{} of {} services").format(displayed, len(entries))
+            ),
+            self.tr("scan: {}").format(date),
+        ]
+        if self.search is not None:
+            texts[1] = self.tr("searching in the plugins...")
+        if unread:
+            texts.append(self.tr("unread: {}").format(len(unread)))
+        self.lbl_count.setText(" - ".join(texts))
+
+        lines = [
             self.tr("{} unique services - {} connections - {} profiles").format(
                 len(entries),
                 sum(len(entry.connections) for entry in entries),
@@ -739,32 +961,19 @@ class CatalogDock(QgsDockWidget):
             )
         ]
         if plugins := {name for entry in entries for name in entry.plugins}:
-            texts.append(
+            lines.append(
                 self.tr("Plugins with services: {} - URLs to check: {}").format(
                     len(plugins), sum(entry.to_check for entry in entries)
                 )
             )
-        if self.search is not None:
-            texts.insert(0, self.tr("Searching in the plugins..."))
-        if len(self.displayed_entries) != len(entries):
-            texts.insert(
-                0, self.tr("Displayed: {}").format(len(self.displayed_entries))
-            )
-        # local time, written as usual in the country of the user
-        date = QDateTime.fromSecsSinceEpoch(int(self.catalog.date.timestamp()))
-        texts.append(
-            self.tr("Last scan: {}").format(
-                QLocale().toString(date, QLocale.FormatType.ShortFormat)
-            )
-        )
+        lines.append(self.tr("Last scan: {}").format(date))
         if unread:
-            texts.append(
+            lines.append(
                 self.tr("Files or folders that could not be read: {}").format(
                     len(unread)
                 )
             )
-        self.lbl_count.setText("\n".join(texts))
-        self.lbl_count.setToolTip(escape("\n".join(unread)).replace("\n", "<br>"))
+        self.lbl_count.setToolTip("<br>".join(map(escape, [*lines, *unread])))
 
     # -- Context menu --------------------------------------------------------
 
@@ -920,6 +1129,10 @@ class CatalogDock(QgsDockWidget):
         # not empty if the test was stopped
         self.pending.clear()
         self.update_states()
+        if self.cbb_state.currentIndex() > 0:
+            # some services may not have the state asked any more
+            self.update_tree()
+        self.update_filters()
         if self.tree.sortColumn() == COLUMN_STATE:
             self.sort_services()
         self.show_running(self.search is not None)
@@ -961,13 +1174,16 @@ class CatalogDock(QgsDockWidget):
         # everything comes from the files of the profiles: it must not be interpreted as HTML
         url = self.displayed_url(entry.url)
         # pylupdate does not find the texts to translate inside the f-strings
-        type_title, server_title = self.tr("Type"), self.tr("Server")
+        # The punctuation is translated too: French has a space before the colon.
+        type_text = self.tr("Type: {}").format(service_label(entry.service))
+        server_text = self.tr("Server: {}").format(entry.server or "-")
+        url_text = self.tr("URL: {}").format(url)
         found_title = self.tr("Found in:")
         lines = [
             f"<b>{escape(', '.join(entry.names))}</b>",
-            f"{escape(type_title)}: {escape(service_label(entry.service))}",
-            f"{escape(server_title)}: {escape(entry.server or '-')}",
-            f"URL: {escape(url)}",
+            escape(type_text),
+            escape(server_text),
+            escape(url_text),
         ]
         if tested := self.states.get((entry.service, entry.url)):
             state, date = tested
@@ -978,7 +1194,7 @@ class CatalogDock(QgsDockWidget):
             lines.append(escape(tested_text))
         items = []
         for connection in entry.connections:
-            text = f"{connection.profile}: {connection.name}"
+            text = self.tr("{}: {}").format(connection.profile, connection.name)
             connection_url = self.displayed_url(connection.url)
             if connection_url != url:
                 text += f" - {connection_url}"

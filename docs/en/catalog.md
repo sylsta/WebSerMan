@@ -12,23 +12,29 @@ The first time, the panel proposes to scan the QGIS profiles. **Scan and test** 
 
 Each service appears once: the connections of the same type to the same address, in several profiles or in both QGIS 3 and QGIS 4, are merged.
 
-![Panel with the search geopf, grouped by profile](img/filters.png){ width="480" }
+![Panel with the search geopf and a filter on the type, grouped by profile](img/filters.png){ width="480" }
 
 | Item | Purpose |
 | :--- | :--- |
 | Refresh | Reads the profiles again, then tests the services displayed in the list, see [state of the services](#state-of-the-services). Its arrow gives access to each part alone: **Read the profiles only**, without using the network, or **Test only**. |
 | Search | Keeps the services whose name, server or URL contains the text. |
+| Filters | Displays or hides the lists of filters below. The number of active filters is displayed on the button, and their values in its tooltip. The filters are not kept when QGIS is closed. |
+| Reset | Displayed if a search or a filter is active: clears all of them. |
 | Type, Profile | Keep the services of one type, or of one profile. **Active profile** is the one that QGIS is using. |
 | Source | Displayed if the [search in the plugins](#services-of-the-plugins) is enabled: keeps the services of the connections, of the plugins, or the URLs of the plugins to check. |
+| State | Keeps the services available, in error, not tested... Active once services have been tested. The services being tested stay in the list until the end of the test. |
 | Group by | Groups the list by server, type, profile, or plugin if the search in the plugins is enabled. **None** displays a single list, without groups. |
-| Column titles | A click sorts the services by this column, in each group, another click reverses the order. |
+| Column titles | A click sorts the services by this column, in each group, another click reverses the order. The edge of a title changes the width of its column, and **Service** takes the remaining space. The tooltip of a service displays its full name and its URL. |
 | Count | Number of connections to the service, in all the profiles, even if the list is filtered. Each version of a plugin that contains the service also counts once. |
 | Boxes | Check services, for the [actions on the checked services](#checked-services). The box of a group checks all its services. They stay checked when the list is filtered, sorted or grouped differently, until QGIS is closed. |
 | Details | Displays the URL of the selected service, and the profiles where it is, with its name in each one. |
 | Copy URL | Copies the URL as displayed. |
 | Export | Saves the checked services to a CSV or Markdown file, or to the [XML files of QGIS](#import-the-services-in-another-qgis), or all the ones displayed in the list if none is checked. |
+| Last line | Number of services displayed and date of the scan. Its tooltip displays the number of connections and profiles, and the files that could not be read. |
 | Settings (wrench) | Opens the [settings](settings.md). |
 | Help (book) | Opens this online help. |
+
+The columns, the sorting, the grouping and the display of the filters are kept from one session to the next, in the active profile.
 
 ![Service whose URL has a hidden password and key](img/secrets.png){ width="480" }
 

@@ -15,14 +15,19 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 # PyQGIS
-from qgis.core import QgsApplication
+from qgis.core import QgsApplication, QgsSettings
 from qgis.PyQt.QtCore import QPoint, Qt
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QMessageBox
 from qgis.testing import start_app, unittest
 
 # project
-from WebSerMan.core.availability import AUTHENTICATION, Availability
+from WebSerMan.core.availability import (
+    AUTHENTICATION,
+    AVAILABLE,
+    TIMEOUT,
+    Availability,
+)
 from WebSerMan.core.catalog import Connection, PluginSource
 from WebSerMan.core.catalog_file import read_catalog
 from WebSerMan.core.connections import AddResult, BackupError, DeleteResult
@@ -32,8 +37,11 @@ from WebSerMan.gui.dlg_delete import DeleteDialog
 from WebSerMan.gui.dock_catalog import (
     COLUMN_COUNT,
     COLUMN_NAME,
+    COLUMN_PROFILES,
     COLUMN_STATE,
     COLUMN_TYPE,
+    COLUMN_WIDTHS,
+    VIEW_SETTINGS,
     CatalogDock,
 )
 from WebSerMan.toolbelt.preferences import PlgSettingsStructure
@@ -57,6 +65,9 @@ class TestCatalogDock(unittest.TestCase):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.file = Path(folder.name) / "WebSerMan" / "scan.xml"
+        # look of the panel saved by another test
+        QgsSettings().remove(VIEW_SETTINGS)
+        self.addCleanup(QgsSettings().remove, VIEW_SETTINGS)
         self.prepare()
         self.dock = CatalogDock()
         self.dock.btn_first_scan_only.click()
@@ -138,6 +149,86 @@ class TestCatalogDock(unittest.TestCase):
         self.assertEqual(self.groups(), {"b.org (1)": ["<b>Tiles</b>"]})
         self.dock.txt_search.setText("nothing")
         self.assertEqual(self.groups(), {})
+        self.assertIn("0 of 2 services", self.dock.lbl_count.text())
+
+        # the active filters are counted, even when they are folded
+        self.assertTrue(self.dock.filters_box.isHidden())
+        self.assertEqual(self.dock.btn_filters.text(), "Filters (2)")
+        self.assertIn("Type: XYZ", self.dock.btn_filters.toolTip())
+        self.dock.btn_reset.click()
+        self.assertEqual(len(self.dock.displayed_entries), 2)
+        self.assertEqual(self.dock.btn_filters.text(), "Filters")
+        self.assertTrue(self.dock.btn_reset.isHidden())
+        # the search alone can be cleared too
+        self.dock.txt_search.setText("nothing")
+        self.assertFalse(self.dock.btn_reset.isHidden())
+
+    def test_state_filter(self) -> None:
+        """The services in error are displayed alone, and stay during a new test."""
+        combobox = self.dock.cbb_state
+        self.assertFalse(combobox.isEnabled())
+        ortho = ("WMS/WMTS", "https://a.org/wms?key=abc")
+        self.dock.on_tested(ortho, Availability(TIMEOUT))
+        self.dock.on_test_finished()
+        self.assertTrue(combobox.isEnabled())
+        combobox.setCurrentIndex(combobox.findData("not_tested"))
+        self.assertEqual(self.groups(), {"b.org (1)": ["<b>Tiles</b>"]})
+        combobox.setCurrentIndex(combobox.findData("error"))
+        self.assertEqual(self.groups(), {"a.org (1)": ["Ortho"]})
+
+        with patch.object(self.dock.tester, "start"):
+            self.dock.test_displayed()
+        self.dock.update_tree()
+        self.assertEqual(self.groups(), {"a.org (1)": ["Ortho"]})
+        self.dock.on_tested(ortho, Availability(AVAILABLE, 200))
+        self.assertEqual(self.groups(), {"a.org (1)": ["Ortho"]})
+        # it replies now
+        self.dock.on_test_finished()
+        self.assertEqual(self.groups(), {})
+
+    def test_view_is_restored(self) -> None:
+        """The columns, sorting and grouping are kept, but not the filters."""
+        header = self.dock.tree.header()
+        header.resizeSection(COLUMN_STATE, 133)
+        header.setSortIndicator(COLUMN_TYPE, Qt.SortOrder.DescendingOrder)
+        self.dock.cbb_group.setCurrentIndex(self.dock.cbb_group.findData("none"))
+        self.dock.btn_filters.click()
+        self.dock.cbb_type.setCurrentIndex(1)
+
+        dock = CatalogDock()
+        dock.load_if_needed()
+        header = dock.tree.header()
+        self.assertEqual(header.sectionSize(COLUMN_STATE), 133)
+        self.assertEqual(header.sortIndicatorSection(), COLUMN_TYPE)
+        self.assertEqual(header.sortIndicatorOrder(), Qt.SortOrder.DescendingOrder)
+        self.assertEqual(dock.cbb_group.currentData(), "none")
+        self.assertFalse(dock.filters_box.isHidden())
+        self.assertEqual(len(dock.displayed_entries), 2)
+
+    def test_damaged_view(self) -> None:
+        """Values that are not valid are replaced by the default ones."""
+        for key in ("width_1", "sort_column", "sort_descending", "group"):
+            QgsSettings().setValue(f"{VIEW_SETTINGS}/{key}", "damaged")
+        QgsSettings().setValue(f"{VIEW_SETTINGS}/width_2", -5)
+        dock = CatalogDock()
+        header = dock.tree.header()
+        self.assertEqual(header.sectionSize(COLUMN_TYPE), COLUMN_WIDTHS[COLUMN_TYPE])
+        self.assertGreater(header.sectionSize(COLUMN_STATE), 0)
+        self.assertEqual(header.sortIndicatorSection(), COLUMN_NAME)
+        self.assertEqual(dock.cbb_group.currentData(), "server")
+
+    def test_name_column(self) -> None:
+        """The services take the space available, with a minimum width."""
+        self.dock.show()
+        self.addCleanup(self.dock.close)
+        header, viewport = self.dock.tree.header(), self.dock.tree.viewport()
+        self.dock.resize(800, 600)
+        QgsApplication.processEvents()
+        self.assertEqual(header.length(), viewport.width())
+        header.resizeSection(COLUMN_PROFILES, 200)
+        self.assertEqual(header.length(), viewport.width())
+        header.resizeSection(COLUMN_PROFILES, 2000)
+        self.assertEqual(header.sectionSize(COLUMN_NAME), COLUMN_WIDTHS[COLUMN_NAME])
 
     def test_active_profile(self) -> None:
         """The active profile can be chosen without knowing its name."""
@@ -495,7 +586,7 @@ class TestCatalogDock(unittest.TestCase):
         with patch("WebSerMan.core.plugin_task.scan_plugins", return_value=result):
             self.dock.scan(then_test)
             self.assertTrue(self.dock.is_busy)
-            self.assertIn("Searching in the plugins...", self.dock.lbl_count.text())
+            self.assertIn("searching in the plugins...", self.dock.lbl_count.text())
             for _ in range(500):
                 if self.dock.search is None:
                     break
@@ -526,6 +617,10 @@ class TestCatalogDock(unittest.TestCase):
         self.assertEqual(len(displayed(None)), 3)
         self.dock.cbb_group.setCurrentIndex(self.dock.cbb_group.findData("plugin"))
         self.assertEqual(sorted(self.groups()), ["Connections (1)", "atlas (2)"])
+        # restored in the next session
+        dock = CatalogDock()
+        dock.load_if_needed()
+        self.assertEqual(dock.cbb_group.currentData(), "plugin")
 
         ortho = next(e for e in self.dock.catalog.entries if "Ortho" in e.names)
         plugin = next(e for e in self.dock.catalog.entries if "plugin.org/wms" in e.url)

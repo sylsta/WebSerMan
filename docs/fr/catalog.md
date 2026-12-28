@@ -12,23 +12,29 @@ La première fois, le panneau propose de scanner les profils QGIS. **Scanner et 
 
 Chaque service apparaît une seule fois : les connexions du même type vers la même adresse, dans plusieurs profils ou à la fois dans QGIS 3 et QGIS 4, sont fusionnées.
 
-![Panneau avec la recherche geopf, groupé par profil](img/filters.png){ width="480" }
+![Panneau avec la recherche geopf et un filtre sur le type, groupé par profil](img/filters.png){ width="480" }
 
 | Élément | Rôle |
 | :--- | :--- |
 | Actualiser | Relit les profils, puis teste les services affichés dans la liste, voir [état des services](#etat-des-services). Sa flèche donne accès à chaque partie seule : **Relire les profils seulement**, sans utiliser le réseau, ou **Tester seulement**. |
 | Recherche | Garde les services dont le nom, le serveur ou l'URL contient le texte. |
+| Filtres | Affiche ou masque les listes de filtres ci-dessous. Le nombre de filtres actifs est affiché sur le bouton, et leurs valeurs dans son infobulle. Les filtres ne sont pas conservés à la fermeture de QGIS. |
+| Réinitialiser | Affiché si une recherche ou un filtre est actif : les efface tous. |
 | Type, Profil | Gardent les services d'un type ou d'un profil. **Profil actif** est celui que QGIS utilise en ce moment. |
 | Source | Affiché si la [recherche dans les extensions](#services-des-extensions) est activée : garde les services des connexions, ceux des extensions, ou les URL des extensions à vérifier. |
+| État | Garde les services disponibles, en erreur, non testés... Actif une fois que des services ont été testés. Les services en cours de test restent dans la liste jusqu'à la fin du test. |
 | Grouper par | Groupe la liste par serveur, type, profil, ou extension si la recherche dans les extensions est activée. **Aucun** affiche une seule liste, sans groupes. |
-| Titres des colonnes | Un clic trie les services selon cette colonne, dans chaque groupe, un autre clic inverse l'ordre. |
+| Titres des colonnes | Un clic trie les services selon cette colonne, dans chaque groupe, un autre clic inverse l'ordre. Le bord d'un titre change la largeur de sa colonne, et **Service** prend la place restante. L'infobulle d'un service affiche son nom complet et son URL. |
 | Nombre | Nombre de connexions vers le service, dans tous les profils, même si la liste est filtrée. Chaque version d'une extension qui contient le service compte aussi pour une. |
 | Cases | Cochent des services, pour les [actions sur les services cochés](#services-coches). La case d'un groupe coche tous ses services. Ils restent cochés quand la liste est filtrée, triée ou groupée autrement, jusqu'à la fermeture de QGIS. |
 | Détail | Affiche l'URL du service sélectionné et les profils où il se trouve, avec son nom dans chacun. |
 | Copier l'URL | Copie l'URL telle qu'affichée. |
 | Exporter | Enregistre les services cochés dans un fichier CSV ou Markdown, ou dans les [fichiers XML de QGIS](#importer-les-services-dans-un-autre-qgis), ou tous ceux affichés dans la liste si aucun n'est coché. |
+| Dernière ligne | Nombre de services affichés et date du scan. Son infobulle affiche le nombre de connexions et de profils, et les fichiers qui n'ont pas pu être lus. |
 | Paramètres (clé) | Ouvre les [paramètres](settings.md). |
 | Aide (livre) | Ouvre cette aide en ligne. |
+
+Les colonnes, le tri, le groupement et l'affichage des filtres sont conservés d'une session à l'autre, dans le profil actif.
 
 ![Service dont le mot de passe et la clé sont masqués dans l'URL](img/secrets.png){ width="480" }
 
