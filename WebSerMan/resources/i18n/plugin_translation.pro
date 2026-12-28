@@ -5,6 +5,7 @@ FORMS =	../../gui/dlg_settings.ui
 
 SOURCES =	../../WebSerMan_main.py \
 	../../core/profile_scanner.py \
+	../../core/secrets.py \
 	../../gui/dlg_settings.py \
 	../../toolbelt/env_var_parser.py \
 	../../toolbelt/log_handler.py \

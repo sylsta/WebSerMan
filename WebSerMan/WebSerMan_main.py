@@ -21,6 +21,7 @@ from WebSerMan.__about__ import (
     __uri_homepage__,
 )
 from WebSerMan.core.profile_scanner import scan_profiles
+from WebSerMan.core.secrets import mask_secrets
 from WebSerMan.gui.dlg_settings import PlgOptionsFactory
 from WebSerMan.toolbelt import PlgLogger, PlgOptionsManager
 
@@ -151,9 +152,9 @@ class WebSerManPlugin:
             action_console.trigger()
 
         print(f"\n=== {__title__} - {self.tr('Scan Profiles')} ===")
-        result = scan_profiles(
-            other_users=PlgOptionsManager.get_plg_settings().scan_other_users
-        )
+        settings = PlgOptionsManager.get_plg_settings()
+        result = scan_profiles(other_users=settings.scan_other_users)
+        has_masked_url = False
         # the other types are proper names, the same in every language
         translated_types = {
             "3D scenes": self.tr("3D scenes"),
@@ -165,9 +166,22 @@ class WebSerManPlugin:
                 print("  " + self.tr("Unreadable file: {}").format(settings_file))
             for service in profile.services:
                 service_type = translated_types.get(service.service, service.service)
-                print(f"  {service_type} | {service.name} | {service.url}")
+                url = (
+                    mask_secrets(service.url) if settings.mask_secrets else service.url
+                )
+                has_masked_url = has_masked_url or url != service.url
+                print(f"  {service_type} | {service.name} | {url}")
             if not profile.services and not profile.unreadable_files:
                 print("  " + self.tr("No web service"))
+
+        if has_masked_url:
+            print(
+                "\n"
+                + self.tr(
+                    "*** : hidden password or key. The settings of the plugin allow to "
+                    "display it."
+                )
+            )
 
         if result.denied_paths:
             print("\n" + self.tr("Access denied, not scanned:"))

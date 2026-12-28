@@ -41,10 +41,22 @@ class TestPlgPreferences(unittest.TestCase):
         self.assertEqual(settings.debug_mode, False)
 
         self.assertIs(settings.scan_other_users, False)
+        self.assertIs(settings.mask_secrets, True)
 
         self.assertTrue(hasattr(settings, "version"))
         self.assertIsInstance(settings.version, str)
         self.assertEqual(settings.version, __version__)
+
+    def test_save_and_reload(self):
+        """Saved values are read back, with their type."""
+        manager = PlgOptionsManager()
+        self.addCleanup(manager.save_from_object, PlgSettingsStructure())
+        manager.save_from_object(
+            PlgSettingsStructure(scan_other_users=True, mask_secrets=False)
+        )
+        settings = manager.get_plg_settings()
+        self.assertIs(settings.scan_other_users, True)
+        self.assertIs(settings.mask_secrets, False)
 
     def test_bool_env_variable(self):
         """Test settings with environment value."""

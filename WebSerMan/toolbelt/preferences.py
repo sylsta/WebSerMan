@@ -55,6 +55,10 @@ class PlgSettingsStructure:
     # scan: also read the QGIS profiles of the other user accounts of the computer
     scan_other_users: bool = False
 
+    # confidentiality: hide the passwords and keys contained in the URLs, everywhere the
+    # plugin displays or exports them
+    mask_secrets: bool = True
+
 
 class PlgOptionsManager:
     @staticmethod

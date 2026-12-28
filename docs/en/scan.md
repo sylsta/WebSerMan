@@ -6,6 +6,8 @@ The scan covers all the QGIS 3 and QGIS 4 profiles of the current user of the co
 
 The profiles of the other users of the computer can be scanned too: see the [settings](settings.md). The console lists the folders that your account is not allowed to read.
 
+The passwords and keys contained in the URLs are replaced by `***`, unless you disable this option in the [settings](settings.md).
+
 ## Services listed
 
 | Type | Source in QGIS |

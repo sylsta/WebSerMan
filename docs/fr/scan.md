@@ -6,6 +6,8 @@ Le scan porte sur tous les profils QGIS 3 et QGIS 4 de l'utilisateur courant de 
 
 Les profils des autres utilisateurs de l'ordinateur peuvent aussi être scannés : voir les [paramètres](settings.md). La console liste les dossiers que votre compte n'a pas le droit de lire.
 
+Les mots de passe et clés contenus dans les URL sont remplacés par `***`, sauf si vous désactivez cette option dans les [paramètres](settings.md).
+
 ## Services listés
 
 | Type | Origine dans QGIS |

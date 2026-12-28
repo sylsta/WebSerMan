@@ -5,6 +5,7 @@ Ouvrez les paramètres avec le menu **Extensions > WebSerMan > Paramètres**. Il
 | Élément | Rôle |
 | :--- | :--- |
 | Scanner aussi les profils QGIS des autres utilisateurs de cet ordinateur | Étend le [scan](scan.md) aux autres comptes utilisateurs, dans la limite des fichiers que votre compte a le droit de lire. Désactivé par défaut. |
+| Masquer les mots de passe et clés contenus dans les URL | Remplace par `***` ce qui ressemble à un mot de passe ou à une clé : identifiants placés avant le nom du serveur, paramètres comme `apikey` ou `token`, et dossiers du chemin qui ressemblent à une clé. Des identifiants qui ne sont pas secrets peuvent aussi être masqués. Activé par défaut. |
 | Aide | Ouvre cette documentation. |
 | Signaler un problème | Ouvre un formulaire de rapport de bug, prérempli avec les versions du système, de QGIS et de l'extension. |
 | Mode débogage | Écrit des messages détaillés dans le journal de QGIS. Désactivé par défaut. |
@@ -17,4 +18,5 @@ Un administrateur peut imposer un paramètre avec une variable d'environnement, 
 | Paramètre | Variable | Valeur par défaut |
 | :--- | :--- | :--- |
 | Scan des autres utilisateurs | `QGIS_WEBSERMAN_SCAN_OTHER_USERS` | `false` |
+| Masquage des mots de passe et clés | `QGIS_WEBSERMAN_MASK_SECRETS` | `true` |
 | Mode débogage | `QGIS_WEBSERMAN_DEBUG_MODE` | `false` |

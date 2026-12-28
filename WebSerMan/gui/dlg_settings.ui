@@ -80,6 +80,25 @@
                 </widget>
             </item>
             <item>
+                <widget class="QGroupBox" name="grp_confidentiality">
+                    <property name="title">
+                        <string>Confidentiality</string>
+                    </property>
+                    <layout class="QVBoxLayout" name="verticalLayout_confidentiality">
+                        <item>
+                            <widget class="QCheckBox" name="opt_mask_secrets">
+                                <property name="toolTip">
+                                    <string>What looks like a password or a key is replaced by ***.</string>
+                                </property>
+                                <property name="text">
+                                    <string>Hide the passwords and keys contained in the URLs</string>
+                                </property>
+                            </widget>
+                        </item>
+                    </layout>
+                </widget>
+            </item>
+            <item>
                 <widget class="QGroupBox" name="grp_misc">
                     <property name="minimumSize">
                         <size>

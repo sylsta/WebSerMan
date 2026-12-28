@@ -106,6 +106,9 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
         # scan
         settings.scan_other_users = self.opt_scan_other_users.isChecked()
 
+        # confidentiality
+        settings.mask_secrets = self.opt_mask_secrets.isChecked()
+
         # misc
         settings.debug_mode = self.opt_debug.isChecked()
         settings.version = __version__
@@ -125,6 +128,9 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
 
         # scan
         self.opt_scan_other_users.setChecked(settings.scan_other_users)
+
+        # confidentiality
+        self.opt_mask_secrets.setChecked(settings.mask_secrets)
 
         # global
         self.opt_debug.setChecked(settings.debug_mode)

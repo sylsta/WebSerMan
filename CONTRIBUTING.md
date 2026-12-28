@@ -16,6 +16,7 @@
 - User interface texts are written in English and translated into French in the same change.
 - `metadata.txt` contains keys and values only, no comments.
 - User documentation is updated in every language of the plugin.
+- Never display or export a URL without `mask_secrets()`, unless the user disabled it in the settings.
 - `CHANGELOG.md`: one short line per change visible to the user.
 
 ## Structure
@@ -24,7 +25,7 @@
 | :--- | :--- |
 | `WebSerMan/` | The plugin, as installed in QGIS |
 | `WebSerMan/WebSerMan_main.py` | Main class: menus, translation, load and unload |
-| `WebSerMan/core/` | Search for the web services in the QGIS profiles |
+| `WebSerMan/core/` | Search for the web services in the QGIS profiles, masking of the secrets |
 | `WebSerMan/gui/` | Dialogs and forms |
 | `WebSerMan/toolbelt/` | Log and settings helpers |
 | `WebSerMan/resources/` | Icon and translations |
